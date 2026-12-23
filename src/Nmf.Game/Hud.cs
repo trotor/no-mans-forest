@@ -142,6 +142,7 @@ public partial class Hud : CanvasLayer
     public Action? SettingsPressed { get; set; }
 
     public Action? RetryPressed { get; set; }
+    public Action? SavePressed { get; set; }
     /// <summary>Set for a campaign mission: the end screen goes back to the campaign instead of trying again or the menu.</summary>
     public Action? CampaignPressed { get; set; }
     public Action? MenuPressed { get; set; }
@@ -377,7 +378,7 @@ public partial class Hud : CanvasLayer
         }
         _otherSpeed = new Label();
         bar.AddChild(_otherSpeed);
-        _status = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true };
+        _status = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, MouseFilter = Control.MouseFilterEnum.Pass };
         bar.AddChild(_status);
         _objectives = new Label();
         bar.AddChild(_objectives);
@@ -536,6 +537,7 @@ public partial class Hud : CanvasLayer
         foreach (var (text, action) in new (string, Action)[]
                  {
                      (fiUi ? "Jatka" : "Resume", () => _menu.Visible = false),
+                     (fiUi ? "Tallenna (F5)" : "Save (F5)", () => SavePressed?.Invoke()),
                      (fiUi ? "Aloita alusta" : "Restart", () => RetryPressed?.Invoke()),
                      (fiUi ? "Asetukset" : "Settings", () => SettingsPressed?.Invoke()),
                      (fiUi ? "Tehtävävalikko" : "Missions", () => MenuPressed?.Invoke()),
@@ -644,7 +646,12 @@ public partial class Hud : CanvasLayer
         double scale = Session.Clock.TimeScale;
         _otherSpeed.Text = Speeds.Any(s => Math.Abs(s - scale) < 1e-9) ? "" : string.Create(CultureInfo.InvariantCulture, $"×{scale:0.##}");
         string commanding = Session.CommandingText(Session.Language, u => _cards.FirstOrDefault(c => c.Id == u.Id)?.Name ?? u.Id.ToString());
-        _status.Text = "    " + HudText.Status(Session, Session.Language, commanding);
+        var font = _status.GetThemeFont("font");
+        int fontSize = _status.GetThemeFontSize("font_size");
+        const string indent = "    ";
+        _status.Text = indent + HudText.Fitting(Session, Session.Language, commanding,
+            text => font.GetStringSize(indent + text, HorizontalAlignment.Left, -1, fontSize).X <= _status.Size.X);
+        _status.TooltipText = string.Join("\n", HudText.Status(Session, Session.Language, commanding).Split("      "));
         if (Session.Tracker is { } tracker && Nmf.Client.Mission.MissionPaper.NextStep(tracker, Session.Language) is { Length: > 0 } next)
         {
             if (_nextStepText.Text != next)
@@ -864,7 +871,26 @@ public partial class Hud : CanvasLayer
         theme.SetColor("font_color", "Label", new Color(0.93f, 0.92f, 0.84f));
         theme.SetColor("font_outline_color", "Label", Colors.Black);
         theme.SetConstant("outline_size", "Label", 3);
+        // Buttons of field-grey cloth: plainly there to be pressed, on the dark bars and on the paper of the menus alike.
+        theme.SetStylebox("normal", "Button", ButtonStyle(new Color(0.23f, 0.26f, 0.18f), new Color(0.38f, 0.41f, 0.28f)));
+        theme.SetStylebox("hover", "Button", ButtonStyle(new Color(0.32f, 0.36f, 0.24f), new Color(0.72f, 0.66f, 0.38f)));
+        theme.SetStylebox("pressed", "Button", ButtonStyle(new Color(0.5f, 0.42f, 0.2f), new Color(0.88f, 0.76f, 0.42f)));
+        theme.SetStylebox("hover_pressed", "Button", ButtonStyle(new Color(0.56f, 0.48f, 0.24f), new Color(0.95f, 0.84f, 0.5f)));
+        theme.SetStylebox("disabled", "Button", ButtonStyle(new Color(0.3f, 0.31f, 0.28f, 0.55f), new Color(0.4f, 0.4f, 0.36f, 0.5f)));
+        theme.SetColor("font_color", "Button", new Color(0.93f, 0.92f, 0.84f));
+        theme.SetColor("font_hover_color", "Button", Colors.White);
+        theme.SetColor("font_pressed_color", "Button", new Color(1f, 0.97f, 0.86f));
+        theme.SetColor("font_hover_pressed_color", "Button", Colors.White);
+        theme.SetColor("font_disabled_color", "Button", new Color(0.8f, 0.79f, 0.72f, 0.6f));
         return theme;
+    }
+
+    private static StyleBoxFlat ButtonStyle(Color fill, Color edge)
+    {
+        var style = new StyleBoxFlat { BgColor = fill, BorderColor = edge, ContentMarginLeft = 9, ContentMarginRight = 9, ContentMarginTop = 3, ContentMarginBottom = 3 };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(3);
+        return style;
     }
 
     private static StyleBoxFlat PanelStyle()

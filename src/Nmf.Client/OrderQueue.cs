@@ -44,6 +44,10 @@ public sealed class OrderGroup
     internal readonly HashSet<UnitId> Engaged = [];
 }
 
+/// <summary>One queue as a saved game keeps it (spec 2026-12-24-save-design): all there is of an <see cref="OrderGroup"/>.</summary>
+public sealed record SavedQueue(IReadOnlyList<UnitId> Men, IReadOnlyList<QueuedOrder> Items, int Current, bool Paused, QueueStop? Stop, PlannedAttackHalted? Halt,
+    long StartedTick, int? AttackId, int AttacksBefore, bool Detour, bool NoPlan, IReadOnlyList<UnitId> Engaged);
+
 /// <summary>
 /// Queued orders (spec 2026-10-10-controls-design §4): Shift adds to the queue of the men ordered; each order starts when
 /// the one before is done; a halted attack, a rejected order or nobody left stops the queue to ask. Client side only: the
@@ -59,6 +63,25 @@ public sealed class OrderQueue
 
     private readonly List<OrderGroup> _groups = [];
     public IReadOnlyList<OrderGroup> Groups => _groups;
+
+    public IReadOnlyList<SavedQueue> Save() => _groups.Select(g => new SavedQueue(g.MenList.ToList(), g.ItemList.ToList(), g.Current, g.Paused, g.Stop, g.Halt,
+        g.StartedTick, g.AttackId, g.AttacksBefore, g.Detour, g.NoPlan, g.Engaged.OrderBy(id => id.Value).ToList())).ToList();
+
+    public void Restore(IReadOnlyList<SavedQueue> saved)
+    {
+        _groups.Clear();
+        foreach (var s in saved)
+        {
+            var group = new OrderGroup(s.Men)
+            {
+                Current = s.Current, Paused = s.Paused, Stop = s.Stop, Halt = s.Halt, StartedTick = s.StartedTick, AttackId = s.AttackId,
+                AttacksBefore = s.AttacksBefore, Detour = s.Detour, NoPlan = s.NoPlan,
+            };
+            group.ItemList.AddRange(s.Items);
+            group.Engaged.UnionWith(s.Engaged);
+            _groups.Add(group);
+        }
+    }
 
     /// <summary>Adds the order to these men's queue (a new queue when they have none of their own, starting at once).</summary>
     public void Add(GameSession session, IReadOnlyList<UnitId> men, QueuedOrder order)

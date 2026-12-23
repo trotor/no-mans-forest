@@ -5,6 +5,7 @@ using Godot;
 using Nmf.Client;
 using Nmf.Client.Mission;
 using Nmf.Client.Campaign;
+using Nmf.Client.Saves;
 using Nmf.Content.Campaigns;
 using Nmf.Client.Art;
 using Nmf.Client.Effects;
@@ -90,6 +91,15 @@ public partial class GameRoot : Node2D
                 GD.PushError($"[NMF] {ex.Message}");
             }
         }
+        // --resume: straight into the saved mission.
+        if (firstStart && _launch is null && OS.GetCmdlineUserArgs().Contains("--resume") && LoadSave() is { } kept)
+        {
+            _resume = kept;
+            _launch = (kept.Mission, Language(), kept.Campaign);
+            _launchFromCommandLine = true;
+        }
+        var resume = _resume; // once: trying again after it starts afresh
+        _resume = null;
         if (ShowsMenu())
         {
             if (CampaignToShow() is { } campaignId)
@@ -110,6 +120,11 @@ public partial class GameRoot : Node2D
             {
                 var campaign = CampaignLoader.Load(Path.Combine(contentRoot, "core", "campaigns", campaignId));
                 var state = LoadCampaignState(campaign);
+                if (resume is not null && !resume.FitsCampaign(state.ToJson()))
+                {
+                    CannotResume();
+                    return;
+                }
                 try
                 {
                     mission = CampaignMission.Apply(mission, state);
@@ -155,12 +170,16 @@ public partial class GameRoot : Node2D
             return;
         }
 
+        // Each game its own (spec 2026-12-24-variation-design); a saved one as it was.
+        ulong seed = resume?.Seed ?? LaunchArgs.Seed(Args(), Automated, () => (ulong)Random.Shared.NextInt64(1, long.MaxValue));
         GameSession session;
         try
         {
+            if (mission is not null)
+                mission = MissionVariation.Roll(mission, map, seed);
             session = mission is null
-                ? new GameSession(SkirmishScenario.Create(map, seed: 1942, weapons, grenades))
-                : new GameSession(MissionScenario.Create(map, mission, weapons, grenades, seed: 1942, tactics), mission, Language());
+                ? new GameSession(SkirmishScenario.Create(map, seed, weapons, grenades))
+                : new GameSession(MissionScenario.Create(map, mission, weapons, grenades, seed, tactics), mission, Language());
         }
         catch (ArgumentException ex)
         {
@@ -171,6 +190,11 @@ public partial class GameRoot : Node2D
         _weapons = weapons;
         if (_campaign is not null)
             session.Tally = CampaignTally.For(session.Sim, session.PlayerSide);
+        if (resume is not null && !resume.Resume(session))
+        {
+            CannotResume();
+            return;
+        }
         if (_campaign is { } started)
             GD.Print($"[NMF] campaign {started.Spec.Id}: {mission!.Id} with {string.Join(", ", mission.Player.Where(p => !p.Stranded).Select(p => p.Name))}");
         if (OS.GetCmdlineUserArgs().Contains("--open=settings"))
@@ -272,6 +296,7 @@ public partial class GameRoot : Node2D
         _hud.PlanReset = () => { session.Preview?.Reset(); _hud.ShowPlanPanel(session.Preview); };
         _hud.PlanCancel = session.ClosePreview;
         _hud.RetryPressed = Retry;
+        _hud.SavePressed = () => { _hud.HideMenu(); SaveGame(session); };
         _hud.SettingsPressed = OpenSettings;
         _hud.MenuPressed = () => Relaunch(null);
         _hud.QuitPressed = () => GetTree().Quit();
@@ -297,16 +322,25 @@ public partial class GameRoot : Node2D
         }
         if (args.Contains("--sound-marks"))
             UnitView.SoundMarksOn = true;
+        ParseScreenshotArgs(args);
         _mapView.Visible = args.Contains("--open=map");
         if (mission?.Debug == true)
         {
             _units.RevealAll = true; // a testbed is shown whole
             _fog.Visible = false;
         }
-        if ((mission is not null && !automated) || args.Contains("--open=orders"))
+        if (resume is not null)
+        {
+            if (resume.View is { Zoom: > 0 } view)
+            {
+                _camera.Zoom = new Vector2(view.Zoom, view.Zoom);
+                _camera.CenterOn(new Vector2(view.X, view.Y));
+            }
+            _hud.ShowToast(session.Language == "fi" ? "Jatketaan tallennuksesta. Peli on tauolla: välilyönti jatkaa." : "Going on from the save. The game is paused: Space goes on.", seconds: 8);
+        }
+        else if ((mission is not null && !automated && _saveAtSeconds is null) || args.Contains("--open=orders"))
             _orders.Open(); // every mission starts with its orders, the game paused while they are read
 
-        ParseScreenshotArgs(args);
         foreach (var arg in args)
         {
             if (arg == "--demo")
@@ -405,7 +439,10 @@ public partial class GameRoot : Node2D
             var outcome = CampaignOutcome.From(_session, tally);
             var reports = c.State.Record(c.Spec, outcome);
             if (!_automated)
+            {
                 SaveCampaignState(c.State);
+                DeleteSaveOf(c.Spec.Id); // the losses stay: no going back to before them
+            }
             bool fi = _session.Language == "fi";
             var lines = CampaignText.Report(reports, _session.Language).ToList();
             if (outcome.Success && CampaignText.Captured(outcome.Captured ?? [], id => _session.Sim.Units.FirstOrDefault(u => u.Weapon?.Id == id)?.Weapon!.Name ?? id, _session.Language) is { } spoils)
@@ -449,6 +486,12 @@ public partial class GameRoot : Node2D
         _hud.Refresh();
 
         TakeScreenshotWhenDue();
+        if (_saveAtSeconds is { } at && _session.GameTime.TotalSeconds >= at)
+        {
+            _saveAtSeconds = null;
+            GD.Print($"[NMF] saved: {SaveGame(_session)} at tick {_session.Sim.Tick}, hash {StateHash.Compute(_session.Sim):x}");
+            GetTree().Quit();
+        }
     }
 
     private void TakeScreenshotWhenDue()
@@ -896,6 +939,96 @@ public partial class GameRoot : Node2D
             else if (arg.StartsWith("--screenshot-at=", StringComparison.Ordinal)
                      && double.TryParse(arg["--screenshot-at=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double seconds) && seconds >= 0)
                 _screenshotAtSeconds = seconds;
+            else if (arg.StartsWith("--save-at=", StringComparison.Ordinal)
+                     && double.TryParse(arg["--save-at=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double saveAt) && saveAt >= 0)
+                _saveAtSeconds = saveAt;
+        }
+    }
+
+    /// <summary>For checks: save at this many game seconds and quit (<c>--save-at=</c>).</summary>
+    private double? _saveAtSeconds;
+
+    /// <summary>The save to go on with in the scene being started; taken once.</summary>
+    private static SavedGame? _resume;
+
+    private static string SavePath => ProjectSettings.GlobalizePath("user://saved-mission.json");
+
+    private static SavedGame? LoadSave()
+    {
+        try
+        {
+            return File.Exists(SavePath) ? SavedGame.FromJson(File.ReadAllText(SavePath)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"[NMF] saved mission not read: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>F5 and the game menu (spec 2026-12-24-save-design): the one save, the one before it replaced.</summary>
+    private bool SaveGame(GameSession session)
+    {
+        bool fi = session.Language == "fi";
+        if (!SavedGame.CanSave(session))
+        {
+            _hud.ShowToast(fi ? "Tehtävä on ohi: ei tallennettavaa" : "The mission is over: nothing to save");
+            return false;
+        }
+        try
+        {
+            var save = SavedGame.Of(session, DateTime.Now) with
+            {
+                Campaign = _campaign?.Spec.Id, CampaignState = _campaign?.State.ToJson(),
+                View = new SavedView(_camera.Position.X, _camera.Position.Y, _camera.Zoom.X),
+            };
+            File.WriteAllText(SavePath + ".tmp", save.ToJson());
+            File.Move(SavePath + ".tmp", SavePath, overwrite: true);
+            _hud.ShowToast(fi ? "Tallennettu. Jatka päävalikosta." : "Saved. Go on from the main menu.");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"[NMF] mission not saved: {ex.Message}");
+            _hud.ShowToast(fi ? "Tallennus ei onnistunut" : "Could not save");
+            return false;
+        }
+    }
+
+    private static void DeleteSaveOf(string campaignId)
+    {
+        if (LoadSave()?.Campaign != campaignId)
+            return;
+        try
+        {
+            File.Delete(SavePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"[NMF] saved mission not removed: {ex.Message}");
+        }
+    }
+
+    /// <summary>To the menu, which says why; not while the scene is still being readied.</summary>
+    private void CannotResume()
+    {
+        _menuError = Language() == "fi" ? "Tallennettua tehtävää ei voi jatkaa: peli tai joukkue on muuttunut tallennuksen jälkeen."
+            : "The saved mission cannot be gone on with: the game or the platoon has changed since.";
+        GD.PushWarning("[NMF] saved mission does not fit this game");
+        Callable.From(() => Relaunch(null)).CallDeferred();
+    }
+
+    private static bool SaveIsStale(string contentRoot, SavedGame save)
+    {
+        if (save.Campaign is not { } id)
+            return false;
+        try
+        {
+            return !save.FitsCampaign(LoadCampaignState(CampaignLoader.Load(Path.Combine(contentRoot, "core", "campaigns", id))).ToJson());
+        }
+        catch (ContentLoadException)
+        {
+            return true;
         }
     }
 
@@ -944,8 +1077,16 @@ public partial class GameRoot : Node2D
     private void ShowMenu(string contentRoot)
     {
         ParseScreenshotArgs(OS.GetCmdlineUserArgs());
+        var save = LoadSave();
         var menu = new MenuView
         {
+            Saved = save,
+            SavedStale = save is not null && SaveIsStale(contentRoot, save),
+            ResumePressed = () =>
+            {
+                _resume = save;
+                Relaunch((save!.Mission, Language(), save.Campaign));
+            },
             // Grouped as the missions say; the testbeds (debug: true) in a group of their own, only with --debug.
             Missions = MissionLoader.LoadAll(Path.Combine(contentRoot, "core", "missions")),
             Debug = OS.GetCmdlineUserArgs().Contains("--debug"),
@@ -1066,6 +1207,7 @@ public partial class GameRoot : Node2D
             RestartPressed = () =>
             {
                 SaveCampaignState(CampaignState.New(spec));
+                DeleteSaveOf(campaignId);
                 ShowCampaignScreen(campaignId);
             },
             BackPressed = () => Relaunch(null),
@@ -1421,7 +1563,7 @@ public partial class GameRoot : Node2D
     {
         // Over the orders or the map only the paper keys and the speed work; Space closes the paper and lets the war go on.
         if (_overlayPause?.AnyOpen == true
-            && key is not (Key.B or Key.M or Key.Escape or Key.F11 or Key.F1 or Key.Plus or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract))
+            && key is not (Key.B or Key.M or Key.F5 or Key.Escape or Key.F11 or Key.F1 or Key.Plus or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract))
         {
             if (key == Key.Space)
             {
@@ -1455,6 +1597,9 @@ public partial class GameRoot : Node2D
                 break;
             case >= Key.Kp1 and <= Key.Kp9:
                 SquadKey(session, (int)(key - Key.Kp1));
+                break;
+            case Key.F5:
+                SaveGame(session);
                 break;
             case Key.P:
                 session.CycleFirePolicy();

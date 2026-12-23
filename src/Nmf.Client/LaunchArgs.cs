@@ -18,4 +18,16 @@ public static class LaunchArgs
     /// <summary><c>--campaign-play=id</c>: straight into that campaign's next mission.</summary>
     public static string? CampaignPlay(string[] commandLine) =>
         commandLine.Where(a => a.StartsWith("--campaign-play=", StringComparison.Ordinal)).Select(a => a["--campaign-play=".Length..]).FirstOrDefault();
+
+    /// <summary>The seed of demos and screenshots: the same picture every time.</summary>
+    public const ulong FixedSeed = 1942;
+
+    /// <summary>Each game its own seed (spec 2026-12-24-variation-design §1), unless <c>--seed=n</c> gives one or it is for a picture.</summary>
+    public static ulong Seed(string[] commandLine, bool automated, Func<ulong> draw)
+    {
+        foreach (var arg in commandLine)
+            if (arg.StartsWith("--seed=", StringComparison.Ordinal) && ulong.TryParse(arg["--seed=".Length..], out ulong seed))
+                return seed;
+        return automated ? FixedSeed : draw();
+    }
 }

@@ -23,4 +23,14 @@ public class LaunchArgsTests
         Assert.Equal("jatkosota", LaunchArgs.CampaignPlay(CommandLine));
         Assert.Null(LaunchArgs.CampaignPlay(["--mission=hylky"]));
     }
+
+    [Fact]
+    public void TheSeed_IsDrawnForEachGame_ButGivenOrFixedForPictures()
+    {
+        Assert.Equal(77UL, LaunchArgs.Seed(["--seed=77"], automated: false, () => 5));
+        Assert.Equal(77UL, LaunchArgs.Seed(["--seed=77"], automated: true, () => 5));
+        Assert.Equal(1942UL, LaunchArgs.Seed([], automated: true, () => 5));
+        Assert.Equal(5UL, LaunchArgs.Seed(["--seed=x"], automated: false, () => 5));
+        Assert.Equal(5UL, LaunchArgs.Seed([], automated: false, () => 5));
+    }
 }

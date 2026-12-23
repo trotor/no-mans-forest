@@ -20,6 +20,10 @@ public partial class MenuView : CanvasLayer
     /// <summary>The campaigns, each with its saved state (null: never started).</summary>
     public IReadOnlyList<(Nmf.Content.Campaigns.CampaignSpec Spec, Nmf.Client.Campaign.CampaignState? Saved)> Campaigns { get; set; } = [];
     public Action<string, string>? CampaignChosen { get; set; }
+    /// <summary>The mission left half-way, if there is one (spec 2026-12-24-save-design), and why it cannot be gone on with, if so.</summary>
+    public Nmf.Client.Saves.SavedGame? Saved { get; set; }
+    public bool SavedStale { get; set; }
+    public Action? ResumePressed { get; set; }
     /// <summary>Why the last chosen mission could not start, if it could not.</summary>
     public string? Error { get; set; }
 
@@ -114,6 +118,16 @@ public partial class MenuView : CanvasLayer
                 list.RemoveChild(child); // gone from the layout at once, freed at the end of the frame
                 child.QueueFree();
             }
+        if (Saved is { } saved0 && MissionTitle(saved0.Mission) is { } savedTitle)
+        {
+            var resume = new Button
+            {
+                FocusMode = Control.FocusModeEnum.None, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(640, 58), Disabled = SavedStale,
+                Text = saved0.MenuText(savedTitle, Language) + (!SavedStale ? "" : fi ? " · joukkue on muuttunut, ei voi jatkaa" : " · the platoon has changed, cannot go on"),
+            };
+            resume.Pressed += () => ResumePressed?.Invoke();
+            _campaigns.AddChild(resume);
+        }
         if (Campaigns.Count > 0)
         {
             Ink(_campaigns, 22).Text = fi ? "Kampanja" : "Campaign";

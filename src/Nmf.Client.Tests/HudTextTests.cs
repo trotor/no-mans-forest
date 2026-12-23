@@ -23,4 +23,21 @@ public class HudTextTests
         string fi = HudText.Status(session, "fi", "joukkue");
         Assert.Equal("Vihollinen: 1 nähty · 0 kuultu · 0 muistissa      Tappiot: 0 kaatunutta · 1 haavoittunut      Vihollisia maassa (nähty): 0      Komennossa: joukkue      F1 ohje", fi);
     }
+
+    [Fact]
+    public void WhenTheBarIsNarrow_TheLeastNeededGoesFirst_NothingIsCutMidWord()
+    {
+        var map = new GridMap(60, 40, ["none"], new MapFeatures([], [new MapPoint("b1", "blue", new Vec2(1050, 1050)), new MapPoint("r1", "red", new Vec2(5850, 3850))], []));
+        var session = new GameSession(SkirmishScenario.Create(map, 1));
+        string At(int width) => HudText.Fitting(session, "fi", "joukkue", text => text.Length <= width);
+        Assert.Equal(HudText.Status(session, "fi", "joukkue"), At(1000));
+        string some = At(110), few = At(60), least = At(5);
+        Assert.DoesNotContain("F1", some);
+        Assert.Contains("kaatunut", some);
+        Assert.True(some.Length <= 110 && few.Length <= 60, few);
+        Assert.Contains("nähty", few);
+        Assert.Contains("kaat.", few);
+        Assert.NotEmpty(least); // never nothing at all
+        Assert.True(least.Length <= few.Length);
+    }
 }

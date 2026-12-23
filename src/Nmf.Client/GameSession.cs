@@ -110,8 +110,43 @@ public sealed class GameSession
         return steps;
     }
 
+    private readonly List<LoggedOrder> _given = [];
+    /// <summary>How many of the simulation's waiting orders the mission's script gave after the last step; the rest are the player's.</summary>
+    private int _scripted;
+    private bool _replaying;
+
+    /// <summary>
+    /// The orders the player has given, queued ones that have started too, the last ones perhaps not carried out yet: with
+    /// the seed, all a saved game needs (spec 2026-12-24-save-design).
+    /// </summary>
+    public IReadOnlyList<LoggedOrder> GivenOrders() => [.. _given, .. Sim.PendingOrders.Skip(_scripted)];
+
+    /// <summary>Plays a fresh session to <paramref name="toTick"/> with these orders of the player's; the fog is worked out at the end only.</summary>
+    internal void Replay(IReadOnlyList<LoggedOrder> orders, long toTick)
+    {
+        int next = 0;
+        void Give()
+        {
+            for (; next < orders.Count && orders[next].Tick <= Sim.Tick; next++)
+                Sim.Submit(orders[next].Issuer, orders[next].Order);
+        }
+        _replaying = true;
+        while (Sim.Tick < toTick && Tracker?.Result is null)
+        {
+            Give();
+            StepOnce();
+        }
+        Give();
+        _replaying = false;
+        SnapshotPositions();
+        RefreshFog();
+        _events.Clear();
+    }
+
     public void StepOnce()
     {
+        for (int i = _scripted; i < Sim.PendingOrders.Count; i++)
+            _given.Add(Sim.PendingOrders[i]);
         SnapshotPositions();
         Scenario.Tick();
         var stepped = Sim.Step();
@@ -125,9 +160,10 @@ public sealed class GameSession
             _events.AddRange(scripted);
             _messages.AddRange(scripted.OfType<MissionMessage>());
         }
+        _scripted = Sim.PendingOrders.Count;
         if (_events.Count > 20_000)
             _events.RemoveRange(0, _events.Count - 20_000);
-        if (Sim.Tick % VisionRules.IntervalTicks == 0)
+        if (!_replaying && Sim.Tick % VisionRules.IntervalTicks == 0)
             RefreshFog();
     }
 

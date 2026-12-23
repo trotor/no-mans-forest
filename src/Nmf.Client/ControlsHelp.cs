@@ -8,7 +8,7 @@ public static class ControlsHelp
 {
     /// <summary>The keys and modifiers the game reacts to; each must appear in the help (checked by a test).</summary>
     public static readonly string[] HandledKeys =
-        ["Shift", "Alt", "Ctrl", "E ", "Space", "Z", "X", "C", "0", "1", "2", "P", "K", "L", "O", "H", "V", "+", "-", "Tab", "Esc", "B", "M", "Enter", "F1", "F11", "F ", "WASD", "R "];
+        ["Shift", "Alt", "Ctrl", "E ", "Space", "Z", "X", "C", "0", "1", "2", "P", "K", "L", "O", "H", "V", "+", "-", "Tab", "Esc", "B", "M", "Enter", "F1", "F5", "F11", "F ", "WASD", "R "];
 
     public static IReadOnlyList<(string Keys, string What)> Lines(string language) => language == "fi" ? Fi : En;
 
@@ -42,6 +42,7 @@ public static class ControlsHelp
         ("Space", "pause (orders still work)"),
         ("+ / -", "game speed ×0.25 … ×8"),
         ("B / M", "mission orders / map of the area"),
+        ("F5", "save the mission: go on with it later from the main menu"),
         ("V", "sounds as marks: heard shots, cracks and blasts drawn on the map"),
         ("K", "card size: large / small / icons"),
         ("L", "follow the men"),
@@ -84,6 +85,7 @@ public static class ControlsHelp
         ("Space (välilyönti)", "tauko (käskyjä voi antaa)"),
         ("+ / -", "pelinopeus ×0,25 … ×8"),
         ("B / M", "tehtäväkäsky / alueen kartta"),
+        ("F5", "tallenna tehtävä: jatka sitä myöhemmin päävalikosta"),
         ("V", "äänet kuvina: kuullut laukaukset, sivallukset ja räjähdykset kartalla"),
         ("K", "korttien koko: isot / pienet / ikonit"),
         ("L", "seuraa miehiä"),
