@@ -115,7 +115,8 @@ public static class MissionLoader
             },
             y.Group is null ? null : Text(y.Group, "group"),
             y.Order ?? 0,
-            Props(y.Props ?? [], places));
+            Props(y.Props ?? [], places),
+            Variation(y.Variation, squads, places, events));
     }
 
     private static string Briefing(string directory, string file)
@@ -220,6 +221,43 @@ public static class MissionLoader
             result.Add(new PropSpec(kind, at, ((p.Heading ?? 0) % 360 + 360) % 360));
         }
         return result;
+    }
+
+    /// <summary>What the mission leaves to chance (spec 2026-12-24-variation-design §3), every name it uses checked.</summary>
+    private static VariationSpec? Variation(VariationYaml? v, IReadOnlyDictionary<string, Localized> squads,
+        IReadOnlyDictionary<string, Nmf.Sim.Core.Vec2> places, IReadOnlyList<EventSpec> events)
+    {
+        if (v is null)
+            return null;
+        string Squad(string name) => squads.ContainsKey(name) ? name : throw new ArgumentException($"variation: squad '{name}' is not declared under 'squads'");
+        var bySquad = new Dictionary<string, SquadVariation>();
+        foreach (var (name, s) in v.Squads ?? [])
+        {
+            string where = $"variation.squads.{Squad(name)}";
+            if (s?.Men is { } men && (men is not [var min, var max] || min < 1 || max < min))
+                throw new ArgumentException($"{where}.men must be [min, max], 1 or more, max at least min");
+            bySquad[name] = new SquadVariation(
+                (s?.Spots ?? []).Select(p => p is [var x, var y] && x >= 0 && y >= 0 ? (x, y) : throw new ArgumentException($"{where}.spots are [x, y] pairs in metres")).ToList(),
+                Range(s?.ScatterM ?? 0, 0, 50, $"{where}.scatter_m"), s?.Men?[0], s?.Men?[1]);
+        }
+        var byPlace = new Dictionary<string, IReadOnlyList<Nmf.Sim.Core.Vec2>>();
+        foreach (var (name, spots) in v.Places ?? [])
+        {
+            if (!places.ContainsKey(name))
+                throw new ArgumentException($"variation: place '{name}' is not declared under 'places'");
+            if (spots is not { Count: > 0 })
+                throw new ArgumentException($"variation.places.{name} needs at least one [x, y]");
+            byPlace[name] = spots.Select(p => Point(p, $"variation.places.{name}")).ToList();
+        }
+        var delays = new Dictionary<string, (int, int)>();
+        foreach (var (name, d) in v.Delays ?? [])
+        {
+            if (events.All(e => e.Id != name || e.When.AfterTicks is null))
+                throw new ArgumentException($"variation: event '{name}' does not exist or has no after_s");
+            delays[name] = d is [var min, var max] && min >= 0 && max >= min ? (min, max)
+                : throw new ArgumentException($"variation.delays.{name} must be [min, max] seconds, max at least min");
+        }
+        return new VariationSpec(Range(v.Skills ?? 0, 0, 50, "variation.skills"), v.Foxholes is null ? null : Squad(v.Foxholes), bySquad, byPlace, delays);
     }
 
     private static SupportSpec? Support(SupportYaml? y, IReadOnlyList<SoldierSpec> player)
@@ -417,6 +455,23 @@ public static class MissionLoader
         public Dictionary<string, string>? Group { get; set; }
         public int? Order { get; set; }
         public List<PropYaml>? Props { get; set; }
+        public VariationYaml? Variation { get; set; }
+    }
+
+    private sealed class VariationYaml
+    {
+        public int? Skills { get; set; }
+        public string? Foxholes { get; set; }
+        public Dictionary<string, SquadVariationYaml>? Squads { get; set; }
+        public Dictionary<string, List<List<int>>>? Places { get; set; }
+        public Dictionary<string, List<int>>? Delays { get; set; }
+    }
+
+    private sealed class SquadVariationYaml
+    {
+        public List<List<int>>? Spots { get; set; }
+        public int? ScatterM { get; set; }
+        public List<int>? Men { get; set; }
     }
 
     private sealed class PlanYaml

@@ -93,3 +93,15 @@ events:
     when: { zone: { name: wreck_area, side: enemy }, event: hunt }
     do:
       - { message: { en: "The enemy has reached the wreck.", fi: "Vihollinen ehti hylylle." } }
+
+# Every game a little different (spec docs/superpowers/specs/2026-12-24-variation-design.md): where on the clearing the
+# plane lies, when and from where the search party comes, how strong the enemy is.
+variation:
+  skills: 10
+  places:
+    wreck: [[935, 615], [908, 594], [874, 606], [892, 628], [920, 606]]
+  delays: { hunt: [60, 210] }
+  squads:
+    post: { scatter_m: 4 }
+    search: { spots: [[985, 970], [950, 985], [975, 900]], scatter_m: 5 }
+    reserve: { spots: [[960, 120], [900, 90], [980, 200]], scatter_m: 6, men: [4, 5] }

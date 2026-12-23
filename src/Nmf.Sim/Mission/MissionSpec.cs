@@ -137,7 +137,8 @@ public sealed record MissionSpec(
     World.LightLevel Light = World.LightLevel.Day,
     Localized? Group = null,
     int Order = 0,
-    IReadOnlyList<PropSpec>? PropList = null)
+    IReadOnlyList<PropSpec>? PropList = null,
+    VariationSpec? Variation = null)
 {
     /// <summary>Things set on the map for the look of it (spec 2026-10-10-wreck-mission-design §1: the plane).</summary>
     public IReadOnlyList<PropSpec> Props => PropList ?? [];

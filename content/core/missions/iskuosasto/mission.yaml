@@ -60,3 +60,12 @@ items:
 plan:
   - { kind: attack, points: [[252, 812], [300, 740], [352, 668], [410, 604], [452, 568]] }
   - { kind: withdraw, points: [[462, 574], [420, 640], [352, 720], [262, 808]] }
+
+# Every game a little different (spec docs/superpowers/specs/2026-12-24-variation-design.md): who sits in which of the
+# knoll's eight foxholes, where the reserve waits and how strong it is, how good each man is.
+variation:
+  skills: 10
+  foxholes: post
+  squads:
+    post: { men: [4, 5] }
+    reserve: { spots: [[492, 512], [522, 548], [536, 508], [508, 488]], scatter_m: 5, men: [3, 4] }

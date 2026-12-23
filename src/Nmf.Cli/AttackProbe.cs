@@ -34,22 +34,24 @@ public static class AttackProbe
 
     public delegate bool AttackHook(Simulation sim, IReadOnlyList<Unit> men, Unit target);
 
+    /// <param name="vary">Each seed with its own setup (spec 2026-12-24-variation-design), as the player gets it.</param>
     /// <param name="snowCm">Played in winter with this much snow (spec 2026-10-10-winter-design), whatever the mission says.</param>
     public static IReadOnlyList<ProbeRun> Run(string contentRoot, string missionId, int seeds, int minutes, AttackHook attack, TextWriter output, int? traceSeed = null,
-        int? snowCm = null)
+        int? snowCm = null, bool vary = false)
     {
-        var spec = MissionLoader.Load(Path.Combine(contentRoot, "core", "missions", missionId));
+        var asWritten = MissionLoader.Load(Path.Combine(contentRoot, "core", "missions", missionId));
         if (snowCm is { } snow)
-            spec = spec with { SnowCm = snow };
-        var map = TmxMapLoader.Load(Path.Combine(contentRoot, "core", "maps", spec.Map + ".tmx"));
+            asWritten = asWritten with { SnowCm = snow };
+        var map = TmxMapLoader.Load(Path.Combine(contentRoot, "core", "maps", asWritten.Map + ".tmx"));
         var weapons = WeaponLoader.LoadDirectory(Path.Combine(contentRoot, "core", "weapons"));
         var grenades = GrenadeLoader.LoadDirectory(Path.Combine(contentRoot, "core", "grenades"));
         var tactics = Nmf.Content.Tactics.TacticLoader.LoadDirectory(Path.Combine(contentRoot, "core", "tactics"));
-        var route = spec.Plan.FirstOrDefault(a => a.Kind == PlanKind.Attack)?.Points ?? [];
+        var route = asWritten.Plan.FirstOrDefault(a => a.Kind == PlanKind.Attack)?.Points ?? [];
 
         var runs = new List<ProbeRun>();
         for (int seed = 1; seed <= seeds; seed++)
         {
+            var spec = vary ? MissionVariation.Roll(asWritten, map, (ulong)seed) : asWritten;
             var scenario = MissionScenario.Create(map, spec, weapons, grenades, (ulong)seed, tactics);
             var sim = scenario.Sim;
             var tracker = new MissionTracker(spec, map);

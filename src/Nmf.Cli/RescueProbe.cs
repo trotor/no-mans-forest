@@ -29,23 +29,23 @@ public static class RescueProbe
     private const int BesideCm = MissionEvents.FoundCm - 200;
 
     /// <param name="traceSeed">Every 30 s of this seed: where everyone is and what he is about.</param>
+    /// <param name="vary">Each seed with its own setup (spec 2026-12-24-variation-design), as the player gets it.</param>
     /// <param name="sneakCm">Sneak this last stretch to the search area (0: their own pace all the way).</param>
     public static IReadOnlyList<RescueRun> Run(string contentRoot, string missionId, int seeds, int minutes, TextWriter output, int? traceSeed = null,
-        int sneakCm = 0)
+        int sneakCm = 0, bool vary = false)
     {
-        var spec = MissionLoader.Load(Path.Combine(contentRoot, "core", "missions", missionId));
-        var map = TmxMapLoader.Load(Path.Combine(contentRoot, "core", "maps", spec.Map + ".tmx"));
+        var asWritten = MissionLoader.Load(Path.Combine(contentRoot, "core", "missions", missionId));
+        var map = TmxMapLoader.Load(Path.Combine(contentRoot, "core", "maps", asWritten.Map + ".tmx"));
         var weapons = WeaponLoader.LoadDirectory(Path.Combine(contentRoot, "core", "weapons"));
         var grenades = GrenadeLoader.LoadDirectory(Path.Combine(contentRoot, "core", "grenades"));
         var tactics = Nmf.Content.Tactics.TacticLoader.LoadDirectory(Path.Combine(contentRoot, "core", "tactics"));
-        var find = spec.Objectives.FirstOrDefault(o => o.Type == ObjectiveType.Find)
+        var find = asWritten.Objectives.FirstOrDefault(o => o.Type == ObjectiveType.Find)
                    ?? throw new ArgumentException($"mission '{missionId}' has no find objective");
-        var rescue = spec.Objectives.FirstOrDefault(o => o.Type == ObjectiveType.Rescue)
+        var rescue = asWritten.Objectives.FirstOrDefault(o => o.Type == ObjectiveType.Rescue)
                      ?? throw new ArgumentException($"mission '{missionId}' has no rescue objective");
-        var area = spec.ZoneNamed(map, find.Area ?? "") ?? throw new ArgumentException($"find objective '{find.Id}' has no area");
-        var home = spec.ZoneNamed(map, rescue.Zone!)!;
+        var area = asWritten.ZoneNamed(map, find.Area ?? "") ?? throw new ArgumentException($"find objective '{find.Id}' has no area");
+        var home = asWritten.ZoneNamed(map, rescue.Zone!)!;
         var searchAt = Middle(area);
-        var place = find.Place is { } placeName && spec.Places.TryGetValue(placeName, out var p) ? p : (Vec2?)null;
         // Round the search area's four quarters when its middle shows nothing.
         int qx = (area.Max.X - area.Min.X) / 4, qy = (area.Max.Y - area.Min.Y) / 4;
         Vec2[] quarters = [new(area.Min.X + qx, area.Min.Y + qy), new(area.Max.X - qx, area.Min.Y + qy), new(area.Max.X - qx, area.Max.Y - qy), new(area.Min.X + qx, area.Max.Y - qy)];
@@ -54,6 +54,8 @@ public static class RescueProbe
         var runs = new List<RescueRun>();
         for (int seed = 1; seed <= seeds; seed++)
         {
+            var spec = vary ? MissionVariation.Roll(asWritten, map, (ulong)seed) : asWritten;
+            var place = find.Place is { } placeName && spec.Places.TryGetValue(placeName, out var p) ? p : (Vec2?)null;
             var scenario = MissionScenario.Create(map, spec, weapons, grenades, (ulong)seed, tactics);
             var sim = scenario.Sim;
             var tracker = new MissionTracker(spec, map);
