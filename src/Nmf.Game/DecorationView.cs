@@ -93,12 +93,34 @@ public sealed partial class DecorationView
     /// <summary>
     /// Snow on the evergreens and stones: hoarfrost over the dark green, the sunlit tops white with snow.
     /// </summary>
-    private static readonly ShaderMaterial Frost = new()
+    private static readonly ShaderMaterial Frost = Material(FrostCode, sways: false), FrostCrowns = Material(FrostCode, sways: true);
+
+    /// <summary>The birches and bushes in winter: bare grey-brown twigs, the snow showing through.</summary>
+    private static readonly ShaderMaterial Bare = Material(BareCode, sways: false), BareCrowns = Material(BareCode, sways: true);
+
+    private static readonly ShaderMaterial SummerCrowns = Material("", sways: true);
+
+    /// <summary>Gusts passing over the forest move the crowns a pixel or three; the stones and shadows stay (spec 2026-12-24-graphics-design §2).</summary>
+    private const string SwayCode = """
+        uniform float wind = 1.0;
+        void vertex() {
+            float gust = 0.55 + 0.45 * sin(TIME * 0.31 + VERTEX.x * 0.0011 - VERTEX.y * 0.0007);
+            float phase = VERTEX.x * 0.013 + VERTEX.y * 0.017;
+            VERTEX += vec2(sin(TIME * 1.25 + phase) * 1.9 + sin(TIME * 2.9 + phase * 2.3) * 0.6, cos(TIME * 1.05 + phase * 1.3) * 1.0) * gust * wind;
+        }
+        """;
+
+    private static ShaderMaterial Material(string fragment, bool sways) =>
+        new() { Shader = new Shader { Code = "shader_type canvas_item;\n" + (sways ? SwayCode + "\n" : "") + fragment } };
+
+    /// <summary>Whether the wind moves the crowns.</summary>
+    public static void SetWind(bool blows)
     {
-        Shader = new Shader
-        {
-            Code = """
-                shader_type canvas_item;
+        foreach (var crowns in new[] { SummerCrowns, FrostCrowns, BareCrowns })
+            crowns.SetShaderParameter("wind", blows ? 1f : 0f);
+    }
+
+    private const string FrostCode = """
                 void fragment() {
                     vec4 c = texture(TEXTURE, UV) * COLOR;
                     float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
@@ -108,17 +130,9 @@ public sealed partial class DecorationView
                     c.rgb = mix(c.rgb, vec3(0.92, 0.95, 1.0), snow);
                     COLOR = c;
                 }
-                """,
-        },
-    };
+                """;
 
-    /// <summary>The birches and bushes in winter: bare grey-brown twigs, the snow showing through.</summary>
-    private static readonly ShaderMaterial Bare = new()
-    {
-        Shader = new Shader
-        {
-            Code = """
-                shader_type canvas_item;
+    private const string BareCode = """
                 void fragment() {
                     vec4 c = texture(TEXTURE, UV) * COLOR;
                     float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
@@ -126,9 +140,7 @@ public sealed partial class DecorationView
                     c.a *= 0.45;
                     COLOR = c;
                 }
-                """,
-        },
-    };
+                """;
 
     public void Build(GridMap map, ArtLibrary art, Relief relief, bool winter = false)
     {
@@ -182,7 +194,7 @@ public sealed partial class DecorationView
                 canopy = new CanopyChunk
                 {
                     TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                    Material = !winter ? null : bare ? Bare : Frost,
+                    Material = !winter ? SummerCrowns : bare ? BareCrowns : FrostCrowns,
                     Bounds = new Rect2(key.Item1 * ChunkPx, key.Item2 * ChunkPx, ChunkPx, ChunkPx).Grow(FadeRadiusPx + 64),
                 };
                 _canopyChunks[key] = canopy;

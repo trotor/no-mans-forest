@@ -29,10 +29,22 @@ public partial class GameRoot : Node2D
     private int _screenshotFrame = 90;
     /// <summary>Game seconds to shoot at instead of a frame: the same moment of the fight whatever the frame rate.</summary>
     private double? _screenshotAtSeconds;
+    private EffectKind? _screenshotOn;
+    private Vector2? _heldAt;
 
     private GameSession? _session;
     private ArtLibrary _art = null!;
     private DecorationView _decorations = null!;
+    private WeatherView? _weather;
+
+    /// <summary>By the settings, at once when they change.</summary>
+    private void ShowWeather()
+    {
+        if (_weather is not null)
+            _weather.Visible = Settings.Weather;
+        DecorationView.SetWind(Settings.Weather);
+    }
+
     private UnitView _units = null!;
     private FogView _fog = null!;
     private OrdersView _orders = null!;
@@ -213,9 +225,13 @@ public partial class GameRoot : Node2D
         _units = new UnitView { Session = session, Art = _art, Animator = new UnitAnimator(), Effects = new CombatEffects() };
         AddChild(_units);
         AddChild(_decorations.CanopyLayer);
+        AddChild(new SmokeView { Effects = _units.Effects, Winter = winter });
         _fog = new FogView { Session = session };
         AddChild(_fog);
         AddChild(new NightView { Session = session, WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell });
+        _weather = new WeatherView { Weather = WeatherChoice.For(session.Mission?.Start, winter), WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell };
+        AddChild(_weather);
+        ShowWeather();
         _camera = new CameraController { WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell, BottomOverscroll = CardSizes.Layout(Hud.CardSizeChoice).BarHeightPx };
         AddChild(_camera);
         _camera.MakeCurrent();
@@ -428,6 +444,7 @@ public partial class GameRoot : Node2D
                 _session.IsShownToPlayer(who, _units.RevealAll))
             : null, _session.CardUnits.Where(u => !u.IsOutOfAction).Select(u => u.Position).ToList());
         _units.Effects.UpdateSignals(steps / (double)Nmf.Sim.SimConstants.TicksPerSecond);
+        _units.Effects.UpdateSmoke(steps / (double)Nmf.Sim.SimConstants.TicksPerSecond);
         _units.SoundMarks.Update(steps / (double)Nmf.Sim.SimConstants.TicksPerSecond);
         // A mission over: what came of it is shown, and kept for the menu (not for demos and screenshots).
         var result = _session.Mission is not null && events.Any(e => e is Nmf.Sim.Events.MissionEnded) ? MissionResult.From(_session) : null;
@@ -457,7 +474,7 @@ public partial class GameRoot : Node2D
             SaveProgress(progress);
         }
         _hud.Tick(delta);
-        _units.Effects.Update(delta);
+        _units.Effects.Update(_heldAt is null ? delta : 0);
         var ownPixels = new System.Collections.Generic.List<Vector2>();
         foreach (var unit in _session.Sim.Units)
         {
@@ -497,7 +514,27 @@ public partial class GameRoot : Node2D
     private void TakeScreenshotWhenDue()
     {
         ++_frame;
+        if (_heldAt is { } held)
+        {
+            _camera.CenterOn(held);
+            _camera.ForceUpdateScroll();
+        }
         bool due = _screenshotAtSeconds is { } at ? _session is not null && _session.GameTime.TotalSeconds >= at : _frame == _screenshotFrame;
+        // --screenshot-on=Explosion|MuzzleFlash|…: the first moment one is on the screen (after --screenshot-at, if given); the camera goes there.
+        if (_screenshotOn is { } kind && _session is not null)
+        {
+            var seen = due || (_screenshotAtSeconds is null && _frame > 5) ? _units.Effects.Active.FirstOrDefault(e => e.Kind == kind && e.Progress > 0.12) : null;
+            due = false;
+            if (seen is not null)
+            {
+                // Hold everything as it is for the frames it takes to be drawn.
+                _heldAt = Coords.ToPixels(seen.From);
+                _screenshotOn = null;
+                _screenshotAtSeconds = null;
+                _screenshotFrame = _frame + 3;
+                _session.Clock.Paused = true;
+            }
+        }
         if (_screenshotPath is not null && due)
         {
             // Draw this very frame first: a window hidden behind others is not redrawn, and its last picture may be
@@ -939,6 +976,8 @@ public partial class GameRoot : Node2D
             else if (arg.StartsWith("--screenshot-at=", StringComparison.Ordinal)
                      && double.TryParse(arg["--screenshot-at=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double seconds) && seconds >= 0)
                 _screenshotAtSeconds = seconds;
+            else if (arg.StartsWith("--screenshot-on=", StringComparison.Ordinal) && Enum.TryParse<EffectKind>(arg["--screenshot-on=".Length..], true, out var kind))
+                _screenshotOn = kind;
             else if (arg.StartsWith("--save-at=", StringComparison.Ordinal)
                      && double.TryParse(arg["--save-at=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double saveAt) && saveAt >= 0)
                 _saveAtSeconds = saveAt;
@@ -1383,6 +1422,7 @@ public partial class GameRoot : Node2D
     /// </summary>
     private void ApplySettings(GameSettings settings, bool windowMode)
     {
+        ShowWeather();
         AudioView.EnsureBuses();
         foreach (var (bus, pct) in new[] { ("Master", settings.Master), ("Sfx", settings.Sfx), ("Voice", settings.Voice), ("Ambience", settings.Ambience), ("Music", settings.Music) })
         {

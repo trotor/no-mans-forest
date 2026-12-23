@@ -69,7 +69,12 @@ back, drop prone when bullets crack past, get pinned or break, and are rallied b
   pine forest, birches by the openings, windfalls, boulders and a knoll with foxholes, changed a little to look like 1942.
   Ferns, moss, flowers, sedge and cotton grass are scattered in patches, and no two trees are quite alike.
 - **Ballistics, not dice.** Every bullet flies: cover stops it, the ground stops it, a miss close by suppresses.
-- **Deterministic.** The simulation is integer-only and replays exactly from its order log.
+- **No two games alike.** Each game draws where the enemy sits, how many and how good they are and when they set out
+  (`variation:` in the mission). `--seed=<n>` plays a certain one again.
+- **Save and go on.** F5 or the Esc menu saves the mission; the main menu goes on with it, paused where you left it.
+- **A living forest.** Crowns sway, smoke drifts from the blasts, snow falls and mist lies over a summer dawn
+  (looks only; can be turned off in the settings).
+- **Replayable underneath.** The simulation is integer-only: the same seed and orders give the same game.
 
 | | |
 |---|---|
@@ -112,7 +117,8 @@ nothing selected) or the Menu button opens the game menu: resume, restart, back 
 
 Other options: `--window=1280x800`, `--zoom=0.5`, `--look=466,552` (camera on a point, metres), `--reveal` (show everything), `--map=skirmish` (a bare map without a mission),
 `--demo` (everyone marches to the map centre), `--demo=attack` (the platoon attacks on its own; used for the
-screenshots above), `--open=orders|map`.
+screenshots above), `--open=orders|map`, `--seed=<n>`, `--resume` (the saved mission), `--save-at=<s>` (save and quit),
+`--screenshot=<png>` with `--screenshot-at=<s>` or `--screenshot-on=Explosion|MuzzleFlash`. Demos and screenshots use seed 1942.
 
 ### Controls
 
@@ -149,6 +155,7 @@ screenshots above), `--open=orders|map`.
 | Settings (main menu, Esc menu) | volumes, mute, sounds as marks, language, full screen, interface size, cards, follow |
 | L | follow the men: pan and zoom freely while they stay in view, the camera goes after them |
 | O | clear outlines: the men rimmed in black and their side's colour |
+| F5 | save the mission |
 | F1 / F11 / F | help / fullscreen / debug: reveal everything |
 
 ### Extending the game
@@ -163,7 +170,7 @@ Almost everything that makes a battle is data; the rules live in a small, tested
 | `src/Nmf.Content` | Loaders: Tiled maps (TMX), weapon, grenade and mission YAML. |
 | `src/Nmf.Client` | Engine-free presentation logic: clicks, selection, fog of war, cards, papers, effects. |
 | `src/Nmf.Game` | The Godot 4 front end (C#): drawing, input, HUD. |
-| `src/*.Tests` | xUnit tests (about 700): every rule has one. |
+| `src/*.Tests` | xUnit tests (about 1,500): every rule has one. |
 | `tools/mapgen` | Builds maps from real terrain (Python). |
 | `tools/art` | Generates the placeholder pixel art (Python). |
 | `docs/superpowers/specs` | The design documents, one per feature (in Finnish). |
@@ -174,6 +181,11 @@ marksman/scout/sapper/medic: no weapons, a mission's places keep theirs), option
 count) and `recruits` (`rank`, `names`, `[min, max]` ranges for `nerve`, `marksmanship`, `leadership`, `experience`,
 and `morale`) and the chapters (`mission`, `before`, `after`). The roster must hold every man the missions name. The
 campaign is saved in `user://campaign-<id>.json`.
+
+**Variation.** `variation:` in `mission.yaml` (`docs/superpowers/specs/2026-12-24-variation-design.md`): `skills: 10`
+(± on the enemy's nerve, marksmanship and experience), `foxholes: <squad>`, `squads.<squad>` with `spots`, `scatter_m`
+and `men: [min, max]`, `places.<place>` (one of these points) and `delays.<event>: [min, max]` seconds. The probes
+measure the mission as written; `--vary` takes the variation along.
 
 **A new mission.** Add a folder `content/core/missions/<id>/` with `mission.yaml` and the orders
 `briefing.en.md` / `briefing.fi.md`, then run with `--mission=<id>`:
@@ -386,7 +398,12 @@ johtaja kokoaa heidät.
 - **Talvi ja pimeä:** tehtävän voi asettaa lumeen. Jalkamies uppoaa hankeen, hiihtäjä on nopea, ahkiolla haavoittunut
   kulkee kantamista nopeammin, ja jokaisesta jää jäljet, jotka vihollinen huomaa ja joita se seuraa. Hämärässä ja
   yöllä kaikki havaitsevat hitaammin, ja valoraketti valaisee 200 m:n säteellä (talvikoe, `--debug`).
-- **Sodan sumu, oikea maasto ja oikea ballistiikka:** jokainen luoti lentää, ja simulaatio on täysin toistettava.
+- **Sodan sumu, oikea maasto ja oikea ballistiikka:** jokainen luoti lentää.
+- **Jokainen peli on erilainen:** vihollisen paikat, vahvuus, taidot ja lähtöajat arvotaan (`variation:` tehtävässä).
+  `--seed=<n>` pelaa tietyn arvonnan uudelleen.
+- **Tallennus:** F5 tai Esc-valikko tallentaa tehtävän, ja päävalikosta sitä voi jatkaa samasta kohdasta tauolta.
+- **Elävä metsä:** latvat huojuvat, räjähdysten savu ajelehtii, talvella sataa lunta ja kesäaamuna on sumua. Ne ovat
+  pelkkää ulkoasua, ja ne voi ottaa pois asetuksista.
 
 ### Lataa ja pelaa
 
@@ -436,6 +453,7 @@ Ohjeet ovat pelissä näppäimellä F1 ja yllä englanninkielisessä taulukossa.
 - Kaikki näppäimet ovat myös F1-ohjeessa ja asetusikkunassa (Näppäimet ja hiiri).
 - **1 / 2 tai tuplaklikkaus omaan mieheen:** valitse ryhmä. **0:** koko joukkue.
 - **Z / X / C:** seiso, kyykky, maahan.
+- **F5:** tallenna tehtävä.
 - **B:** käsky. **M:** kartta. **Välilyönti:** tauko.
 - **L:** seuraa miehiä. **K:** korttien koko. **O:** selkeät reunat.
 - **Hiiri vihollisen, "?"-merkin tai viimeksi nähdyn merkin päällä:** mitä miehet tietävät, eli mitä kuultiin tai nähtiin,

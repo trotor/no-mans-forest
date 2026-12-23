@@ -50,8 +50,8 @@ public class WinterClientTests
         man.OnSkis = true;
         Assert.Equal("Sukset", WinterText.Status(s.Sim, man, "fi"));
         man.HasAhkio = true;
-        Assert.Equal("Sukset · ahkio", WinterText.Status(s.Sim, man, "fi"));
-        Assert.Equal("On skis · ahkio", WinterText.Status(s.Sim, man, "en"));
+        Assert.Equal("Ahkio · sukset", WinterText.Status(s.Sim, man, "fi"));
+        Assert.Equal("Ahkio · on skis", WinterText.Status(s.Sim, man, "en"));
         Assert.Null(WinterText.Status(Field(winter: false).Sim, man, "fi"));
     }
 

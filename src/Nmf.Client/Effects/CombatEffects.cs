@@ -102,6 +102,33 @@ public sealed class CombatEffects
     public const int IncomingFireCm = 1000;
     public const double OrderFlashSeconds = 0.9;
 
+    /// <summary>The wind the smoke drifts on, centimetres a second.</summary>
+    public const double WindXCm = 55, WindYCm = -18;
+    public const int MaxSmoke = 240;
+
+    private readonly List<SmokePuff> _smoke = [];
+    private readonly Random _looks = new(1942); // looks only: nothing in the simulation depends on it
+
+    /// <summary>Smoke of explosions and of shooters the player sees (a hidden one's would give him away), oldest first.</summary>
+    public IReadOnlyList<SmokePuff> Smoke => _smoke;
+
+    private void Puff(Vec2 at, double throwCm, double startCm, double endCm, double density, bool dust, double lifetime)
+    {
+        double angle = _looks.NextDouble() * Math.Tau, speed = throwCm * (0.4 + 0.6 * _looks.NextDouble());
+        _smoke.Add(new SmokePuff(at.X, at.Y, Math.Cos(angle) * speed, Math.Sin(angle) * speed, startCm, endCm * (0.75 + 0.5 * _looks.NextDouble()),
+            density, dust, lifetime * (0.7 + 0.6 * _looks.NextDouble())));
+        if (_smoke.Count > MaxSmoke)
+            _smoke.RemoveAt(0);
+    }
+
+    /// <summary>Drifts and thins the smoke by game time, so it stands while the game is paused.</summary>
+    public void UpdateSmoke(double gameSeconds)
+    {
+        foreach (var puff in _smoke)
+            puff.Update(gameSeconds);
+        _smoke.RemoveAll(p => p.Progress >= 1);
+    }
+
     private OrderFlash? _orderFlash;
 
     /// <summary>The last order's flash, if it is still showing (a new order replaces it).</summary>
@@ -201,6 +228,10 @@ public sealed class CombatEffects
             {
                 // Explosions (grenades and mortar bombs) are heard and seen by everyone.
                 _active.Add(new Effect(EffectKind.Explosion, at, at, ExplosionSeconds));
+                for (int i = 0; i < 4; i++)
+                    Puff(at, 420, 60, 210, 0.55, dust: true, 2.2);
+                for (int i = 0; i < 5; i++)
+                    Puff(at, 200, 70, 330, 0.5, dust: false, 7);
                 _craters.Add(at);
                 if (_craters.Count > MaxCraters)
                     _craters.RemoveAt(0);
@@ -220,7 +251,10 @@ public sealed class CombatEffects
             {
                 _active.Add(new Effect(EffectKind.Tracer, shot.From, shot.To, TracerSeconds));
                 _active.Add(new Effect(EffectKind.MuzzleFlash, shot.From, shot.To, FlashSeconds));
+                Puff(shot.From, 60, 14, 60, 0.22, dust: false, 1.6);
             }
+            if (shot.Hit is null)
+                Puff(shot.To, 70, 10, 55, 0.35, dust: true, 0.9);
             // A hidden shooter's bullet is only noticed where it lands, hit or miss.
             if (shot.Hit is null || !shown)
                 _active.Add(new Effect(EffectKind.Impact, shot.To, shot.To, ImpactSeconds));

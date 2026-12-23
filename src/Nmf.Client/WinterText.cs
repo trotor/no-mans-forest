@@ -22,10 +22,10 @@ public static class WinterText
             return null;
         bool fi = language == "fi";
         var parts = new List<string>();
-        if (unit.OnSkis && !Skiing(sim, unit)) // skiing says it already
-            parts.Add(fi ? "Sukset" : "On skis");
-        if (unit.HasAhkio)
+        if (unit.HasAhkio) // first: only one man has it, and a narrow card cuts the end
             parts.Add("ahkio");
+        if (unit.OnSkis && !Skiing(sim, unit)) // skiing says it already
+            parts.Add(fi ? "sukset" : "on skis");
         if (parts.Count == 0)
             return null;
         parts[0] = char.ToUpperInvariant(parts[0][0]) + parts[0][1..];

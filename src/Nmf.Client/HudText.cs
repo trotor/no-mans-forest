@@ -63,6 +63,7 @@ public static class HudText
             string.Join(Gap, parts[0], parts[1]) + papers,
             string.Join(Gap, enemy, losses) + papers,
             string.Join("   ", enemy, losses),
+            fi ? $"{seen} nähty · {heard} kuultu   {dead} kaat. · {wounded} haav." : $"{seen} seen · {heard} heard   {dead} killed · {wounded} hurt",
             fi ? $"{seen} nähty   {dead} kaat. · {wounded} haav." : $"{seen} seen   {dead} killed · {wounded} hurt",
             fi ? $"{seen} nähty" : $"{seen} seen",
         ];

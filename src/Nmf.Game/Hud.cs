@@ -353,7 +353,7 @@ public partial class Hud : CanvasLayer
         var top = new PanelContainer();
         top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         var bar = new HBoxContainer();
-        bar.AddThemeConstantOverride("separation", 12);
+        bar.AddThemeConstantOverride("separation", 8);
         // The clock, then the speed where the game time is read, then the rest of the news.
         _clock = new Label();
         bar.AddChild(_clock);
@@ -413,6 +413,9 @@ public partial class Hud : CanvasLayer
         };
         menuButton.Pressed += ToggleMenu;
         bar.AddChild(menuButton);
+        // Narrow ones: at 150 % on a small screen the whole bar must still fit.
+        foreach (var button in bar.GetChildren().OfType<Button>())
+            button.ThemeTypeVariation = BarButton;
         top.AddChild(bar);
         root.AddChild(top);
 
@@ -453,7 +456,7 @@ public partial class Hud : CanvasLayer
         _toast = new Label { HorizontalAlignment = HorizontalAlignment.Center, Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         _toast.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
         _toast.GrowHorizontal = Control.GrowDirection.Both;
-        _toast.OffsetTop = 70;
+        _toast.OffsetTop = 118; // clear of the objective's banner under the bar
         _toast.AddThemeFontSizeOverride("font_size", 26);
         _toast.AddThemeColorOverride("font_outline_color", Colors.Black);
         _toast.AddThemeConstantOverride("outline_size", 8);
@@ -649,8 +652,9 @@ public partial class Hud : CanvasLayer
         var font = _status.GetThemeFont("font");
         int fontSize = _status.GetThemeFontSize("font_size");
         const string indent = "    ";
-        _status.Text = indent + HudText.Fitting(Session, Session.Language, commanding,
-            text => font.GetStringSize(indent + text, HorizontalAlignment.Left, -1, fontSize).X <= _status.Size.X);
+        bool Fits(string text) => font.GetStringSize(indent + text, HorizontalAlignment.Left, -1, fontSize).X <= _status.Size.X;
+        string news = HudText.Fitting(Session, Session.Language, commanding, Fits);
+        _status.Text = Fits(news) ? indent + news : ""; // no room even for the shortest: nothing rather than a stump
         _status.TooltipText = string.Join("\n", HudText.Status(Session, Session.Language, commanding).Split("      "));
         if (Session.Tracker is { } tracker && Nmf.Client.Mission.MissionPaper.NextStep(tracker, Session.Language) is { Length: > 0 } next)
         {
@@ -877,6 +881,14 @@ public partial class Hud : CanvasLayer
         theme.SetStylebox("pressed", "Button", ButtonStyle(new Color(0.5f, 0.42f, 0.2f), new Color(0.88f, 0.76f, 0.42f)));
         theme.SetStylebox("hover_pressed", "Button", ButtonStyle(new Color(0.56f, 0.48f, 0.24f), new Color(0.95f, 0.84f, 0.5f)));
         theme.SetStylebox("disabled", "Button", ButtonStyle(new Color(0.3f, 0.31f, 0.28f, 0.55f), new Color(0.4f, 0.4f, 0.36f, 0.5f)));
+        theme.SetTypeVariation(BarButton, "Button");
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+        {
+            var narrow = (StyleBoxFlat)theme.GetStylebox(state, "Button").Duplicate();
+            narrow.ContentMarginLeft = narrow.ContentMarginRight = 5;
+            theme.SetStylebox(state, BarButton, narrow);
+            theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty()); // a tick and its words, on the paper as it is
+        }
         theme.SetColor("font_color", "Button", new Color(0.93f, 0.92f, 0.84f));
         theme.SetColor("font_hover_color", "Button", Colors.White);
         theme.SetColor("font_pressed_color", "Button", new Color(1f, 0.97f, 0.86f));
@@ -884,6 +896,8 @@ public partial class Hud : CanvasLayer
         theme.SetColor("font_disabled_color", "Button", new Color(0.8f, 0.79f, 0.72f, 0.6f));
         return theme;
     }
+
+    private const string BarButton = "BarButton";
 
     private static StyleBoxFlat ButtonStyle(Color fill, Color edge)
     {

@@ -317,20 +317,57 @@ public partial class UnitView : Node2D
             switch (effect.Kind)
             {
                 case EffectKind.Tracer:
-                    DrawLine(muzzle, to, new Color(1f, 0.92f, 0.55f, fade), 2f);
+                {
+                    // The bullet's streak runs along the line, a faint trail behind it.
+                    float head = Mathf.Min(1f, (float)effect.Progress * 1.6f + 0.25f), tail = Mathf.Max(0f, head - 0.35f);
+                    DrawLine(muzzle, to, new Color(1f, 0.92f, 0.6f, 0.4f * fade), 1.4f);
+                    DrawLine(muzzle.Lerp(to, tail), muzzle.Lerp(to, head), new Color(1f, 0.95f, 0.7f, 0.5f + 0.5f * fade), 2.6f);
                     break;
+                }
                 case EffectKind.MuzzleFlash:
-                    DrawCircle(muzzle, 5f * fade + 2f, new Color(1f, 0.95f, 0.65f, fade));
+                {
+                    if (dir == Vector2.Zero)
+                        break; // point-blank: no way for the flame to go
+                    var side = dir.Orthogonal();
+                    Glow(muzzle, 60f, new Color(1f, 0.8f, 0.4f, 0.45f * fade));
+                    // Drawn round its own origin: so far out on the map a shape this small loses the precision to be filled.
+                    DrawSetTransform(muzzle, 0, Vector2.One);
+                    DrawColoredPolygon([-side * 3f, dir * 5f - side * 5.5f, dir * (12f + 12f * fade), dir * 5f + side * 5.5f, side * 3f], new Color(1f, 0.75f, 0.3f, 0.9f));
+                    DrawColoredPolygon([-side * 2f, dir * (7f + 7f * fade), side * 2f], new Color(1f, 0.98f, 0.85f));
+                    DrawSetTransform(Vector2.Zero, 0, Vector2.One);
                     break;
+                }
                 case EffectKind.Impact:
-                    DrawCircle(to, 3f + 6f * (float)effect.Progress, new Color(0.55f, 0.45f, 0.3f, 0.7f * fade));
+                {
+                    // Clods and chips knocked up where the bullet struck.
+                    float q = (float)effect.Progress;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float angle = Scatter(effect.To, i) * Mathf.Tau, far = (5f + 11f * Scatter(effect.To, i + 20)) * q;
+                        DrawCircle(to + new Vector2(Mathf.Cos(angle) * far, Mathf.Sin(angle) * far * 0.7f - 14f * q * (1f - q)), 1.7f, ClodColour with { A = fade });
+                    }
                     break;
+                }
                 case EffectKind.Explosion:
+                {
                     float p = (float)effect.Progress;
-                    DrawCircle(to, 18f + 30f * p, new Color(1f, 0.85f, 0.45f, 0.8f * fade * fade));
-                    DrawArc(to, 20f + 70f * p, 0, Mathf.Tau, 36, new Color(0.35f, 0.33f, 0.3f, 0.7f * fade), 6f);
-                    DrawCircle(to, 12f + 40f * p, new Color(0.45f, 0.4f, 0.32f, 0.35f * fade));
+                    float flash = Mathf.Max(0f, 1f - p * 3.5f);
+                    Glow(to, 260f, new Color(1f, 0.72f, 0.38f, 0.6f * flash));
+                    // The fireball: a ragged burst, white at the heart.
+                    DrawSetTransform(to, 0, Vector2.One);
+                    DrawColoredPolygon(Burst(effect.To, 24f + 38f * Mathf.Sqrt(p)), new Color(1f, 0.55f, 0.18f, 0.85f * Mathf.Max(0f, 1f - p * 2.2f)));
+                    DrawColoredPolygon(Burst(effect.To, 14f + 20f * Mathf.Sqrt(p)), new Color(1f, 0.95f, 0.75f, flash));
+                    DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                    DrawArc(to, 24f + 95f * p, 0, Mathf.Tau, 40, new Color(0.9f, 0.88f, 0.8f, 0.28f * fade * fade), 3f);
+                    // Earth thrown up and falling back.
+                    for (int i = 0; i < 22; i++)
+                    {
+                        float angle = Scatter(effect.To, i) * Mathf.Tau, reach = 35f + 85f * Scatter(effect.To, i + 40);
+                        var at = to + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.75f) * reach * Mathf.Sqrt(p) - new Vector2(0, 70f * p * (1f - p));
+                        DrawCircle(at, 1.6f + 2.2f * Scatter(effect.To, i + 80), ClodColour with { A = Mathf.Min(1f, fade * 2f) });
+                    }
                     break;
+                }
                 case EffectKind.Flare:
                 {
                     // High over the place, sinking as it burns: a white star in a wide pale glow.
@@ -379,6 +416,27 @@ public partial class UnitView : Node2D
         c.DrawCircle(at, w * 0.6f, side with { A = a });
         if (searched)
             Tick(c, at + new Vector2(r * 1.5f, -r * 0.9f), r * 0.9f, w * 0.8f);
+    }
+
+    private static readonly Color ClodColour = new(0.2f, 0.15f, 0.1f);
+
+    /// <summary>A number 0..1 of its own for each piece thrown up at a place: the same from frame to frame.</summary>
+    private static float Scatter(Nmf.Sim.Core.Vec2 at, int piece)
+    {
+        uint h = (uint)(at.X * 73856093) ^ (uint)(at.Y * 19349663) ^ (uint)(piece * 83492791);
+        h = (h ^ (h >> 13)) * 1274126177u;
+        return ((h ^ (h >> 16)) & 0xffff) / 65535f;
+    }
+
+    private void Glow(Vector2 at, float radius, Color colour) =>
+        DrawTextureRect(SmokeView.Soft, new Rect2(at - new Vector2(radius, radius), new Vector2(2 * radius, 2 * radius)), false, colour);
+
+    private static Vector2[] Burst(Nmf.Sim.Core.Vec2 seed, float radius)
+    {
+        var points = new Vector2[18];
+        for (int i = 0; i < points.Length; i++)
+            points[i] = Vector2.FromAngle(i * Mathf.Tau / points.Length) * radius * (i % 2 == 0 ? 0.8f + 0.35f * Scatter(seed, i + 120) : 0.55f + 0.2f * Scatter(seed, i + 120));
+        return points;
     }
 
     private static readonly Color TickColor = new(0.35f, 0.85f, 0.4f);
