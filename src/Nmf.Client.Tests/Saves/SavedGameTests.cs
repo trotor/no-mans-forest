@@ -85,18 +85,23 @@ public class SavedGameTests
     }
 
     [Theory]
-    [InlineData("hylky")]
-    [InlineData("iskuosasto")]
-    public void AMissionGoesOn_AsIfItHadNeverStopped(string id)
+    [InlineData("hylky", 5, 8_000)]
+    [InlineData("hylky", 6, 8_000)]
+    [InlineData("iskuosasto", 5, 3_000)]
+    [InlineData("iskuosasto", 6, 3_000)]
+    [InlineData("iskuosasto", 7, 3_000)]
+    public void AMissionGoesOn_AsIfItHadNeverStopped(string id, ulong seed, int ticks)
     {
-        var played = Session(id);
+        var played = Session(id, seed);
         var wreck = id == "hylky" ? new Vec2(89_050, 60_050) : new Vec2(46_550, 54_950);
         played.OrderMove(wreck, MoveMode.Run);
         Run(played, 2_000);
         played.OrderMove(wreck + new Vec2(500, 300), MoveMode.Auto);
-        Run(played, 6_000);
+        Run(played, ticks - 2_000);
+        Assert.True(SavedGame.CanSave(played), $"the mission ended ({played.Tracker!.Result}) before the save: nothing tested");
+        Assert.Contains(played.Sim.Units, u => u.Wound > WoundLevel.None && !u.Stranded || id == "hylky"); // the fight is on
 
-        var resumed = Session(id);
+        var resumed = Session(id, seed);
         Assert.True(RoundTrip(played).Resume(resumed));
         Assert.Equal(StateHash.Compute(played.Sim), StateHash.Compute(resumed.Sim));
         Assert.Equal(played.Sim.OrderLog.Count, resumed.Sim.OrderLog.Count); // the enemy's own orders not doubled

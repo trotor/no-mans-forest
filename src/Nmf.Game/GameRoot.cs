@@ -384,7 +384,7 @@ public partial class GameRoot : Node2D
             }
         }
 
-        GD.Print($"[NMF] ready map={map.Width}x{map.Height} units={session.Sim.Units.Count} content={contentRoot}");
+        GD.Print($"[NMF] ready seed={session.Sim.Seed} map={map.Width}x{map.Height} units={session.Sim.Units.Count} content={contentRoot}");
     }
 
     public override void _Process(double delta)

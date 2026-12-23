@@ -100,7 +100,7 @@ variation:
   skills: 10
   places:
     wreck: [[935, 615], [908, 594], [874, 606], [892, 628], [920, 606]]
-  delays: { hunt: [60, 210] }
+  delays: { hunt: [120, 240] }
   squads:
     post: { scatter_m: 4 }
     search: { spots: [[985, 970], [950, 985], [975, 900]], scatter_m: 5 }

@@ -67,5 +67,4 @@ variation:
   skills: 10
   foxholes: post
   squads:
-    post: { men: [4, 5] }
     reserve: { spots: [[492, 512], [522, 548], [536, 508], [508, 488]], scatter_m: 5, men: [3, 4] }

@@ -111,7 +111,7 @@ public class MissionVariationTests
     {
         var times = Rolls(Hylky).Select(r => r.Events.Single(e => e.Id == "hunt").When.AfterTicks!.Value / 20).ToList();
         Assert.True(times.Distinct().Count() > 10);
-        Assert.All(times, t => Assert.InRange(t, 60, 210));
+        Assert.All(times, t => Assert.InRange(t, 120, 240));
     }
 
     [Fact]

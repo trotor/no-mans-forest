@@ -16,7 +16,7 @@ kerta ajassa 6:37, ja toisella yrityksellä pelaaja tiesi kaiken.
    - `skills`: vihollisten hermo, ampumataito ja kokemus ± näin paljon, moraali ± 5 × (pelaajan miehiin ei kosketa)
    - `foxholes`: tämän ryhmän miehet arvotaan kartan poteroihin
    - `squads.<ryhmä>`: `spots` (ryhmän ensimmäisen miehen paikka jokin näistä, muut samassa muodossa), `scatter_m`
-     (jokainen siirtyy enintään näin paljon) ja `men: [min, max]` (vahvuus; johtaja ja esineen kantaja ovat aina mukana)
+     (jokainen siirtyy enintään näin paljon) ja `men: [min, max]` (vahvuus, ei ristiin käskyn kanssa; johtaja ja esineen kantaja ovat aina mukana)
    - `places.<paikka>`: jokin näistä pisteistä; esineet (`props`) ja eksyneet miehet siirtyvät mukana
    - `delays.<tapahtuma>`: `after_s` väliltä `[min, max]`
 4. Miehet eivät koskaan ala kivestä tai toistensa päältä: lähin vapaa kulkukelpoinen ruutu, johon pääsee.
