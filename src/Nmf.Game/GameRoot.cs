@@ -53,6 +53,7 @@ public partial class GameRoot : Node2D
     private Hud _hud = null!;
     private CameraController _camera = null!;
     private Vector2? _dragStart;
+    private readonly LeftDrag _leftDrag = new();
     private bool _ignoreNextRelease;
     private string? _screenshotPath;
     private int _frame;
@@ -281,12 +282,7 @@ public partial class GameRoot : Node2D
             },
             LookAt = point =>
             {
-                if (FollowOn)
-                {
-                    FollowOn = false; // looking elsewhere on the map lets go of the men
-                    _hud.ShowFollow(false);
-                    _hud.ShowToast(FollowLeash.ButtonText(false, session.Language));
-                }
+                LetGoOfMen(session); // looking elsewhere on the map
                 _camera.CenterOn(point);
             },
             Signals = () => _units.Effects.Signals,
@@ -422,6 +418,7 @@ public partial class GameRoot : Node2D
         // Not while paused: that is when the player looks around, and the men stand still.
         if (FollowOn && !_demoFollow && !_session.Clock.Paused && CommandedBox(_session) is { } men)
             _camera.Follow(men, Hud.TopBarHeight, delta);
+        DragMap(_session);
         var events = _session.TakeEvents();
         UpdateQueue(_session, events);
         if (_audio is not null)
@@ -490,7 +487,7 @@ public partial class GameRoot : Node2D
         _decorations.CanopyLayer.Visible = decorations;
         if (decorations)
             _decorations.UpdateCanopyFade(ownPixels, (float)delta);
-        _units.DragRect = _dragStart is { } start ? new Rect2(start, GetGlobalMousePosition() - start).Abs() : null;
+        _units.DragRect = _dragStart is { } start && _leftDrag.Kind == LeftDragKind.Box ? new Rect2(start, GetGlobalMousePosition() - start).Abs() : null;
         _units.Animate();
         _units.HoverCm = Coords.ToCm(GetGlobalMousePosition());
         UpdateHoverTip(delta);
@@ -630,7 +627,7 @@ public partial class GameRoot : Node2D
             var at = Coords.ToCm(GetGlobalMousePosition());
             _units.PlanHot = overMap && _planDrag is null ? plan.HandleAt(at, PlanPickRadiusCm()) : null;
             bool onWay = overMap && _units.PlanHot is null && plan.ViaSlotAt(at, PlanPickRadiusCm()) is not null;
-            Input.SetDefaultCursorShape(_planDrag is not null ? Input.CursorShape.Drag
+            Input.SetDefaultCursorShape(_planDrag is not null || _leftDrag.Kind == LeftDragKind.Pan ? Input.CursorShape.Drag
                 : _units.PlanHot is not null || onWay ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             _hud.ShowCursorHint(null, mouse);
             return;
@@ -640,7 +637,7 @@ public partial class GameRoot : Node2D
                         && GetViewport().GuiGetHoveredControl() is null;
         if (!pointing)
         {
-            Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+            Input.SetDefaultCursorShape(_leftDrag.Kind == LeftDragKind.Pan ? Input.CursorShape.Drag : Input.CursorShape.Arrow);
             _hud.ShowCursorHint(null, mouse);
             return;
         }
@@ -757,6 +754,7 @@ public partial class GameRoot : Node2D
         _previewOpenedMs = Time.GetTicksMsec();
         // The opening double click's release went to the plan: nothing of it may linger for the next click on the map.
         _dragStart = null;
+        _leftDrag.Cancel();
         _ignoreNextRelease = false;
         if (session.Preview is { } opened)
             LookAtPlan(session, opened);
@@ -833,10 +831,13 @@ public partial class GameRoot : Node2D
                     _planDrag = (handle, 0);
                 else if (preview.ViaSlotAt(at, PlanPickRadiusCm()) is { } slot)
                     _planDrag = (null, slot);
+                else
+                    PressLeft(ClickTargetKind.Ground, false); // nothing of the plan here: the map moves
                 _planDragFrom = at;
                 _units.PlanDrag = _planDrag is { } d ? (d.Handle, at) : null;
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
+                _leftDrag.Cancel();
                 if (_planDrag is { } drag)
                 {
                     _planDrag = null;
@@ -893,7 +894,35 @@ public partial class GameRoot : Node2D
     }
 
     /// <summary>
-    /// A click acts on release (so a drag can become a box selection); the second press of a double click acts at once
+    /// Moves the map with the hand that took hold of it (<see cref="LeftDrag"/>). Read every frame, not from the events:
+    /// over the cards and buttons those go to them, and the map would stop there.
+    /// </summary>
+    private void DragMap(GameSession session)
+    {
+        if (_leftDrag.Kind == LeftDragKind.None)
+            return;
+        if (!Input.IsMouseButtonPressed(MouseButton.Left))
+        {
+            _leftDrag.Cancel(); // let go over a card or a button: the map never heard of it
+            _dragStart = null;
+            return;
+        }
+        var mouse = GetViewport().GetMousePosition();
+        var (x, y) = _leftDrag.Move(mouse.X, mouse.Y);
+        if (_leftDrag.Kind != LeftDragKind.Pan)
+            return;
+        LetGoOfMen(session);
+        _camera.Drag(new Vector2(x, y));
+    }
+
+    private void PressLeft(ClickTargetKind target, bool shift)
+    {
+        var mouse = GetViewport().GetMousePosition();
+        _leftDrag.Press(mouse.X, mouse.Y, target, shift);
+    }
+
+    /// <summary>
+    /// A click acts on release (so a drag can move the map or select in a box); the second press of a double click acts at once
     /// and upgrades the first click's order (walk → run, one man → the squad).
     /// </summary>
     private void HandleLeftClick(GameSession session, InputEventMouseButton click)
@@ -905,10 +934,12 @@ public partial class GameRoot : Node2D
                 ShowOutcome(session.HandleLeftClick(Coords.ToCm(GetGlobalMousePosition()), true, click.ShiftPressed, click.AltPressed, PickRadiusCm(),
                     click.CtrlPressed || click.MetaPressed, Input.IsKeyPressed(Key.E)));
                 _dragStart = null;
+                _leftDrag.Cancel();
                 _ignoreNextRelease = true;
                 return;
             }
             _dragStart = GetGlobalMousePosition();
+            PressLeft(session.Resolve(Coords.ToCm(_dragStart.Value), PickRadiusCm(), doubleClick: false).Kind, click.ShiftPressed);
             return;
         }
         if (_ignoreNextRelease)
@@ -916,14 +947,16 @@ public partial class GameRoot : Node2D
             _ignoreNextRelease = false;
             return;
         }
+        var mouse = GetViewport().GetMousePosition();
+        var kind = _leftDrag.Release(mouse.X, mouse.Y);
         if (_dragStart is not { } start)
             return;
         var end = GetGlobalMousePosition();
         _dragStart = null;
-        if (start.DistanceTo(end) < 6f / _camera.Zoom.X)
+        if (kind == LeftDragKind.Click)
             ShowOutcome(session.HandleLeftClick(Coords.ToCm(end), false, click.ShiftPressed, click.AltPressed, PickRadiusCm(),
                 click.CtrlPressed || click.MetaPressed, Input.IsKeyPressed(Key.E)));
-        else
+        else if (kind == LeftDragKind.Box)
             session.Selection.SelectInBox(session.Sim.Units.Where(u => !u.IsOutOfAction && !u.Stranded), session.PlayerSide, Coords.ToCm(start), Coords.ToCm(end), click.ShiftPressed);
     }
 
@@ -1820,6 +1853,13 @@ public partial class GameRoot : Node2D
 
     /// <summary>Whether the camera follows the men in command (L); kept over a restart of the mission.</summary>
     private static bool FollowOn { get; set; }
+
+    /// <summary>The camera goes where the player takes it: it no longer follows the men (L starts it again).</summary>
+    private void LetGoOfMen(GameSession session)
+    {
+        if (FollowOn)
+            ToggleFollow(session);
+    }
 
     private void ToggleFollow(GameSession session)
     {

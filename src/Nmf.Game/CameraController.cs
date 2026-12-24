@@ -2,7 +2,7 @@ using Godot;
 
 namespace Nmf.Game;
 
-/// <summary>Pan with WASD/arrows, middle mouse drag or two-finger trackpad pan; zoom with wheel or pinch.</summary>
+/// <summary>Pan with WASD/arrows, left (on bare ground) or middle mouse drag or two-finger trackpad pan; zoom with wheel or pinch.</summary>
 public partial class CameraController : Camera2D
 {
     private const float PanSpeed = 900f;
@@ -39,7 +39,7 @@ public partial class CameraController : Camera2D
                 ZoomBy(1f / 1.1f);
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
-                MoveBy(-motion.Relative / Zoom.X);
+                Drag(motion.Relative);
                 break;
             case InputEventPanGesture pan:
                 MoveBy(pan.Delta * 20f / Zoom.X);
@@ -71,6 +71,9 @@ public partial class CameraController : Camera2D
             Nmf.Client.FollowLeash.Centre(glided.X, half.X, men.Position.X, men.End.X, 0f),
             Nmf.Client.FollowLeash.Centre(glided.Y + shiftY, halfY, men.Position.Y, men.End.Y, 0f) - shiftY));
     }
+
+    /// <summary>The map follows a hand that moved this many screen pixels.</summary>
+    public void Drag(Vector2 pixels) => MoveBy(-pixels / Zoom.X);
 
     private void MoveBy(Vector2 offset) => Position = ClampToWorld(Position + offset);
 

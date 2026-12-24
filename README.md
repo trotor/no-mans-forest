@@ -137,7 +137,8 @@ screenshots above), `--open=orders|map`, `--seed=<n>`, `--resume` (the saved mis
 | Double click one of ours who is down | the nearest man carries him (55 % pace, not firing; a second man helps: 75 %); right button on the carrier: help to carry, lay him down |
 | Double click a fallen man (bag icon) | the nearest commanded man searches him: magazines, grenades, a loaded weapon, papers. A man carries at most twice his issue of magazines and 4 grenades; the rest stays on the body for the next man |
 | Click own soldier | command only him (Shift adds); double click: his whole squad (so does the squad's name above the cards) |
-| Drag | box select |
+| Drag the ground | move the map (lets go of the men if the camera follows them) |
+| Shift + drag, or drag from a man | box select (Shift adds) |
 | Esc | the whole platoon again |
 | Squad buttons above the cards ("1 · Strike squad") | select that squad |
 | 1 / 2 · 0 | select the strike / support squad (the same key again: look at it) · the whole platoon |
@@ -148,7 +149,7 @@ screenshots above), `--open=orders|map`, `--seed=<n>`, `--resume` (the saved mis
 | + / −, ×1 ×2 ×4 ×8 beside the clock | game speed ×0.25 … ×8 |
 | B / M | the orders (with the mission map) / the map of the area; any open paper pauses the game |
 | Hold the mouse on a seen enemy | what he looks like: leader or rifleman, weapon, what he is doing, distance |
-| WASD, arrows, middle drag, two-finger pan / wheel, pinch | move / zoom the camera |
+| WASD, arrows, left or middle drag, two-finger pan / wheel, pinch | move / zoom the camera |
 | Portrait cards | click selects, double click centres the camera · K: large / small / icon cards |
 | Hover an enemy, a "?" or a last-seen mark | what our men can tell: what was heard or seen, how far, how long ago |
 | V | sounds as marks: heard shots, cracks and blasts drawn on the map (on by itself with `--mute`) |

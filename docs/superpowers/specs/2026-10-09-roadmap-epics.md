@@ -82,15 +82,11 @@ Reunaehdot:
 
 Käyttäjän toiveet, joita ei ole vielä toteutettu. Jokainen saa oman specin, kun sen vuoro tulee.
 
-### Kartan liikuttaminen hiirellä raahaamalla (käyttäjä 24.12.2026)
+### Kartan liikuttaminen hiirellä raahaamalla (käyttäjä 24.12.2026): tehty 24.12.2026
 
-- Kun vasen painike painetaan tyhjän maaston päällä ja hiirtä vedetään, kartta liikkuu hiiren mukana.
-- Jos painallus osuu kohteeseen (mies, vihollinen, "?" tai hyökkäyssuunnitelman kahva), toimitaan kuten ennenkin.
-- Pelkkä klikkaus ilman vetoa toimii kuten ennenkin: maastoon klikkaus on liikekäsky, joka annetaan painiketta
-  nostettaessa.
-- Ratkaistava: vasemman painikkeen veto on nyt laatikkovalinta (`GameRoot.HandleLeftClick`). Ehdotus: laatikkovalinta
-  siirtyy Shift + vetoon, joka jo nyt lisää valintaan. Keskipainikkeella raahaaminen säilyy.
-- Muista myös paperikartta (M), miesten seuraaminen (L), joka päästää irti raahattaessa, ohjaintekstit (F1) ja README.
+- Veto tyhjästä maastosta liikuttaa karttaa. Mies, vihollinen, "?" ja hyökkäyssuunnitelman kahvat toimivat kuten ennen,
+  samoin pelkkä klikkaus. Laatikkovalinta on Shift + veto tai veto miehestä. Raahaus lopettaa miesten seuraamisen (L).
+- Päätös on luokassa `LeftDrag` (testit `LeftDragTests`). Paperikartta (M) mahtuu kokonaan ruutuun, joten sitä ei raahata.
 
 ### Yllättävyyttä tehtäviin (käyttäjä 24.12.2026)
 
