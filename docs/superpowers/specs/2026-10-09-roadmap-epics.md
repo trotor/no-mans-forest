@@ -77,3 +77,28 @@ Reunaehdot:
 - **Oma ryhmä:** pelaaja kokoaa joukostaan "dream teamin" roolipelin tapaan: värvää, valitsee miehet ja aseet tehtävään
   ja kehittää heitä.
 - **Tarina:** tehtävävalikkoon kokonainen tarina, joka koostuu useasta erillisestä tehtävästä.
+
+## Työlista
+
+Käyttäjän toiveet, joita ei ole vielä toteutettu. Jokainen saa oman specin, kun sen vuoro tulee.
+
+### Kartan liikuttaminen hiirellä raahaamalla (käyttäjä 24.12.2026)
+
+- Kun vasen painike painetaan tyhjän maaston päällä ja hiirtä vedetään, kartta liikkuu hiiren mukana.
+- Jos painallus osuu kohteeseen (mies, vihollinen, "?" tai hyökkäyssuunnitelman kahva), toimitaan kuten ennenkin.
+- Pelkkä klikkaus ilman vetoa toimii kuten ennenkin: maastoon klikkaus on liikekäsky, joka annetaan painiketta
+  nostettaessa.
+- Ratkaistava: vasemman painikkeen veto on nyt laatikkovalinta (`GameRoot.HandleLeftClick`). Ehdotus: laatikkovalinta
+  siirtyy Shift + vetoon, joka jo nyt lisää valintaan. Keskipainikkeella raahaaminen säilyy.
+- Muista myös paperikartta (M), miesten seuraaminen (L), joka päästää irti raahattaessa, ohjaintekstit (F1) ja README.
+
+### Yllättävyyttä tehtäviin (käyttäjä 24.12.2026)
+
+- Tehtävissä saa tapahtua asioita, joita käsky ei kerro. Nyt arvotaan vain vihollisen paikat, määrä, taidot ja
+  lähtöajat (`variation:`, ks. `2026-12-24-variation-design.md`).
+- Ideoita valittavaksi: ohi kulkeva partio, vihollisen apujoukko väärästä suunnasta, eksynyt oma mies tai antautuva
+  vihollinen, sään vaihtuminen kesken tehtävän, radion hiljeneminen, löytyvä asekätkö tai kartta, tiedustelutiedon
+  virhe käskyssä.
+- Reunaehdot: yllätys arvotaan siemenestä, jotta sama siemen antaa saman pelin. Kaikkea ei tapahdu joka pelissä.
+  Pelaaja saa merkin ajoissa eikä häviä pelkän huonon arvan takia. Tasapaino mitataan `probe-attack`- ja
+  `probe-rescue`-ajoilla.
