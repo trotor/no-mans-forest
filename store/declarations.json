@@ -1,0 +1,32 @@
+{
+  "approved": "Age rating: Tero, 26.12.2026 (violence and weapons 'frequent', everything else no). Content rights: the maps and the gunshots come from others under open licences.",
+  "ageRating": {
+    "violenceRealistic": "FREQUENT_OR_INTENSE",
+    "gunsOrOtherWeapons": "FREQUENT_OR_INTENSE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "violenceCartoonOrFantasy": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "NONE",
+    "profanityOrCrudeHumor": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "gamblingSimulated": "NONE",
+    "contests": "NONE",
+    "gambling": false,
+    "lootBox": false,
+    "advertising": false,
+    "ageAssurance": false,
+    "parentalControls": false,
+    "healthOrWellnessTopics": false,
+    "messagingAndChat": false,
+    "datingAndRelationships": false,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false,
+    "sharedLocation": false,
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false
+  },
+  "contentRights": "USES_THIRD_PARTY_CONTENT"
+}

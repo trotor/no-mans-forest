@@ -1,0 +1,24 @@
+Kesä 1942. Kaksi ryhmää, metsä ja vihollinen, jota et vielä näe.
+
+No Man's Forest on reaaliaikainen ryhmätaktiikkapeli jatkosodan Karjalasta. Sinä päätät, minne mennään ja miten hyökätään. Miehet hoitavat loput: he hakeutuvat suojaan, ampuvat takaisin, heittäytyvät maahan luotien osuessa lähelle ja auttavat haavoittuneita.
+
+NAPAUTA, JA MIEHET LÄHTEVÄT
+Napauta maastoa, niin miehet etenevät. Voit myös käskeä heidät hiipimään, juoksemaan tai ampumaan. Aika pysähtyy, kun mietit. Napauta vihollista ja valitse Hyökkää, niin miehet tekevät suunnitelman: toinen ryhmä pitää vihollisen maassa ja toinen kiertää sivusta. Näet suunnitelman ennen kuin se alkaa, ja voit muuttaa sitä.
+
+MIEHIÄ, EI NAPPULOITA
+Jokaisella miehellä on nimi, hermot, taistelutahto ja kokemus. Joku pysyy tulessa rauhallisena, joku ei. Lääkintämies menee vaikeasti haavoittuneiden luo, ja johtaja saa säikähtäneet taas liikkeelle.
+
+KAMPANJA JA YKSITTÄISET TEHTÄVÄT
+• Ohjattu ensimmäinen taistelu opettaa pelin noin viidessä minuutissa
+• Viisi tehtävää: isku kumpareelle, sen puolustus iltahämärässä, väijytys ladun varrella ja pudonneen koneen etsintä lumessa
+• Kampanja, jossa samat miehet kulkevat taistelusta toiseen, saavat kokemusta ja ovat kaatuessaan poissa
+• Tarvikekätköjä, hylättyjä leirejä, harhautuneita vihollisia, sumua ja vaihtuvia suojapaikkoja: sama tehtävä ei toistu samanlaisena
+• Päivän taistelu ja koodi, jolla kaveri saa täsmälleen saman taistelun
+
+OIKEAA MAASTOA
+Kartat on tehty avoimesta kartta- ja korkeusaineistosta Karhumäen ja Poventsan seudulta.
+
+ILMAINEN
+Koko peli on ilmainen. Ei mainoksia, ei käyttäjätiliä, ei lukittuja tehtäviä, ja se toimii ilman verkkoa. Jos pidät pelistä, voit antaa tipin. Tippi ei anna etua taistelussa, mutta kiitoksena saat antaa omille miehillesi nimet ja kasvot.
+
+Tehty Suomessa. Lähdekoodi on avoin. Peli on suomeksi ja englanniksi.

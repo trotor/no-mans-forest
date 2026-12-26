@@ -1,0 +1,19 @@
+/* The game's own colours: the evening sky of the start page, spruce green and order paper. */
+:root { --paper: #ece0c4; --ink: #2a261c; --quiet: #5f573f; --spruce: #1f3a34; --rule: #c4b183; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.6 "Noto Sans", "Avenir Next", "Segoe UI", sans-serif; }
+main { max-width: 700px; margin: 0 auto; padding: 32px 20px 80px; }
+.hero { min-height: min(62vh, 560px); display: flex; align-items: center; background: #7b3a22 url(hero.jpg) 70% 30% / cover; color: #fbf3df; }
+.hero div { padding: 24px clamp(20px, 7vw, 110px); max-width: 620px; text-shadow: 0 2px 6px rgba(20, 12, 6, .7); }
+.hero h1 { font-size: clamp(38px, 6.4vw, 74px); line-height: 1.05; margin: 0 0 12px; text-wrap: balance; }
+.hero p { margin: 0; font-size: 20px; }
+h1 { font-size: 34px; line-height: 1.15; margin: 8px 0; }
+h2 { font-size: 24px; margin: 36px 0 6px; color: var(--spruce); }
+h3 { font-size: 18px; margin: 22px 0 0; }
+p { margin: 8px 0; text-wrap: pretty; }
+.lead { font-size: 21px; line-height: 1.5; }
+.quiet, .back { color: var(--quiet); font-size: 16px; }
+img { display: block; width: 100%; height: auto; margin: 24px 0; border-radius: 4px; }
+a { color: var(--spruce); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--spruce); outline-offset: 3px; }
+section { margin-top: 64px; padding-top: 32px; border-top: 2px solid var(--rule); }

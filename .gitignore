@@ -9,3 +9,7 @@ TestResults/
 __pycache__/
 *.pyc
 build/
+
+# The finished App Store pictures: store/pictures.py makes them again
+store/*/iphone/
+store/*/ipad/

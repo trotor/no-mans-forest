@@ -1,0 +1,13 @@
+1. PURPOSE: No Man's Forest is a single-player, real-time squad tactics game set in the Finnish Continuation War (1942-1943). It is meant for people who like calm tactical games. The game is free and complete: no ads, no accounts, no locked missions.
+
+2. HOW TO PLAY: Press Play on the start page. The first battle is guided and takes about five minutes: notes on the screen tell what to tap. Tap the ground, then a button (Move, Sneak, Run, Fire) to give an order; tapping the same place again gives the first order. Time stops while the buttons are open. Drag to move the map, pinch to zoom. Squads are chosen from the cards at the bottom left. Other missions are under "Campaign and missions" on the start page. The game is played in landscape only.
+
+3. IN-APP PURCHASES: three optional non-consumable tips (fi.inetor.nomansforest.tip.small, .medium and .large). They are on the start page under "Support", together with "Restore purchases". Any one of them opens the same thank-you: a "Supporter" mark and the page "Your men", where the player's soldiers can be given names and faces. This changes only how the men are shown. The tips give no advantage and unlock no missions. They pay for the developer's costs and are not donations to a charity.
+
+4. EXTERNAL SERVICES: none. The game makes no network connections of its own; only StoreKit is used for the tips. "Feedback and support" and "Privacy" at the end of the settings open our own web pages in the default browser. No data is collected.
+
+5. CONTENT: the game shows infantry combat from above with small figures. Men are hit, fall and are carried; there is a small blood mark under a fallen man, no gore, and no violence towards civilians. The setting is historical and stated plainly in the mission orders. The game takes no political stand, and shows no Nazi symbols or other hate symbols.
+
+6. THIRD-PARTY MATERIAL: maps are derived from OpenStreetMap (ODbL 1.0), ASTER GDEM v3 (METI and NASA), Copernicus Sentinel data and ESA WorldCover (CC BY 4.0). Gunshots are from The Free Firearm Sound Library (CC0). All other art and sound is our own. Everything is credited in the game: Settings > Credits and licences.
+
+7. The game is the same in all regions. Languages: English and Finnish.
