@@ -19,28 +19,22 @@ public sealed record SavedView(float X, float Y, float Zoom);
 /// it came to the same state.
 /// </summary>
 public sealed record SavedGame(int Format, string Mission, ulong Seed, long Tick, string Hash, DateTime SavedAt, IReadOnlyList<LoggedOrder> Orders,
-    IReadOnlyList<SavedQueue> Queues, IReadOnlyList<UnitId> Selected, double Speed, string? Campaign = null, string? CampaignState = null, SavedView? View = null)
+    IReadOnlyList<SavedQueue> Queues, IReadOnlyList<UnitId> Selected, double Speed, string? Campaign = null, string? CampaignState = null, SavedView? View = null, string? Build = null)
 {
     public const int CurrentFormat = 1;
 
-    /// <summary>Orders are written with their kind; every kind there is, so a new one needs nothing here.</summary>
+    /// <summary>Orders are written with their kind; every kind there is; a new one goes into SaveJson too.</summary>
     public static readonly JsonSerializerOptions Json = new()
     {
         IgnoreReadOnlyProperties = true, // lengths and the like are worked out, not kept
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        TypeInfoResolver = SaveJson.Default.WithAddedModifier(info =>
         {
-            Modifiers =
-            {
-                info =>
-                {
-                    if (info.Type != typeof(Order))
-                        return;
-                    info.PolymorphismOptions = new JsonPolymorphismOptions { TypeDiscriminatorPropertyName = "$kind" };
-                    foreach (var kind in typeof(Order).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Order)) && !t.IsAbstract))
-                        info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(kind, kind.Name));
-                },
-            },
-        },
+            if (info.Type != typeof(Order))
+                return;
+            info.PolymorphismOptions = new JsonPolymorphismOptions { TypeDiscriminatorPropertyName = "$kind" };
+            foreach (var kind in typeof(Order).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Order)) && !t.IsAbstract))
+                info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(kind, kind.Name));
+        }),
     };
 
     /// <summary>A mission still going on.</summary>
@@ -72,11 +66,12 @@ public sealed record SavedGame(int Format, string Mission, ulong Seed, long Tick
     /// Brings a freshly started session of the same mission, seed and men to where this was saved, paused. False when it
     /// does not come to the same state (the game or its content has changed since): the session is then of no use.
     /// </summary>
-    public bool Resume(GameSession fresh)
+    /// <param name="at">Told how many ticks have been played again, of <see cref="Tick"/>.</param>
+    public bool Resume(GameSession fresh, Action<long>? at = null)
     {
         if (fresh.Mission?.Id != Mission || fresh.Sim.Seed != Seed || fresh.Sim.Tick != 0)
             return false;
-        fresh.Replay(Orders, Tick);
+        fresh.Replay(Orders, Tick, at);
         if (HashOf(fresh) != Hash)
             return false;
         fresh.Queue.Restore(Queues);
@@ -91,13 +86,20 @@ public sealed record SavedGame(int Format, string Mission, ulong Seed, long Tick
     /// <summary>The campaign's platoon is still the one the mission was started with (a line-up changed since makes another fight).</summary>
     public bool FitsCampaign(string? stateNow) => Campaign is null || CampaignState == stateNow;
 
+    /// <summary>
+    /// The rules and the content are those it was saved with (<see cref="Build"/>), known without playing it again. One saved
+    /// before this was kept has none: then only going on with it tells.
+    /// </summary>
+    public bool FitsBuild(string build) => Build is null || Build == build;
+
+    /// <summary>"8:20", how long the mission had been going on.</summary>
+    public string TimeText => $"{Tick / SimConstants.TicksPerSecond / 60}:{Tick / SimConstants.TicksPerSecond % 60:00}";
+
     public string MenuText(Localized title, string language)
     {
-        long seconds = Tick / SimConstants.TicksPerSecond;
-        string at = $"{seconds / 60}:{seconds % 60:00}";
         return language == "fi"
-            ? $"Jatka tallennettua: {title.In("fi")}\nTilanne {at} · tallennettu {SavedAt.ToString("d.M.", CultureInfo.InvariantCulture)} klo {SavedAt.ToString("H.mm", CultureInfo.InvariantCulture)}"
-            : $"Resume the saved game: {title.In("en")}\nAt {at} · saved {SavedAt.ToString("d MMM H:mm", CultureInfo.InvariantCulture)}";
+            ? $"Jatka tallennettua: {title.In("fi")}\nTilanne {TimeText} · tallennettu {SavedAt.ToString("d.M.", CultureInfo.InvariantCulture)} klo {SavedAt.ToString("H.mm", CultureInfo.InvariantCulture)}"
+            : $"Resume the saved game: {title.In("en")}\nAt {TimeText} · saved {SavedAt.ToString("d MMM H:mm", CultureInfo.InvariantCulture)}";
     }
 
     private static string HashOf(GameSession session) => StateHash.Compute(session.Sim).ToString("x", CultureInfo.InvariantCulture);

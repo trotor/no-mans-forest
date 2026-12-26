@@ -11,9 +11,9 @@ namespace Nmf.Game;
 /// </summary>
 public sealed partial class DecorationView
 {
-    private const float CanopyAlpha = 0.8f;
+    private const float CanopyAlpha = 0.97f;
     private const float FadePerSecond = 4f;
-    private const float FadedCanopyAlpha = 0.35f;
+    private const float FadedCanopyAlpha = 0.3f;
     private const float FadeRadiusPx = 2.5f * Coords.PixelsPerCell;
     private const int ChunkCells = 32;
     private const float ChunkPx = ChunkCells * Coords.PixelsPerCell;
@@ -124,10 +124,9 @@ public sealed partial class DecorationView
                 void fragment() {
                     vec4 c = texture(TEXTURE, UV) * COLOR;
                     float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-                    c.rgb *= vec3(0.9, 0.95, 1.0);
-                    // Hoarfrost over all of it, the lit parts white with snow (a dark spruce still reads dark green).
-                    float snow = 0.22 + 0.5 * smoothstep(0.05, 0.22, lum);
-                    c.rgb = mix(c.rgb, vec3(0.92, 0.95, 1.0), snow);
+                    // Snow lies thick on what the light falls on, blue in its shade; underneath the spruce stays dark green.
+                    float snow = smoothstep(0.09, 0.26, lum);
+                    c.rgb = mix(c.rgb * vec3(0.72, 0.86, 0.92), mix(vec3(0.62, 0.72, 0.88), vec3(1.0, 1.0, 1.0), smoothstep(0.2, 0.5, lum)), 0.12 + 0.84 * snow);
                     COLOR = c;
                 }
                 """;
@@ -136,8 +135,8 @@ public sealed partial class DecorationView
                 void fragment() {
                     vec4 c = texture(TEXTURE, UV) * COLOR;
                     float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-                    c.rgb = mix(vec3(0.36, 0.32, 0.3), vec3(0.62, 0.6, 0.58), smoothstep(0.1, 0.45, lum));
-                    c.a *= 0.45;
+                    c.rgb = mix(vec3(0.34, 0.31, 0.31), vec3(0.86, 0.89, 0.95), smoothstep(0.12, 0.42, lum));
+                    c.a *= 0.5;
                     COLOR = c;
                 }
                 """;
@@ -149,7 +148,7 @@ public sealed partial class DecorationView
         {
             var texture = art.Object(decoration.Kind);
             int baseSize = art.ObjectSize(decoration.Kind);
-            float size = baseSize * decoration.ScalePct / 100f;
+            float size = baseSize * art.ObjectScale * decoration.ScalePct / 100f;
             var position = Coords.ToPixels(decoration.PositionCm);
             bool tree = Decorations.IsTree(decoration.Kind);
             bool flat = decoration.Kind is DecorationKind.Fern or DecorationKind.Moss or DecorationKind.Tuft or DecorationKind.Flowers
@@ -160,7 +159,7 @@ public sealed partial class DecorationView
 
             if (!lowChunks.TryGetValue(key, out var low))
             {
-                low = new Chunk { TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Material = !winter ? null : bare ? Bare : Frost };
+                low = new Chunk { TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps, Material = !winter ? null : bare ? Bare : Frost };
                 lowChunks[key] = low;
                 LowLayer.AddChild(low);
             }
@@ -169,11 +168,11 @@ public sealed partial class DecorationView
             if (!flat) // ground growth casts no shadow worth drawing
             {
                 bool log = decoration.Kind == DecorationKind.Log;
-                float shadowScale = size / 64f * (tree ? 1.05f : log ? 1f : 0.9f);
-                var shadowSize = log ? new Vector2(size * stretch, size * 0.3f) : new Vector2(64 * shadowScale, 64 * shadowScale * 0.8f);
-                var shadowCentre = position + (log ? new Vector2(3, 5) : new Vector2(size * 0.12f, size * 0.16f));
+                // The sun is low in the north-west: a tree throws a long shade to the south-east, a stone a short one.
+                var shadowSize = log ? new Vector2(size * stretch, size * 0.34f) : new Vector2(size * (tree ? 1.45f : 1.1f), size * (tree ? 0.95f : 0.85f));
+                var shadowCentre = position + (log ? new Vector2(4, 6) : new Vector2(1, 1.05f) * size * (tree ? 0.24f : 0.12f));
                 low.Items.Add(new Item(art.Shadow, new Rect2(shadowCentre - shadowSize / 2, shadowSize), null,
-                    new Color(1, 1, 1, tree ? 0.75f : 0.6f)) { Angle = log ? angle : 0 });
+                    new Color(1, 1, 1, tree ? 0.9f : 0.7f)) { Angle = log ? angle : Mathf.DegToRad(46) });
             }
 
             var tint = Lit(Shade(decoration.Shade, decoration.Hue, tree ? CanopyAlpha : 1f), relief.LightAt(decoration.PositionCm), relief.RiseAt(decoration.PositionCm));
@@ -193,7 +192,7 @@ public sealed partial class DecorationView
             {
                 canopy = new CanopyChunk
                 {
-                    TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                    TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
                     Material = !winter ? SummerCrowns : bare ? BareCrowns : FrostCrowns,
                     Bounds = new Rect2(key.Item1 * ChunkPx, key.Item2 * ChunkPx, ChunkPx, ChunkPx).Grow(FadeRadiusPx + 64),
                 };

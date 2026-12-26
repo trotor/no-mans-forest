@@ -6,12 +6,14 @@ namespace Nmf.Game;
 public partial class CameraController : Camera2D
 {
     private const float PanSpeed = 900f;
-    private const float MaxZoom = 4f;
 
     public Vector2 WorldSize { get; set; }
 
     /// <summary>Farthest zoom; set from the map so the whole of a big map can be seen (see ViewScale).</summary>
     public float MinZoom { get; set; } = Nmf.Client.ViewScale.DefaultMinZoom;
+
+    /// <summary>Closest zoom; a point of a touch screen is larger than the mouse view's unit, so there less is enough.</summary>
+    public float MaxZoom { get; set; } = 4f;
 
     /// <summary>Screen pixels the view may extend past the map's south edge, so nothing stays hidden under the HUD.</summary>
     public float BottomOverscroll { get; set; }
@@ -74,6 +76,21 @@ public partial class CameraController : Camera2D
 
     /// <summary>The map follows a hand that moved this many screen pixels.</summary>
     public void Drag(Vector2 pixels) => MoveBy(-pixels / Zoom.X);
+
+    /// <summary>Two fingers: the map grows or shrinks about the point between them (<paramref name="at"/> on the screen).</summary>
+    public void ZoomAbout(float factor, Vector2 at)
+    {
+        float before = Zoom.X, zoom = Mathf.Clamp(before * factor, MinZoom, MaxZoom);
+        var view = GetViewportRect().Size;
+        Zoom = new Vector2(zoom, zoom);
+        Position = ClampToWorld(new Vector2(Nmf.Client.ViewScale.CentreAbout(Position.X, view.X, at.X, before, zoom),
+            Nmf.Client.ViewScale.CentreAbout(Position.Y, view.Y, at.Y, before, zoom)));
+    }
+
+    /// <summary>World pixels under a point of the screen, and the other way round: by where the camera is now, not at the last frame.</summary>
+    public Vector2 ToWorld(Vector2 screen) => Position + (screen - GetViewportRect().Size / 2) / Zoom.X;
+
+    public Vector2 ToScreen(Vector2 world) => (world - Position) * Zoom.X + GetViewportRect().Size / 2;
 
     private void MoveBy(Vector2 offset) => Position = ClampToWorld(Position + offset);
 

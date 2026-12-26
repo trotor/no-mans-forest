@@ -48,6 +48,14 @@ public sealed class GridMap
 
     public CellData CellAt(Vec2 posCm) => this[posCm.ToCell()];
 
+    /// <summary>The same ground in a map of its own.</summary>
+    public GridMap Copy()
+    {
+        var copy = new GridMap(Width, Height, TerrainNames, Features);
+        _cells.CopyTo(copy._cells, 0);
+        return copy;
+    }
+
     /// <summary>All cells, row-major, for tight loops.</summary>
     internal ReadOnlySpan<CellData> Cells => _cells;
 }

@@ -30,7 +30,7 @@ public partial class UnitView : Node2D
     private static readonly Color GrenadeColor = new(0.15f, 0.17f, 0.12f);
     private static readonly Color SquadRing = new(1f, 0.9f, 0.35f, 0.35f);
     private static readonly Color CapturedTint = new(0.6f, 0.6f, 0.6f);
-    private static readonly Color OwnGlow = new(0.55f, 0.85f, 1f, 0.85f);
+    private static readonly Color OwnGlow = new(0.72f, 0.92f, 1f, 0.85f);
     private static readonly Color EnemyGlow = new(1f, 0.4f, 0.3f, 0.85f);
     private static readonly Color HoverEnemy = new(1f, 0.3f, 0.25f, 0.9f);
     private static readonly Color MoveMarkerColor = new(0.45f, 1f, 0.45f);
@@ -79,7 +79,7 @@ public partial class UnitView : Node2D
     public (PlanHandle? Handle, Nmf.Sim.Core.Vec2 At)? PlanDrag { get; set; }
 
     /// <summary>Below this zoom events are shown as signals (spec 2026-09-26-maps-design §4).</summary>
-    public const float SignalZoom = 0.4f;
+    public static float SignalZoom => 0.4f / TouchScale.WorldFactor;
     private const float SignalRadiusPx = 14f;
 
     /// <summary>Only units the player may see are animated, so a last-known ghost keeps the facing it was last seen with.</summary>
@@ -95,7 +95,9 @@ public partial class UnitView : Node2D
         _overlay?.QueueRedraw();
         var font = ThemeDB.FallbackFont;
         var sheet = Art.SoldierSheet;
-        float cell = sheet.CellSize * SpriteScale;
+        // From far off the men are drawn larger than the ground they stand on: on a phone they must still be seen among the trees.
+        float grown = Mathf.Clamp(0.62f / Mathf.Max(Zoom, 0.05f), 1f, 1.8f);
+        float cell = sheet.CellSize * Coords.PixelsPerCell / sheet.PixelsPerMetre * SpriteScale * grown;
 
         // Foxholes: a dark pit in a ring of thrown-up earth, under everything else.
         foreach (var hole in Session.Sim.Map.Features.Points)
@@ -125,6 +127,8 @@ public partial class UnitView : Node2D
         foreach (var prop in RevealAll ? Session.Mission?.Props ?? [] : Session.ShownProps())
             if (prop.Kind == "plane_wreck")
                 DrawPlaneWreck(Coords.ToPixels(prop.At), Mathf.DegToRad(prop.HeadingDeg));
+            else if (Art.HasProp(prop.Kind))
+                DrawProp(prop);
 
         foreach (var contact in Session.Knowledge.Contacts)
         {
@@ -174,19 +178,15 @@ public partial class UnitView : Node2D
                 continue;
             }
             bool prone = unit.Stance == Stance.Prone;
-            var shadowSize = new Vector2(prone ? 50 : 38, prone ? 30 : 24);
-            DrawTextureRect(Art.Shadow, new Rect2(pos - shadowSize / 2 + new Vector2(6, 7), shadowSize), false, new Color(1, 1, 1, 0.55f));
+            var shadowSize = new Vector2(prone ? 74 : 62, prone ? 44 : 30) * grown;
+            DrawTextureRect(Art.Shadow, new Rect2(pos - shadowSize / 2 + new Vector2(prone ? 5 : 15, prone ? 7 : 8) * grown, shadowSize), false, new Color(1, 1, 1, 0.85f));
             if (unit.Side == Session.PlayerSide && Session.IsSquadCommanded && !unit.IsOutOfAction)
             {
-                DrawSetTransform(pos, 0, new Vector2(1f, 0.62f));
-                DrawArc(Vector2.Zero, prone ? 44 : 25, 0, Mathf.Tau, 32, SquadRing, 2f);
-                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                Ring(pos, (prone ? 44 : 25) * grown, SquadRing, 2f * grown);
             }
             if (unit.Side == Session.PlayerSide && Session.Selection.Contains(unit.Id))
             {
-                DrawSetTransform(pos, 0, new Vector2(1f, 0.62f));
-                DrawArc(Vector2.Zero, prone ? 44 : 25, 0, Mathf.Tau, 32, SelectedRing, 2.5f);
-                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                Ring(pos, (prone ? 44 : 25) * grown, SelectedRing, 3.2f * grown);
                 var from = pos;
                 for (int i = unit.PathIndex; i < unit.Path.Count; i++)
                 {
@@ -202,13 +202,15 @@ public partial class UnitView : Node2D
             var anim = Animator.Current(unit, sheet);
             var frame = sheet.FrameRect(anim.Animation, anim.Direction, anim.Frame);
             var src = new Rect2(frame.X, frame.Y, frame.Size, frame.Size);
-            var dest = new Rect2(pos - new Vector2(cell, cell) / 2, cell, cell);
+            // Upright he stands with his feet just below the middle of his cell on the ground; lying, he is in the middle.
+            bool lying = anim.Animation is "prone" or "crawl" or "dead";
+            var dest = new Rect2(pos - new Vector2(cell, cell) / 2 - new Vector2(0, lying ? 0 : cell * 0.13f), cell, cell);
             if (unit.IsAlive && !unit.IsCaptured)
             {
                 // A thin team-coloured glow keeps soldiers readable on any ground and at any zoom; the clear outlines
                 // (O) widen it, make it opaque, rim it in black and ring the ground under the man.
                 var look = UnitOutlines.Of(OutlineChoice);
-                float width = Mathf.Clamp(1.6f / Zoom, 1.2f, 5f) * look.WidthScale;
+                float width = Mathf.Clamp(0.9f / Zoom, 0.9f, 3f) * look.WidthScale;
                 var glow = (unit.Side == Session.PlayerSide ? OwnGlow : EnemyGlow) with { A = look.Alpha };
                 if (look.GroundRing)
                 {
@@ -253,7 +255,7 @@ public partial class UnitView : Node2D
             };
             if (icon.Length > 0)
             {
-                var at = pos + new Vector2(-6, -cell * 0.32f);
+                var at = pos + new Vector2(-6, -cell * 0.56f);
                 DrawString(font, at + new Vector2(1, 1), icon, HorizontalAlignment.Left, -1, 22, Colors.Black);
                 DrawString(font, at, icon, HorizontalAlignment.Left, -1, 22, colour);
             }
@@ -262,11 +264,11 @@ public partial class UnitView : Node2D
         foreach (var (unit, pos) in visible)
         {
             if (unit.Action == CombatAction.Melee)
-                Icon(font, pos + new Vector2(-10, -cell * 0.36f), "⚔", new Color(1f, 0.85f, 0.5f));
+                Icon(font, pos + new Vector2(-10, -cell * 0.6f), "⚔", new Color(1f, 0.85f, 0.5f));
             else if (unit.IsCaptured)
-                Icon(font, pos + new Vector2(-6, -cell * 0.3f), "⚑", Colors.White);
+                Icon(font, pos + new Vector2(-6, -cell * 0.56f), "⚑", Colors.White);
             else if (Session.AlertMark(unit, RevealAll) is { } awake)
-                Icon(font, pos + new Vector2(-5, -cell * 0.42f), awake, awake == "?" ? WaryColor : AlertedColor); // how awake a seen enemy looks
+                Icon(font, pos + new Vector2(-5, -cell * 0.62f), awake, awake == "?" ? WaryColor : AlertedColor); // how awake a seen enemy looks
             var mark = BodyMarks.Of(unit, Session.PlayerSide);
             if (mark == BodyMark.Searched)
                 DrawSearched(pos + new Vector2(cell * 0.28f, cell * 0.1f));
@@ -416,6 +418,31 @@ public partial class UnitView : Node2D
         c.DrawCircle(at, w * 0.6f, side with { A = a });
         if (searched)
             Tick(c, at + new Vector2(r * 1.5f, -r * 0.9f), r * 0.9f, w * 0.8f);
+    }
+
+    /// <summary>A thing the mission has set there, on its shade; a fire flickers.</summary>
+    private void DrawProp(Nmf.Sim.Mission.PropSpec prop)
+    {
+        var at = Coords.ToPixels(prop.At);
+        var (strip, part, world) = Art.Prop(prop.Kind, prop.HeadingDeg, Session.Sim.Winter is not null);
+        bool flat = prop.Kind is "wire" or "fence" or "campfire";
+        if (!flat)
+            DrawTextureRect(Art.Shadow, new Rect2(at - new Vector2(world, world) * 0.5f + new Vector2(0.09f, 0.1f) * world, new Vector2(world, world)), false, new Color(1, 1, 1, 0.9f));
+        if (prop.Kind == "campfire")
+        {
+            float flicker = 0.75f + 0.25f * Mathf.Sin(Time.GetTicksMsec() * 0.011f + at.X) * Mathf.Sin(Time.GetTicksMsec() * 0.0047f);
+            for (int i = 5; i >= 1; i--)
+                DrawCircle(at, i * 0.55f * Coords.PixelsPerCell, new Color(1f, 0.55f, 0.18f, 0.075f * flicker));
+        }
+        DrawTextureRectRegion(strip, new Rect2(at - new Vector2(world, world) / 2, world, world), part);
+    }
+
+    private void Ring(Vector2 at, float radius, Color colour, float width)
+    {
+        DrawSetTransform(at, 0, new Vector2(1f, 0.62f));
+        DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 40, new Color(0, 0, 0, 0.45f * colour.A), width * 2f, antialiased: true);
+        DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 40, colour, width, antialiased: true);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
     private static readonly Color ClodColour = new(0.2f, 0.15f, 0.1f);
@@ -609,7 +636,7 @@ public partial class UnitView : Node2D
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
-    private static readonly Color TrackColor = new(0.28f, 0.34f, 0.48f, 0.85f);
+    private static readonly Color TrackColor = new(0.24f, 0.31f, 0.46f, 0.42f);
     private static readonly Color SledColor = new(0.45f, 0.36f, 0.25f, 0.95f), SledEdge = new(0.2f, 0.15f, 0.1f, 1f);
 
     private static readonly Color WireColor = new(0.1f, 0.08f, 0.06f, 0.95f), WireUnder = new(0.95f, 0.92f, 0.8f, 0.45f);

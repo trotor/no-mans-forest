@@ -100,7 +100,7 @@ public sealed record MortarSupportSpec(int He, int DelayMinS, int DelayMaxS, str
 /// <summary>A post's field telephone and its wire (spec 2026-10-10-alertness-design §4), in centimetres; the enemy's.</summary>
 public sealed record PhoneSpec(string Id, Core.Vec2 At, IReadOnlyList<Core.Vec2> Line);
 
-/// <summary>A thing set on the map for the look of it (a plane's wreck): what, where, which way it faces (degrees from north, clockwise).</summary>
+/// <summary>A thing set on the map (<see cref="PropGround.Kinds"/>): what, where, which way it faces (degrees from north, clockwise).</summary>
 public sealed record PropSpec(string Kind, Core.Vec2 At, int HeadingDeg);
 
 /// <summary>Fire support a mission gives the player.</summary>

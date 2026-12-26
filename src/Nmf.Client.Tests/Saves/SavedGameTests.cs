@@ -87,7 +87,7 @@ public class SavedGameTests
     [Theory]
     [InlineData("hylky", 5, 8_000)]
     [InlineData("hylky", 6, 8_000)]
-    [InlineData("iskuosasto", 5, 3_000)]
+    [InlineData("iskuosasto", 8, 3_000)]
     [InlineData("iskuosasto", 6, 3_000)]
     [InlineData("iskuosasto", 7, 3_000)]
     public void AMissionGoesOn_AsIfItHadNeverStopped(string id, ulong seed, int ticks)
@@ -193,6 +193,21 @@ public class SavedGameTests
     [InlineData("{\"Format\":99,\"Mission\":\"hylky\",\"Hash\":\"1\",\"Orders\":[]}")]
     [InlineData("null")]
     public void ABrokenOrForeignFile_IsNoSave(string json) => Assert.Null(SavedGame.FromJson(json));
+
+    [Fact]
+    public void GoingOn_TellsHowFarItIs_AndKeepsTheSpeed()
+    {
+        var played = Session();
+        played.SetSpeed(4);
+        played.Clock.Paused = true; // saved with a paper open
+        Run(played, 60);
+        var told = new List<long>();
+        var fresh = Session();
+        Assert.True(RoundTrip(played).Resume(fresh, told.Add));
+        Assert.Equal(Enumerable.Range(1, 60).Select(i => (long)i), told);
+        Assert.Equal(4, fresh.Clock.TimeScale);
+        Assert.True(fresh.Clock.Paused); // the player lets it go on
+    }
 
     [Fact]
     public void ACampaignSave_NeedsTheSamePlatoon()

@@ -20,30 +20,48 @@ squads:
   post:    { en: "Knoll post", fi: "Kumpareen vartio" }
   search:  { en: "Search party", fi: "Etsintäpartio" }
   reserve: { en: "Reserve", fi: "Reservi" }
+  picket:  { en: "Supply guard", fi: "Huoltovartio" }
 
 places:
   wreck: [935, 615]
   phone: [622, 312]
 zones:
-  start_zone: { min: [420, 900], max: [520, 980] }
+  start_zone: { min: [610, 805], max: [710, 885] }
   wreck_area: { min: [830, 540], max: [950, 660] }
   outpost: { min: [590, 280], max: [660, 340] }      # the post on the knoll, as the orders give it
 
 # The plane put down on the clearing from the west, sliding to a stop at its east end.
 props:
   - { kind: plane_wreck, place: wreck, heading: 82 }
+  # A supply point at a croft beside the way: its fire shows from afar, and two cold men keep it.
+  - { kind: cabin, at: [778, 724], heading: 90 }
+  - { kind: truck, at: [768, 734], heading: 45 }
+  - { kind: campfire, at: [777, 734] }
+  - { kind: crates, at: [785, 732], heading: 90 }
+  - { kind: barrels, at: [789, 727], heading: 0 }
+  - { kind: fence, at: [780, 742], heading: 0 }
+  # The post on the knoll.
+  - { kind: dugout, at: [614, 306], heading: 0 }
+  - { kind: sandbags, at: [622, 319], heading: 180 }
+  - { kind: wire, at: [620, 330], heading: 0 }
+  - { kind: wire, at: [627, 330], heading: 0 }
+  - { kind: crates, at: [629, 308], heading: 45 }
+  # The reserve's camp in the forest to the north.
+  - { kind: tent, at: [952, 112], heading: 90 }
+  - { kind: tent, at: [962, 110], heading: 45 }
+  - { kind: campfire, at: [958, 118] }
 
 phones:
   - { id: hq, place: phone, line: [[622, 312], [700, 290], [820, 250], [999, 210]] }
 
 forces:
   player:
-    - { name: "Kers. Lehto", squad: ski, weapon: suomi_kp31, grenade: m32, leader: true, skis: true, nerve: 90, morale: 920, marksmanship: 70, leadership: 85, experience: 85, at: [470, 935] }
-    - { name: "Kpl. Virtanen", squad: ski, weapon: lahti_saloranta, skis: true, nerve: 85, morale: 900, marksmanship: 75, experience: 80, at: [474, 938] }
-    - { name: "Sotm. Mäkinen", squad: ski, weapon: mosin_m39, grenade: m32, skis: true, nerve: 80, morale: 880, marksmanship: 85, experience: 75, at: [466, 940] }
-    - { name: "Sotm. Laine", squad: ski, weapon: mosin_m39, grenade: m32, skis: true, nerve: 85, morale: 880, marksmanship: 65, experience: 70, at: [478, 933] }
-    - { name: "Sotm. Rantanen", squad: ski, weapon: mosin_m39, skis: true, nerve: 80, morale: 860, marksmanship: 60, experience: 65, at: [462, 944] }
-    - { name: "Sotm. Aho", squad: ski, weapon: mosin_m39, skis: true, ahkio: true, nerve: 85, morale: 880, marksmanship: 60, experience: 70, at: [470, 946] }
+    - { name: "Kers. Lehto", squad: ski, weapon: suomi_kp31, grenade: m32, leader: true, skis: true, nerve: 90, morale: 920, marksmanship: 70, leadership: 85, experience: 85, at: [660, 840] }
+    - { name: "Kpl. Virtanen", squad: ski, weapon: lahti_saloranta, skis: true, nerve: 85, morale: 900, marksmanship: 75, experience: 80, at: [664, 843] }
+    - { name: "Sotm. Mäkinen", squad: ski, weapon: mosin_m39, grenade: m32, skis: true, nerve: 80, morale: 880, marksmanship: 85, experience: 75, at: [656, 845] }
+    - { name: "Sotm. Laine", squad: ski, weapon: mosin_m39, grenade: m32, skis: true, nerve: 85, morale: 880, marksmanship: 65, experience: 70, at: [668, 838] }
+    - { name: "Sotm. Rantanen", squad: ski, weapon: mosin_m39, skis: true, nerve: 80, morale: 860, marksmanship: 60, experience: 65, at: [652, 849] }
+    - { name: "Sotm. Aho", squad: ski, weapon: mosin_m39, skis: true, ahkio: true, nerve: 85, morale: 880, marksmanship: 60, experience: 70, at: [660, 851] }
     - { name: "Luutn. Saarinen", squad: pilot, weapon: mosin_m39, stranded: true, state: incapacitated, items: [map_case], at: [931, 619] }
   enemy:
     - { name: "Serž. Belov", squad: post, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 75, morale: 800, marksmanship: 55, leadership: 70, experience: 60, at: [618, 309] }
@@ -54,6 +72,8 @@ forces:
     - { name: "Kr-ts Lebedev", squad: search, weapon: mosin_9130, skis: true, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [988, 974] }
     - { name: "Kr-ts Kozlov", squad: search, weapon: mosin_9130, skis: true, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [982, 976] }
     - { name: "Kr-ts Pavlov", squad: search, weapon: ppsh41, skis: true, nerve: 55, morale: 720, marksmanship: 50, experience: 45, at: [991, 978] }
+    - { name: "Kr-ts Fedotov", squad: picket, weapon: mosin_9130, leader: true, nerve: 40, morale: 640, marksmanship: 40, leadership: 30, experience: 30, at: [774, 737] }
+    - { name: "Kr-ts Nikitin", squad: picket, weapon: ppsh41, nerve: 35, morale: 620, marksmanship: 40, experience: 25, at: [780, 736] }
     - { name: "Ml. serž. Petrov", squad: reserve, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 70, morale: 780, marksmanship: 55, leadership: 60, experience: 55, at: [960, 120] }
     - { name: "Kr-ts Sokolov", squad: reserve, weapon: mosin_9130, grenade: rgd33, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [964, 124] }
     - { name: "Kr-ts Popov", squad: reserve, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [956, 126] }
@@ -74,10 +94,10 @@ events:
   - id: found
     when: { objective: find_wreck }
     do:
-      - { message: { en: "The wreck! Saarinen is alive but cannot move. The ahkio: select the man with the ahkio and double click Saarinen.", fi: "Hylky! Saarinen elää mutta ei pysty liikkumaan. Ahkio: valitse ahkiomies ja tuplaklikkaa Saarista." } }
+      - { message: { en: "The wreck! Saarinen is alive but cannot move. Give the man with the ahkio the order to take him.", fi: "Hylky! Saarinen elää mutta ei pysty liikkumaan. Käske ahkiomiehen ottaa hänet kyytiin." } }
       - { reveal: map_case }
   - id: hunt
-    when: { after_s: 180 }
+    when: { after_s: 70 }
     do:
       - { message: { en: "Skis on the snow to the east: a Soviet search party is making for the wreck.", fi: "Idästä kuuluu suksien ääntä: vihollisen etsintäpartio on menossa hylylle." } }
       - { search: { squad: search, zone: wreck_area } }
@@ -100,7 +120,7 @@ variation:
   skills: 10
   places:
     wreck: [[935, 615], [908, 594], [874, 606], [892, 628], [920, 606]]
-  delays: { hunt: [120, 240] }
+  delays: { hunt: [30, 110] }
   squads:
     post: { scatter_m: 4 }
     search: { spots: [[985, 970], [950, 985], [975, 900]], scatter_m: 5 }

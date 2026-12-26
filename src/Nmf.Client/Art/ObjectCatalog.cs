@@ -7,7 +7,12 @@ public sealed record ObjectInfo(int Size, int Count);
 /// <summary>Object strips (content/core/art/objects/objects.json).</summary>
 public sealed class ObjectCatalog
 {
-    private ObjectCatalog(IReadOnlyDictionary<string, ObjectInfo> objects) => Objects = objects;
+    /// <summary>The art's measure when the file does not say: one art pixel is one of the world's.</summary>
+    public const int DefaultPixelsPerMetre = 32;
+
+    private ObjectCatalog(IReadOnlyDictionary<string, ObjectInfo> objects, int pixelsPerMetre) => (Objects, PixelsPerMetre) = (objects, pixelsPerMetre);
+
+    public int PixelsPerMetre { get; }
 
     public IReadOnlyDictionary<string, ObjectInfo> Objects { get; }
 
@@ -18,6 +23,9 @@ public sealed class ObjectCatalog
             using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("objects", out var objects))
                 throw new FormatException("missing 'objects'");
+            int perMetre = doc.RootElement.TryGetProperty("pixelsPerMetre", out var measure) ? measure.GetInt32() : DefaultPixelsPerMetre;
+            if (perMetre < 1)
+                throw new FormatException("'pixelsPerMetre' must be positive");
             var result = new Dictionary<string, ObjectInfo>(StringComparer.Ordinal);
             foreach (var property in objects.EnumerateObject())
             {
@@ -28,7 +36,7 @@ public sealed class ObjectCatalog
                     throw new FormatException($"object '{property.Name}' must have positive size and count");
                 result[property.Name] = info;
             }
-            return new ObjectCatalog(result);
+            return new ObjectCatalog(result, perMetre);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {

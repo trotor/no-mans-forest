@@ -38,7 +38,32 @@ public sealed class ArtLibrary
     /// <summary>The soldier sheet as a white silhouette, tinted in the team colour to draw a glow outline.</summary>
     public Texture2D Silhouettes(Side side) => _silhouettes[side];
     public Texture2D Object(DecorationKind kind) => _objects[kind];
+
+    private readonly Dictionary<string, Texture2D> _props = [];
+    private string _propFolder = "";
+    private ObjectCatalog _propCatalog = null!;
+
+    /// <summary>A thing the mission has set on the map, facing one of eight ways: its picture and how wide it is in the world. Read when first needed.</summary>
+    public (Texture2D Strip, Rect2 Part, float World) Prop(string kind, int headingDeg, bool winter)
+    {
+        var info = _propCatalog.Objects[kind];
+        string file = kind + (winter ? "_snow" : "");
+        if (!_props.TryGetValue(file, out var strip))
+            _props[file] = strip = Texture(Path.Combine(_propFolder, file + ".png"), info.Size * info.Count, info.Size);
+        return (strip, new Rect2(headingDeg / 45 % info.Count * info.Size, 0, info.Size, info.Size), info.Size * Coords.PixelsPerCell / _propCatalog.PixelsPerMetre);
+    }
+
+    public bool HasProp(string kind) => _propCatalog.Objects.ContainsKey(kind);
+
+    /// <summary>The side of one picture in its strip, in art pixels.</summary>
     public int ObjectSize(DecorationKind kind) => Catalog.Objects[ObjectFiles[kind]].Size;
+
+    /// <summary>How many of the world's pixels one art pixel is.</summary>
+    public float ObjectScale => Coords.PixelsPerCell / Catalog.PixelsPerMetre;
+
+    /// <summary>One man's face.</summary>
+    public AtlasTexture Portrait(Side side, int index) =>
+        new() { Atlas = _portraits[side], Region = new Rect2(index % PortraitCount * PortraitSize, 0, PortraitSize, PortraitSize) };
 
     public static ArtLibrary Load(string contentRoot)
     {
@@ -47,6 +72,8 @@ public sealed class ArtLibrary
         {
             SoldierSheet = ParseWithPath(Path.Combine(art, "soldiers", "sheet.json"), SpriteSheet.Parse),
             Catalog = ParseWithPath(Path.Combine(art, "objects", "objects.json"), ObjectCatalog.Parse),
+            _propFolder = Path.Combine(art, "props"),
+            _propCatalog = ParseWithPath(Path.Combine(art, "props", "props.json"), ObjectCatalog.Parse),
             Shadow = Texture(Path.Combine(art, "objects", "shadow.png")),
             TerrainTextures = TerrainArt.TextureNames.Select(n => Texture(Path.Combine(art, "terrain", n + ".png"))).ToList(),
         };
@@ -86,23 +113,26 @@ public sealed class ArtLibrary
         }
     }
 
-    public const int PortraitSize = 64;
+    public const int PortraitSize = 128;
     public const int PortraitCount = 8;
 
     private static Texture2D Silhouette(Texture2D sheet)
     {
         var image = sheet.GetImage();
+        image.ClearMipmaps();
         image.Convert(Image.Format.Rgba8);
         var data = image.GetData();
         for (int i = 0; i < data.Length; i += 4)
         {
-            if (data[i + 3] == 0)
-                continue;
             data[i] = 255;
             data[i + 1] = 255;
             data[i + 2] = 255;
         }
-        return ImageTexture.CreateFromImage(Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, data));
+        // Lightness and opacity only: a quarter of the sheet's memory.
+        var white = Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, data);
+        white.Convert(Image.Format.La8);
+        white.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(white);
     }
 
     private static Texture2D Texture(string path, int minWidth = 1, int minHeight = 1)
@@ -113,6 +143,10 @@ public sealed class ArtLibrary
         if (image is null || image.IsEmpty())
             throw new IOException($"could not read image: {path}");
         ArtSize.Require(path, image.GetWidth(), image.GetHeight(), minWidth, minHeight);
+        // Seen from far away the picture is shown at a fraction of its size: without the smaller ones made ready it would glitter.
+        if (image.DetectAlpha() != Image.AlphaMode.None)
+            image.FixAlphaEdges();
+        image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
     }
 }

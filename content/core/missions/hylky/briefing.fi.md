@@ -9,5 +9,6 @@ Ahkiomiehen ahkiolla haavoittunut kulkee nopeasti.
 
 Järven etelärannan kumpareella on vihollisen vartio, ja sillä on puhelin; johto kulkee itään. Jos vartio hälytetään
 ja puhelu menee perille, reservi tulee. Vihollinen näki koneen putoavan: odota etsintäpartiota idästä.
+Matkan varrella, metsämökin luona, on huoltopaikka ja muutama vartiomies: kiertäkää se hiljaa tai ottakaa se nopeasti.
 
 Lunta on puoli metriä ja ilta hämärtää. Jokainen kulkija jättää jäljet.

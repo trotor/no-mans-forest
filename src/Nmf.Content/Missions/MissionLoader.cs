@@ -8,7 +8,7 @@ namespace Nmf.Content.Missions;
 /// <summary>Loads content/core/missions/&lt;id&gt;/mission.yaml and its briefings (spec 2026-09-26-missions-design §2).</summary>
 public static class MissionLoader
 {
-    private static readonly IDeserializer Deserializer = new DeserializerBuilder()
+    private static readonly IDeserializer Deserializer = YamlTypes.Builder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance)
         .Build();
 
@@ -205,10 +205,10 @@ public static class MissionLoader
         return result;
     }
 
-    /// <summary>Things on the map for the look of it: a known kind, at a place or a point.</summary>
+    /// <summary>Things on the map: a known kind, at a place or a point, facing one of eight ways (a plane any way).</summary>
     private static List<PropSpec> Props(List<PropYaml> props, IReadOnlyDictionary<string, Nmf.Sim.Core.Vec2> places)
     {
-        string[] kinds = ["plane_wreck"];
+        var kinds = Nmf.Sim.Mission.PropGround.Kinds.Keys;
         var result = new List<PropSpec>();
         foreach (var (p, i) in props.Select((p, i) => (p, i)))
         {
@@ -218,7 +218,10 @@ public static class MissionLoader
             var at = p.Place is { } place
                 ? places.TryGetValue(place, out var spot) ? spot : throw new ArgumentException($"{where}: place '{place}' is not declared under 'places'")
                 : Point(p.At, $"{where}.at");
-            result.Add(new PropSpec(kind, at, ((p.Heading ?? 0) % 360 + 360) % 360));
+            int heading = ((p.Heading ?? 0) % 360 + 360) % 360;
+            if (kind != "plane_wreck" && heading % 45 != 0)
+                throw new ArgumentException($"{where}.heading must be a multiple of 45, was {p.Heading}");
+            result.Add(new PropSpec(kind, at, heading));
         }
         return result;
     }
@@ -428,7 +431,7 @@ public static class MissionLoader
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
-    private sealed class MissionYaml
+    internal sealed class MissionYaml
     {
         public string? Id { get; set; }
         public Dictionary<string, string>? Title { get; set; }
@@ -458,7 +461,7 @@ public static class MissionLoader
         public VariationYaml? Variation { get; set; }
     }
 
-    private sealed class VariationYaml
+    internal sealed class VariationYaml
     {
         public int? Skills { get; set; }
         public string? Foxholes { get; set; }
@@ -467,26 +470,26 @@ public static class MissionLoader
         public Dictionary<string, List<int>>? Delays { get; set; }
     }
 
-    private sealed class SquadVariationYaml
+    internal sealed class SquadVariationYaml
     {
         public List<List<int>>? Spots { get; set; }
         public int? ScatterM { get; set; }
         public List<int>? Men { get; set; }
     }
 
-    private sealed class PlanYaml
+    internal sealed class PlanYaml
     {
         public string? Kind { get; set; }
         public List<List<int>>? Points { get; set; }
     }
 
-    private sealed class ForcesYaml
+    internal sealed class ForcesYaml
     {
         public List<SoldierYaml>? Player { get; set; }
         public List<SoldierYaml>? Enemy { get; set; }
     }
 
-    private sealed class SoldierYaml
+    internal sealed class SoldierYaml
     {
         public bool? Stranded { get; set; }
         public string? Name { get; set; }
@@ -508,7 +511,7 @@ public static class MissionLoader
         public string? Specialty { get; set; }
     }
 
-    private sealed class PropYaml
+    internal sealed class PropYaml
     {
         public string? Kind { get; set; }
         public string? Place { get; set; }
@@ -516,12 +519,12 @@ public static class MissionLoader
         public int? Heading { get; set; }
     }
 
-    private sealed class WinterYaml
+    internal sealed class WinterYaml
     {
         public int? SnowCm { get; set; }
     }
 
-    private sealed class ObjectiveYaml
+    internal sealed class ObjectiveYaml
     {
         public string? Place { get; set; }
         public string? Area { get; set; }
@@ -537,32 +540,32 @@ public static class MissionLoader
         public Dictionary<string, string>? Text { get; set; }
     }
 
-    private sealed class SupportYaml
+    internal sealed class SupportYaml
     {
         public MortarYaml? Mortar { get; set; }
     }
 
-    private sealed class MortarYaml
+    internal sealed class MortarYaml
     {
         public int? He { get; set; }
         public List<int>? DelayS { get; set; }
         public string? Radio { get; set; }
     }
 
-    private sealed class ZoneYaml
+    internal sealed class ZoneYaml
     {
         public List<int>? Min { get; set; }
         public List<int>? Max { get; set; }
     }
 
-    private sealed class EventYaml
+    internal sealed class EventYaml
     {
         public string? Id { get; set; }
         public WhenYaml? When { get; set; }
         public List<DoYaml>? Do { get; set; }
     }
 
-    private sealed class WhenYaml
+    internal sealed class WhenYaml
     {
         public int? AfterS { get; set; }
         public string? Objective { get; set; }
@@ -573,7 +576,7 @@ public static class MissionLoader
         public string? Phone { get; set; }
     }
 
-    private sealed class PhoneYaml
+    internal sealed class PhoneYaml
     {
         public string? Id { get; set; }
         public string? Place { get; set; }
@@ -581,19 +584,19 @@ public static class MissionLoader
         public List<List<int>>? Line { get; set; }
     }
 
-    private sealed class WhenZoneYaml
+    internal sealed class WhenZoneYaml
     {
         public string? Name { get; set; }
         public string? Side { get; set; }
     }
 
-    private sealed class WhenLossesYaml
+    internal sealed class WhenLossesYaml
     {
         public string? Side { get; set; }
         public int? AtLeast { get; set; }
     }
 
-    private sealed class DoYaml
+    internal sealed class DoYaml
     {
         public int? WaitS { get; set; }
         public Dictionary<string, string>? Message { get; set; }
@@ -604,26 +607,26 @@ public static class MissionLoader
         public SearchYaml? Search { get; set; }
     }
 
-    private sealed class SearchYaml
+    internal sealed class SearchYaml
     {
         public string? Squad { get; set; }
         public string? Zone { get; set; }
     }
 
-    private sealed class SendYaml
+    internal sealed class SendYaml
     {
         public string? Squad { get; set; }
         public string? To { get; set; }
         public string? Mode { get; set; }
     }
 
-    private sealed class TacticsYaml
+    internal sealed class TacticsYaml
     {
         public List<string>? Prefer { get; set; }
         public List<string>? Forbid { get; set; }
     }
 
-    private sealed class EnemyAiYaml
+    internal sealed class EnemyAiYaml
     {
         public bool? Counterattack { get; set; }
         public bool? Investigate { get; set; }

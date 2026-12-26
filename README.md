@@ -95,7 +95,8 @@ Keep the `content` folder next to it.
 | **macOS** | Double-click `NoMansForest.app`. If macOS cannot check it the first time: *System Settings → Privacy & Security → Open Anyway*, or right-click the app → *Open* (it is not notarised). If it says the app "is damaged": `xattr -dr com.apple.quarantine NoMansForest.app` in Terminal. |
 | **Linux** | Run `./NoMansForest.x86_64` (`chmod +x NoMansForest.x86_64` first if needed). |
 
-The game opens to the mission menu; F1 shows the controls in the game.
+The game opens to the start page: *Continue* or *Play* goes straight into a mission, *Campaign and missions* lists them all.
+F1 shows the controls in the game.
 
 ### Run from source
 
@@ -106,14 +107,14 @@ executable).
 ```bash
 git clone https://github.com/trotor/no-mans-forest.git
 cd no-mans-forest
-tools/run_game.sh                  # the mission menu (choose Suomi / English there)
-tools/run_game.sh -- --lang=fi     # the menu in Finnish
+tools/run_game.sh                  # the start page (the language is in the settings)
+tools/run_game.sh -- --lang=fi     # in Finnish
 tools/run_game.sh -- --mission=iskuosasto   # straight into a mission
 tools/run_game.sh -- --campaign    # the campaign view (--campaign-play=jatkosota: its next mission)
 ```
 
-The game keeps what you have done in each mission (attempts, best result) and shows it in the menu. Esc (with
-nothing selected) or the Menu button opens the game menu: resume, restart, back to the missions, quit.
+The game keeps what you have done in each mission (attempts, best result) and shows it in the list of missions. Esc (with
+nothing selected) or the Menu button opens the game menu: resume, restart, back to the start page, quit.
 
 Other options: `--window=1280x800`, `--zoom=0.5`, `--look=466,552` (camera on a point, metres), `--reveal` (show everything), `--map=skirmish` (a bare map without a mission),
 `--demo` (everyone marches to the map centre), `--demo=attack` (the platoon attacks on its own; used for the
@@ -158,6 +159,27 @@ screenshots above), `--open=orders|map`, `--seed=<n>`, `--resume` (the saved mis
 | O | clear outlines: the men rimmed in black and their side's colour |
 | F5 | save the mission |
 | F1 / F11 / F | help / fullscreen / debug: reveal everything |
+
+### Touch (iPhone and iPad)
+
+On a phone and a tablet the battle has a view of its own, with buttons for a finger; the other screens are the same
+everywhere. Try it on a computer with `--touch` (the mouse is the finger).
+
+| Touch | What it does |
+|---|---|
+| Tap the ground | the order buttons for that place: move, sneak, run, fire, *More*; the game stops while you choose (a setting) |
+| Tap twice | the order written over the mark, at once and without the buttons: on the ground the way you last sent your men (run at first), on an enemy fire |
+| Tap an enemy, a "?" or a fallen man | the orders for him: fire, attack (the plan is shown first), assault, search |
+| Tap one of our men, or a squad's button | select his squad; *All* commands everybody |
+| Hold on an enemy | what our men can tell of him |
+| Hold on a squad's button | its men, their weapons and stances |
+| Tap elsewhere | puts the buttons away without an order |
+| Drag, pinch | move and zoom the map |
+
+When the game leaves the screen it stops and saves the mission by itself, beside your own save; *Continue* goes on with it.
+
+For checks: `--touch-points=844x390 --safe=47,0,47,21` stands for a device's screen (points; notch and home indicator),
+and `--touch-do=tap:#Close/tap:500,150/shot` plays touches (`src/Nmf.Game/TouchScript.cs` lists the steps).
 
 ### Extending the game
 
@@ -247,6 +269,16 @@ events:
       # also: { end: success|failure }
 ```
 
+Things set on the map (`docs/superpowers/specs/2026-12-26-look-design.md`): cover, screens and hindrances as well as something to look at.
+`heading` is degrees clockwise from north in steps of 45.
+
+```yaml
+props:   # cabin, tent, dugout, crates, sandbags, wire, campfire, cart, truck, haystack, fence, barrels, plane_wreck
+  - { kind: sandbags, at: [456, 548], heading: 225 }   # faces south-west
+```
+
+A `start_zone` under `zones` takes the place of the map's own.
+
 A stranded man is not on the cards, the map or the fog until one of his side is near; he joins when reached.
 
 The loader checks everything (unknown weapons, squads, zones, objective loops, ranges, event names) and names the file
@@ -325,7 +357,10 @@ The simulation must stay deterministic: integers only, fixed iteration order, an
 
 Pushing a tag `v…` (e.g. `git tag v0.1.0 && git push origin v0.1.0`) makes GitHub Actions build the game for
 Windows, macOS and Linux (`.github/workflows/release.yml`) and attach the zips to a release. The splash and the
-icon are drawn by `python3 -m tools.art.splash`.
+icon are drawn by `python3 -m tools.art.splash`, the start page by `python3 -m tools.art.start` (needs Chrome).
+
+The iPhone and iPad app is built on a Mac with Xcode: `tools/iphone.sh --build <n>` checks the content and the saves
+compiled ahead of time (`tools/aot-check`), exports, signs and checks the package; `--upload` sends it to TestFlight.
 
 ### Build and test
 
@@ -428,8 +463,9 @@ cd no-mans-forest
 tools/run_game.sh -- --lang=fi
 ```
 
-Peli avautuu tehtävävalikkoon, joka näyttää jokaisen tehtävän yritykset ja parhaan tuloksen. Esc (kun mitään ei ole
-valittuna) tai Valikko-painike avaa pelin valikon: jatka, aloita alusta, tehtävävalikko, lopeta.
+Peli avautuu aloitussivulle: *Jatka* tai *Pelaa* vie suoraan tehtävään, ja *Kampanja ja tehtävät* näyttää kaikki
+tehtävät yrityksineen ja parhaine tuloksineen. Esc (kun mitään ei ole
+valittuna) tai Valikko-painike avaa pelin valikon: jatka, aloita alusta, aloitussivu, lopeta.
 
 Ohjeet ovat pelissä näppäimellä F1 ja yllä englanninkielisessä taulukossa. Tärkeimmät:
 - **Klikkaus maastoon:** liiku. **Tuplaklikkaus:** juokse. **Alt:** hiivi. **Alt + tupla:** ryömi.
@@ -464,12 +500,35 @@ Ohjeet ovat pelissä näppäimellä F1 ja yllä englanninkielisessä taulukossa.
 - **Asetukset** (päävalikko ja Esc-valikko): voimakkuudet, mykistys, äänet kuvina, kieli, koko näyttö,
   käyttöliittymän koko, kortit ja seuranta.
 
+### Kosketus (iPhone ja iPad)
+
+Puhelimessa ja tabletissa taistelulla on oma näkymä, jonka napit on mitoitettu sormelle. Muut sivut ovat samat kaikilla
+laitteilla. Tietokoneella sitä voi kokeilla valinnalla `--touch`, jolloin hiiri on sormi.
+
+- **Napautus maastoon:** kohdan käskynapit: etene, hiivi, juokse, tulta, *Lisää*. Peli pysähtyy valinnan ajaksi
+  (asetuksissa).
+- **Kaksi napautusta:** merkin yläpuolella lukeva käsky heti, ilman nappeja: maastossa se liikkumistapa, jota viimeksi
+  käytit (aluksi juoksu), viholliseen tuli.
+- **Napautus viholliseen, "?"-merkkiin tai kaatuneeseen:** sen käskyt: ammu, hyökkää (suunnitelma näkyy ensin),
+  rynnäkkö, tutki.
+- **Napautus omaan mieheen tai ryhmän nappiin:** valitse ryhmä. *Kaikki* komentaa koko joukkuetta.
+- **Pitkä painallus viholliseen:** mitä miehet tietävät hänestä.
+- **Pitkä painallus ryhmän nappiin:** ryhmän miehet, aseet ja asennot.
+- **Napautus muualle:** sulkee napit antamatta käskyä.
+- **Raahaus ja nipistys:** siirrä ja zoomaa karttaa.
+
+Kun peli poistuu ruudulta, se pysähtyy ja tallentaa tehtävän itse, erilleen pelaajan omasta tallennuksesta. *Jatka*
+jatkaa siitä. iPhone-sovellus tehdään Macissa komennolla `tools/iphone.sh --build <n>`; `--upload` lähettää sen
+TestFlightiin.
+
 ### Laajentaminen
 
 Lähes kaikki taistelun sisältö on dataa, ja säännöt ovat pienessä, testatussa simulaatiokirjastossa:
 - **Uusi tehtävä:** kansio `content/core/missions/<id>/`, jossa on `mission.yaml` (kokoonpano ryhmittäin,
   ominaisuudet, tavoitteet, vihollisen aloitteellisuus, suunnitelmanuolet) ja käskyt `briefing.fi.md` /
-  `briefing.en.md`. Katso esimerkki yltä.
+  `briefing.en.md`. Katso esimerkki yltä. Kartalle saa esineitä (`props:`): mökki, teltta, korsu, laatikot,
+  hiekkasäkit, piikkilanka, nuotio, kärryt, kuorma-auto, heinäsuova, aita, tynnyrit ja koneen hylky. Ne antavat suojaa,
+  peittoa tai hidastavat kulkua.
 - **Uusi ase tai kranaatti:** YAML-tiedosto kansioon `content/core/weapons/` tai `content/core/grenades/`.
 - **Uusi kartta oikeasta maastosta:** alue tiedostoon `tools/mapgen/areas.py`, sitten `fetch` ja `generate`.
   Metsä, aukot ja suot tulevat satelliittikuvasta (Sentinel-2 ja ESA WorldCover).

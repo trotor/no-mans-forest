@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Not in the solution: published with NativeAOT by tools/iphone.sh, to find on the Mac what would only fail on the phone. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);IL3050;IL2026;IL2104;IL3053;IL2070;IL2067;IL2072</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Nmf.Client/Nmf.Client.csproj" />
+    <ProjectReference Include="../../src/Nmf.Content/Nmf.Content.csproj" />
+    <TrimmerRootAssembly Include="Nmf.Sim;Nmf.Content;Nmf.Client;YamlDotNet" />
+  </ItemGroup>
+</Project>

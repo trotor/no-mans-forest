@@ -7,6 +7,10 @@
     <!-- Godot's source generators own some warnings; keep the build going and fix our own warnings by hand. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+  <!-- iOS compiles ahead of time and trims: the loaders and the saves find these classes by reflection. -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('ios'))">
+    <TrimmerRootAssembly Include="Nmf.Sim;Nmf.Content;Nmf.Client;YamlDotNet" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nmf.Client\Nmf.Client.csproj" />
     <ProjectReference Include="..\Nmf.Content\Nmf.Content.csproj" />

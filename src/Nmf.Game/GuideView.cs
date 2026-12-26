@@ -17,6 +17,8 @@ public partial class GuideView : Control
     /// <summary>What the bars at the top and bottom cover.</summary>
     public float TopMargin { get; set; } = 110;
     public float BottomMargin { get; set; } = 200;
+    public float LeftMargin { get; set; } = 40;
+    public float RightMargin { get; set; } = 40;
 
     public override void _Draw()
     {
@@ -24,7 +26,7 @@ public partial class GuideView : Control
             return;
         var font = ThemeDB.FallbackFont;
         var view = GetViewportRect().Size;
-        var inner = new Rect2(40, TopMargin, view.X - 80, view.Y - TopMargin - BottomMargin);
+        var inner = new Rect2(LeftMargin, TopMargin, view.X - LeftMargin - RightMargin, view.Y - TopMargin - BottomMargin);
         if (inner.Size.X <= 0 || inner.Size.Y <= 0)
             return;
         if (inner.HasPoint(target))
@@ -49,14 +51,15 @@ public partial class GuideView : Control
         Label(font, at - dir * 30);
     }
 
+    private static readonly PlateStyle Slip = Look.PaperSheet(4);
+
     private void Label(Font font, Vector2 centre)
     {
         var size = font.GetStringSize(Text, HorizontalAlignment.Left, -1, 16);
         var box = new Rect2(centre - new Vector2(size.X / 2 + 6, size.Y / 2 + 2), size + new Vector2(12, 4));
         var view = GetViewportRect().Size;
         box.Position = new Vector2(Mathf.Clamp(box.Position.X, 4, view.X - box.Size.X - 4), Mathf.Clamp(box.Position.Y, 4, view.Y - box.Size.Y - 4));
-        DrawRect(box, new Color(0.93f, 0.9f, 0.8f, 0.92f));
-        DrawRect(box, Ink, false, 1.5f);
+        Slip.Draw(GetCanvasItem(), box.Grow(2));
         DrawString(font, box.Position + new Vector2(6, size.Y - 2), Text, HorizontalAlignment.Left, -1, 16, Ink);
     }
 }

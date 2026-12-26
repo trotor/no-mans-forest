@@ -12,7 +12,7 @@ using Nmf.Sim.Vision;
 namespace Nmf.Game;
 
 /// <summary>Top status bar, JA2-style portrait cards along the bottom and an F1 help panel.</summary>
-public partial class Hud : CanvasLayer
+public partial class Hud : BattleHud
 {
     /// <summary>The F1 help: the one key list (<see cref="Nmf.Client.ControlsHelp"/>), keys in a column.</summary>
     internal static string HelpTextFor(string language)
@@ -60,12 +60,6 @@ public partial class Hud : CanvasLayer
     private Label _endText = null!;
     private Control _root = null!;
 
-    public Action? OrdersPressed { get; set; }
-    public Action? PausePressed { get; set; }
-    public Action<int>? SquadPressed { get; set; }
-    public Action<double>? SpeedPressed { get; set; }
-    /// <summary>Whether the game is (or, with a paper open, will be) paused: the ▌▌ button shows it.</summary>
-    public Func<bool>? PausedAfter { get; set; }
 
     private static readonly double[] Speeds = [1, 2, 4, 8];
     private Button _pause = null!;
@@ -75,21 +69,19 @@ public partial class Hud : CanvasLayer
     private PanelContainer _watch = null!;
     private Label _watchText = null!;
     private Button _followButton = null!;
-    /// <summary>The follow toggle (L) was pressed.</summary>
-    public Action? FollowPressed { get; set; }
     private readonly List<(int Squad, Button Header)> _squadHeaders = [];
     private Label _otherSpeed = null!;
     private PanelContainer _nextStep = null!;
     private GuideView _guide = null!;
 
     /// <summary>How much of the guide shows (it fades out while the men are busy).</summary>
-    public float GuideAlpha
+    public override float GuideAlpha
     {
         set => _guide.Modulate = new Color(1, 1, 1, value);
     }
 
     /// <summary>The way to the next objective (screen position), or none.</summary>
-    public void ShowGuide(Vector2? screen, string text)
+    public override void ShowGuide(Vector2? screen, string text)
     {
         if (_guide.Target == screen && _guide.Text == text)
             return;
@@ -104,7 +96,7 @@ public partial class Hud : CanvasLayer
     private Label _cursorHint = null!;
 
     /// <summary>The short note by the cursor: what a click (and a double click) would do here.</summary>
-    public void ShowCursorHint(string? text, Vector2 mouse)
+    public override void ShowCursorHint(string? text, Vector2 mouse)
     {
         _cursorHint.Visible = text is not null && !_tip.Visible;
         if (text is null)
@@ -113,7 +105,7 @@ public partial class Hud : CanvasLayer
         _cursorHint.Position = mouse + new Vector2(18, 20);
     }
 
-    public void ShowTip(string? text, Vector2 mouse)
+    public override void ShowTip(string? text, Vector2 mouse)
     {
         _tip.Visible = text is not null;
         if (text is null)
@@ -132,30 +124,18 @@ public partial class Hud : CanvasLayer
             at.Y = mouse.Y - size.Y - 12;
         _tip.Position = new Vector2(Math.Clamp(at.X, 8, Math.Max(8, view.X - size.X - 8)), Math.Clamp(at.Y, 8, Math.Max(8, view.Y - size.Y - 8)));
     }
-    public Action? MapPressed { get; set; }
 
     /// <summary>Full-screen views (orders, map) go on the HUD layer, over everything else.</summary>
-    public void AddOverlay(Control overlay) => _root.AddChild(overlay);
+    public override void AddOverlay(Control overlay) => _root.AddChild(overlay);
 
-    public bool EndPanelVisible => _end.Visible;
+    public override bool EndPanelVisible => _end.Visible;
 
-    public Action? SettingsPressed { get; set; }
-
-    public Action? RetryPressed { get; set; }
-    public Action? SavePressed { get; set; }
-    /// <summary>Set for a campaign mission: the end screen goes back to the campaign instead of trying again or the menu.</summary>
-    public Action? CampaignPressed { get; set; }
-    public Action? MenuPressed { get; set; }
-    public Action? QuitPressed { get; set; }
     private Control _menu = null!;
 
     /// <summary>The game menu; the owner pauses the war while it is visible.</summary>
-    public Control GameMenu => _menu;
+    public override Control GameMenu => _menu;
 
-    /// <summary>Called before the menu opens (the owner closes the papers so it is never hidden under them).</summary>
-    public Action? MenuOpening { get; set; }
-
-    public void ToggleMenu()
+    public override void ToggleMenu()
     {
         if (_menu.Visible)
         {
@@ -168,7 +148,7 @@ public partial class Hud : CanvasLayer
         _menu.Visible = true;
     }
 
-    public void HideMenu() => _menu.Visible = false;
+    public override void HideMenu() => _menu.Visible = false;
 
     private static HBoxContainer ButtonRow(params (string Text, Action Pressed)[] buttons)
     {
@@ -183,73 +163,21 @@ public partial class Hud : CanvasLayer
         return row;
     }
 
-    public void HideEndPanel() => _end.Visible = false;
+    public override void HideEndPanel() => _end.Visible = false;
 
     private Label _endReport = null!;
 
     /// <summary>A campaign mission's end: what each man earned and where he stands (spec 2026-10-11-campaign-design §9a).</summary>
-    public void ShowCampaignReport(string heading, System.Collections.Generic.IReadOnlyList<string> lines)
+    public override void ShowCampaignReport(string heading, System.Collections.Generic.IReadOnlyList<string> lines)
     {
         _endReport.Text = heading + "\n" + string.Join("\n", lines);
         _endReport.Visible = true;
     }
 
-    /// <summary>Objective and mission-end messages.</summary>
-    /// <param name="result">How the mission went, when it ended in these events (computed once, by the caller).</param>
-    public void OnEvents(System.Collections.Generic.IEnumerable<Nmf.Sim.Events.SimEvent> events, Nmf.Client.Mission.MissionResult? result = null)
+    protected override void ShowEnd(string head, string stats)
     {
-        foreach (var e in events)
-        {
-            if (e is Nmf.Sim.Events.CounterattackStarted shout && shout.Side != Session.PlayerSide
-                && Nmf.Client.Mission.Alerts.Counterattack(shout, Session.OwnUnits.Where(u => !u.IsOutOfAction).Select(u => u.Position), Session.Language) is { } heard)
-                ShowToast(heard);
-            // Our planned attacks: the assault, a halt and why, the position taken.
-            else if (e is Nmf.Sim.Events.PlannedAttackPhaseChanged phase && phase.Side == Session.PlayerSide
-                     && Nmf.Client.Mission.Alerts.Phase(phase, Session.Language) is { } going)
-                ShowToast(going);
-            else if (e is Nmf.Sim.Events.PlannedAttackHalted halted && halted.Side == Session.PlayerSide)
-                ShowToast(Nmf.Client.Mission.Alerts.Halted(halted, Session.Language));
-            else if (e is Nmf.Sim.Events.PlannedAttackEnded ended && ended.Side == Session.PlayerSide
-                     && Nmf.Client.Mission.Alerts.Ended(ended, Session.Language) is { } over)
-                ShowToast(over);
-            else if (e is Nmf.Sim.Events.UnitBandaged bound && Nmf.Client.Mission.Alerts.Bandaged(bound, Session.Sim, Session.PlayerSide, Session.Language) is { } aid)
-                ShowToast(aid, seconds: 4);
-            else if (Nmf.Client.Mission.Alerts.Mortar(e, Session.Language, Session.PlayerSide) is { } mortar)
-                ShowToast(mortar, seconds: 5);
-            else if (Nmf.Client.Mission.Alerts.Alarm(e, Session.OwnUnits.Where(u => !u.IsOutOfAction && !u.Stranded).Select(u => u.Position),
-                         Session.PlayerSide, Session.Language) is { } alarm)
-                ShowToast(alarm, seconds: 5);
-        }
-        if (Session.Tracker is not { } tracker)
-            return;
-        bool fi = Session.Language == "fi";
-        foreach (var e in events)
-        {
-            if (e is Nmf.Sim.Events.MissionMessage message)
-                ShowToast(message.Text.In(Session.Language), seconds: 8);
-            else if (e is Nmf.Sim.Events.StrandedFound found)
-                ShowToast(Nmf.Client.Mission.Alerts.Found(found, Session));
-            else if (e is Nmf.Sim.Events.ObjectiveRevealed revealed && Nmf.Client.Mission.Alerts.Revealed(revealed, Session) is { } newObjective)
-                ShowToast(newObjective, seconds: 6);
-            else if (e is Nmf.Sim.Events.ObjectiveChanged changed && tracker.IsVisible(changed.Id)
-                     && tracker.Spec.Objectives.FirstOrDefault(o => o.Id == changed.Id) is { } objective)
-            {
-                string text = objective.Text.In(Session.Language);
-                ShowToast(changed.Done ? (fi ? "Tavoite täytetty: " : "Objective complete: ") + text
-                                       : (fi ? "Tavoite menetetty: " : "Objective lost: ") + text);
-            }
-            else if (e is Nmf.Sim.Events.MissionEnded ended)
-            {
-                result ??= Nmf.Client.Mission.MissionResult.From(Session);
-                string losses = Nmf.Client.Mission.MissionProgress.LossesText(result.OwnKilled, result.OwnWounded, Session.Language);
-                string head = ended.Success ? (fi ? "TEHTÄVÄ SUORITETTU" : "MISSION ACCOMPLISHED") : (fi ? "TEHTÄVÄ EPÄONNISTUI" : "MISSION FAILED");
-                string stats = fi
-                    ? $"Aika {result.TimeText} · tavoitteet {result.ObjectivesDone}/{result.Objectives}\nOmat tappiot: {losses}\nVihollisia pois taistelusta (nähty): {result.EnemyDown}"
-                    : $"Time {result.TimeText} · objectives {result.ObjectivesDone}/{result.Objectives}\nOwn losses: {losses}\nEnemy out of action (seen): {result.EnemyDown}";
-                _endText.Text = $"{head}\n\n{stats}";
-                _end.Visible = true;
-            }
-        }
+        _endText.Text = $"{head}\n\n{stats}";
+        _end.Visible = true;
     }
 
     private PanelContainer _queuePrompt = null!;
@@ -258,7 +186,7 @@ public partial class Hud : CanvasLayer
     private Action? _onQueueGo, _onQueueStop;
 
     /// <summary>A queue stopped to ask (spec 2026-10-10-controls-design §4): go on with it, or call it off.</summary>
-    public void AskAboutQueue(string text, Action goOn, Action callOff)
+    public override void AskAboutQueue(string text, Action goOn, Action callOff)
     {
         _queueText.Text = text;
         _onQueueGo = goOn;
@@ -266,17 +194,13 @@ public partial class Hud : CanvasLayer
         _queuePrompt.Visible = true;
     }
 
-    public void HideQueuePrompt() => _queuePrompt.Visible = false;
+    public override void HideQueuePrompt() => _queuePrompt.Visible = false;
 
     private PanelContainer _planPanel = null!;
     private VBoxContainer _planColumn = null!;
-    public Action<int>? PlanSelected { get; set; }
-    public Action? PlanStart { get; set; }
-    public Action? PlanReset { get; set; }
-    public Action? PlanCancel { get; set; }
 
     /// <summary>The attack preview's panel (spec 2026-10-10-plan-preview-design §2); null hides it.</summary>
-    public void ShowPlanPanel(AttackPreview? preview)
+    public override void ShowPlanPanel(AttackPreview? preview)
     {
         _planPanel.Visible = preview is not null;
         foreach (var child in _planColumn.GetChildren())
@@ -324,14 +248,14 @@ public partial class Hud : CanvasLayer
             (fi ? "Peru (Esc)" : "Cancel (Esc)", () => PlanCancel?.Invoke())));
     }
 
-    public void ShowToast(string text, double seconds = 4)
+    public override void ShowToast(string text, double seconds = 4)
     {
         _toast.Text = text;
         _toast.Visible = true;
         _toastLeft = seconds;
     }
 
-    public void Tick(double delta)
+    public override void Tick(double delta)
     {
         if (_toast.Visible && (_toastLeft -= delta) <= 0)
             _toast.Visible = false;
@@ -339,8 +263,6 @@ public partial class Hud : CanvasLayer
             _objectives.Text = (Session.Language == "fi" ? "Tavoitteet " : "Objectives ") + $"{tracker.DoneCount}/{tracker.VisibleCount}";
     }
 
-    public GameSession Session { get; set; } = null!;
-    public ArtLibrary Art { get; set; } = null!;
     public Action<UnitId, bool>? CardClicked { get; set; }
     public Action<UnitId>? CardDoubleClicked { get; set; }
 
@@ -349,6 +271,7 @@ public partial class Hud : CanvasLayer
         var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Theme = BuildTheme() };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
+        root.AddChild(Look.Vignette());
 
         var top = new PanelContainer();
         top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
@@ -409,7 +332,7 @@ public partial class Hud : CanvasLayer
         var menuButton = new Button
         {
             Text = fiBar ? "Valikko" : "Menu", FocusMode = Control.FocusModeEnum.None,
-            TooltipText = fiBar ? "Valikko: jatka, aloita alusta, palaa tehtävävalikkoon tai lopeta peli (Esc)" : "Menu: resume, restart, go back to the missions or quit (Esc)",
+            TooltipText = fiBar ? "Valikko: jatka, aloita alusta, palaa aloitussivulle tai lopeta peli (Esc)" : "Menu: resume, restart, go back to the start page or quit (Esc)",
         };
         menuButton.Pressed += ToggleMenu;
         bar.AddChild(menuButton);
@@ -421,12 +344,7 @@ public partial class Hud : CanvasLayer
 
         // What to do next, on a strip of paper under the top bar.
         _nextStep = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, Position = new Vector2(12, TopBarHeight + 8) };
-        _nextStep.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.93f, 0.9f, 0.8f, 0.92f), BorderColor = new Color(0.35f, 0.3f, 0.2f),
-            BorderWidthLeft = 2, BorderWidthTop = 2, BorderWidthRight = 2, BorderWidthBottom = 2,
-            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 4, ContentMarginBottom = 4,
-        });
+        _nextStep.AddThemeStyleboxOverride("panel", Look.PaperSheet(4));
         _nextStepText = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
         _nextStepText.AddThemeColorOverride("font_color", new Color(0.15f, 0.12f, 0.08f));
         _nextStep.AddChild(_nextStepText);
@@ -434,12 +352,7 @@ public partial class Hud : CanvasLayer
 
         // The mission's own watch: the day and the time of day, under the right end of the top bar.
         _watch = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        _watch.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.1f, 0.1f, 0.08f, 0.78f), BorderColor = new Color(0.45f, 0.43f, 0.3f),
-            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
-            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 3, ContentMarginBottom = 3,
-        });
+        _watch.AddThemeStyleboxOverride("panel", Look.Panel(4));
         _watchText = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
         _watchText.AddThemeFontSizeOverride("font_size", 16);
         _watch.AddChild(_watchText);
@@ -514,7 +427,7 @@ public partial class Hud : CanvasLayer
             : ButtonRow(
                 (fiUi ? "Jatka katselua" : "Keep watching", () => _end.Visible = false),
                 (fiUi ? "Yritä uudelleen" : "Try again", () => RetryPressed?.Invoke()),
-                (fiUi ? "Tehtävävalikko" : "Missions", () => MenuPressed?.Invoke())));
+                (fiUi ? "Aloitussivu" : "Start page", () => MenuPressed?.Invoke())));
         _end.AddChild(endColumn);
         // Added after the card bar (below) so it is drawn over it, and lifted clear of it.
         _end.OffsetTop -= 90;
@@ -543,7 +456,7 @@ public partial class Hud : CanvasLayer
                      (fiUi ? "Tallenna (F5)" : "Save (F5)", () => SavePressed?.Invoke()),
                      (fiUi ? "Aloita alusta" : "Restart", () => RetryPressed?.Invoke()),
                      (fiUi ? "Asetukset" : "Settings", () => SettingsPressed?.Invoke()),
-                     (fiUi ? "Tehtävävalikko" : "Missions", () => MenuPressed?.Invoke()),
+                     (fiUi ? "Aloitussivu" : "Start page", () => MenuPressed?.Invoke()),
                      (fiUi ? "Lopeta peli" : "Quit", () => QuitPressed?.Invoke()),
                  })
         {
@@ -619,12 +532,7 @@ public partial class Hud : CanvasLayer
         root.AddChild(_help);
 
         _tip = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        _tip.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.93f, 0.9f, 0.8f, 0.96f), BorderColor = new Color(0.35f, 0.3f, 0.2f),
-            BorderWidthLeft = 2, BorderWidthTop = 2, BorderWidthRight = 2, BorderWidthBottom = 2,
-            ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6,
-        });
+        _tip.AddThemeStyleboxOverride("panel", Look.PaperSheet(6));
         _tipText = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
         _tipText.AddThemeColorOverride("font_color", new Color(0.15f, 0.12f, 0.08f));
         _tip.AddChild(_tipText);
@@ -633,11 +541,16 @@ public partial class Hud : CanvasLayer
         Refresh();
     }
 
-    public void ToggleHelp() => _help.Visible = !_help.Visible;
+    public override float TopInset => TopBarHeight;
 
-    public bool HelpVisible => _help.Visible;
+    /// <summary>The free band between the plan's panel (top ~43 %) and the cards (bottom ~25 %), centred at ~59 % of the height.</summary>
+    public override Rect2 PlanRoom(Vector2 view) => new(view.X * 0.05f, view.Y * 0.44f, view.X * 0.9f, view.Y * 0.3f);
 
-    public void Refresh()
+    public override void ToggleHelp() => _help.Visible = !_help.Visible;
+
+    public override bool HelpVisible => _help.Visible;
+
+    public override void Refresh()
     {
         var t = Session.GameTime;
         _clock.Text = string.Create(CultureInfo.InvariantCulture, $"  {(int)t.TotalMinutes:00}:{t.Seconds:00}");
@@ -738,11 +651,11 @@ public partial class Hud : CanvasLayer
 
         var portrait = new TextureRect
         {
-            Texture = new AtlasTexture { Atlas = Art.Portraits(unit.Side), Region = new Rect2(UnitNames.PortraitIndex(index) * 64, 0, 64, 64) },
+            Texture = Art.Portrait(unit.Side, UnitNames.PortraitIndex(index)),
             CustomMinimumSize = new Vector2(96, 96),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         column.AddChild(portrait);
@@ -786,7 +699,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Shows whether the camera follows the men (the L key or the button above the cards).</summary>
-    public void ShowFollow(bool on)
+    public override void ShowFollow(bool on)
     {
         _followButton.SetPressedNoSignal(on);
         _followButton.Text = FollowLeash.ButtonText(on, Session.Language);
@@ -796,13 +709,13 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Large cards, small cards, icons, and round again (the K key or the button above the cards).</summary>
     /// <summary>The settings window's card size, applied at once.</summary>
-    public void SetCardSize(CardSize size)
+    public override void SetCardSize(CardSize size)
     {
         CardSizeChoice = size;
         ApplyCardSize();
     }
 
-    public void CycleCardSize()
+    public override void CycleCardSize()
     {
         CardSizeChoice = CardSizes.Next(CardSizeChoice);
         ApplyCardSize();
@@ -871,41 +784,15 @@ public partial class Hud : CanvasLayer
     internal static Theme BuildTheme()
     {
         var theme = new Theme { DefaultFontSize = 18 };
-        theme.SetStylebox("panel", "PanelContainer", PanelStyle());
         theme.SetColor("font_color", "Label", new Color(0.93f, 0.92f, 0.84f));
         theme.SetColor("font_outline_color", "Label", Colors.Black);
         theme.SetConstant("outline_size", "Label", 3);
-        // Buttons of field-grey cloth: plainly there to be pressed, on the dark bars and on the paper of the menus alike.
-        theme.SetStylebox("normal", "Button", ButtonStyle(new Color(0.23f, 0.26f, 0.18f), new Color(0.38f, 0.41f, 0.28f)));
-        theme.SetStylebox("hover", "Button", ButtonStyle(new Color(0.32f, 0.36f, 0.24f), new Color(0.72f, 0.66f, 0.38f)));
-        theme.SetStylebox("pressed", "Button", ButtonStyle(new Color(0.5f, 0.42f, 0.2f), new Color(0.88f, 0.76f, 0.42f)));
-        theme.SetStylebox("hover_pressed", "Button", ButtonStyle(new Color(0.56f, 0.48f, 0.24f), new Color(0.95f, 0.84f, 0.5f)));
-        theme.SetStylebox("disabled", "Button", ButtonStyle(new Color(0.3f, 0.31f, 0.28f, 0.55f), new Color(0.4f, 0.4f, 0.36f, 0.5f)));
         theme.SetTypeVariation(BarButton, "Button");
-        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
-        {
-            var narrow = (StyleBoxFlat)theme.GetStylebox(state, "Button").Duplicate();
-            narrow.ContentMarginLeft = narrow.ContentMarginRight = 5;
-            theme.SetStylebox(state, BarButton, narrow);
-            theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty()); // a tick and its words, on the paper as it is
-        }
-        theme.SetColor("font_color", "Button", new Color(0.93f, 0.92f, 0.84f));
-        theme.SetColor("font_hover_color", "Button", Colors.White);
-        theme.SetColor("font_pressed_color", "Button", new Color(1f, 0.97f, 0.86f));
-        theme.SetColor("font_hover_pressed_color", "Button", Colors.White);
-        theme.SetColor("font_disabled_color", "Button", new Color(0.8f, 0.79f, 0.72f, 0.6f));
+        Look.Dress(theme, BarButton);
         return theme;
     }
 
     private const string BarButton = "BarButton";
-
-    private static StyleBoxFlat ButtonStyle(Color fill, Color edge)
-    {
-        var style = new StyleBoxFlat { BgColor = fill, BorderColor = edge, ContentMarginLeft = 9, ContentMarginRight = 9, ContentMarginTop = 3, ContentMarginBottom = 3 };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(3);
-        return style;
-    }
 
     private static StyleBoxFlat PanelStyle()
     {

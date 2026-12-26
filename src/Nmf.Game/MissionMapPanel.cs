@@ -30,10 +30,10 @@ public partial class MissionMapPanel : Control
         var map = Session.Sim.Map;
         var mission = Session.Mission!;
         var points = new List<Vec2>();
-        foreach (var zone in map.Features.Zones.Where(z => z.Name is "start_zone" or "outpost"))
+        foreach (var area in MissionPaper.Areas(Session))
         {
-            points.Add(zone.Min);
-            points.Add(zone.Max);
+            points.Add(area.Zone.Min);
+            points.Add(area.Zone.Max);
         }
         points.AddRange(mission.Plan.SelectMany(a => a.Points));
         _region = MissionMapFrame.Region(map, points, 60);
@@ -67,7 +67,7 @@ public partial class MissionMapPanel : Control
                 case Nmf.Client.Mission.MapAreaKind.Enemy:
                     Hatch(new Rect2(a, b - a), Hostile);
                     DrawRect(new Rect2(a, b - a), Hostile, false, 2.5f);
-                    DrawString(font, new Vector2(a.X, a.Y - 6), fi ? "VIHOLLINEN (ilm.)" : "ENEMY (reported)", HorizontalAlignment.Left, -1, 14, Hostile);
+                    PlaceName(font, rect, new Vector2(a.X, a.Y - 6), fi ? "VIHOLLINEN (ilm.)" : "ENEMY (reported)", Hostile);
                     break;
                 case Nmf.Client.Mission.MapAreaKind.Search:
                     // Roughly where it is: a dashed box, the search to be made inside it.
@@ -77,11 +77,11 @@ public partial class MissionMapPanel : Control
                         var q = i switch { 0 => new Vector2(b.X, a.Y), 1 => b, 2 => new Vector2(a.X, b.Y), _ => a };
                         DrawDashedLine(p, q, Search, 2.5f, 10f);
                     }
-                    DrawString(font, new Vector2(a.X, a.Y - 6), fi ? "ETSINTÄALUE" : "SEARCH AREA", HorizontalAlignment.Left, -1, 14, Search);
+                    PlaceName(font, rect, new Vector2(a.X, a.Y - 6), fi ? "ETSINTÄALUE" : "SEARCH AREA", Search);
                     break;
                 default:
                     DrawRect(new Rect2(a, b - a), Friendly, false, 2.5f);
-                    DrawString(font, new Vector2(a.X, b.Y + 16), fi ? "LÄHTÖ" : "START", HorizontalAlignment.Left, -1, 14, Friendly);
+                    PlaceName(font, rect, new Vector2(a.X, b.Y + 16), fi ? "LÄHTÖ" : "START", Friendly);
                     break;
             }
         }
@@ -122,13 +122,20 @@ public partial class MissionMapPanel : Control
             DrawString(font, at + new Vector2(-4, 6), number.ToString(), HorizontalAlignment.Left, -1, 15, Ink);
         }
 
-        // North and a 50 m bar.
-        var north = rect.Position + new Vector2(rect.Size.X - 26, 30);
+        // North and a 50 m bar, on the other side on a small sheet, where the names need the room.
+        var north = rect.Position + new Vector2(rect.Size.X < 300 ? 16 : rect.Size.X - 26, 30);
         DrawColoredPolygon([north + new Vector2(0, -18), north + new Vector2(7, 6), north + new Vector2(-7, 6)], Ink);
         float fifty = rect.Size.X * 50f / _region.Width;
-        var s = rect.Position + new Vector2(14, rect.Size.Y - 16);
+        var s = rect.Position + new Vector2(rect.Size.X < 300 ? rect.Size.X - fifty - 48 : 14, rect.Size.Y - 14);
         DrawLine(s, s + new Vector2(fifty, 0), Ink, 3);
         DrawString(font, s + new Vector2(fifty + 6, 5), "50 m", HorizontalAlignment.Left, -1, 13, Ink);
+    }
+
+    /// <summary>A name by its area, moved in from the edge of the sheet if it would be cut there.</summary>
+    private void PlaceName(Font font, Rect2 sheet, Vector2 at, string text, Color colour)
+    {
+        float wide = font.GetStringSize(text, HorizontalAlignment.Left, -1, 14).X;
+        DrawString(font, new Vector2(Mathf.Max(4, Mathf.Min(at.X, sheet.End.X - wide - 4)), at.Y), text, HorizontalAlignment.Left, -1, 14, colour);
     }
 
     /// <summary>Diagonal red lines across an area, clipped to it.</summary>

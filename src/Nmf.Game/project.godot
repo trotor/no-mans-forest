@@ -18,6 +18,7 @@ window/size/resizable=true
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/dpi/allow_hidpi=true
+window/handheld/orientation=4
 
 [dotnet]
 project/assembly_name="Nmf.Game"

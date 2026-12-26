@@ -134,7 +134,7 @@ public class MissionEventsLoaderTests
     [Fact]
     public void OldMissions_StillLoad_NothingNew()
     {
-        var m = MissionLoader.Load(Path.Combine(CoreContentTests.RepoRoot(), "content", "core", "missions", "iskuosasto"));
+        var m = MissionLoader.Load(Path.Combine(CoreContentTests.RepoRoot(), "content", "core", "missions", "testikentta"));
         Assert.Empty(m.Events);
         Assert.Empty(m.Places);
         Assert.Empty(m.MissionZones);

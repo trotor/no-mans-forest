@@ -90,6 +90,32 @@ public class PathfinderTests
         Assert.Equal(new Vec2(550, 50), path[^1]);
     }
 
+    /// <summary>Spec 2026-12-26-look-design §6: the search has eight directions, a man's legs have all of them.</summary>
+    [Fact]
+    public void OpenGround_IsWalkedStraight_WhateverTheDirection()
+    {
+        var map = OpenMap(80, 80);
+        foreach (var target in new[] { new Vec2(7_150, 2_350), new Vec2(1_050, 7_750), new Vec2(5_020, 5_890) })
+            Assert.Equal([target], Pathfinder.FindPath(map, new Vec2(450, 450), target)!);
+    }
+
+    [Fact]
+    public void ScatteredBrush_DoesNotMakeHimWeave_ButARockHeGoesRoundInTwoLegs()
+    {
+        var map = OpenMap(80, 40);
+        for (int i = 0; i < 80 * 40; i += 7)
+            map[new CellCoord(i % 80, i / 80)].ExtraMoveCost = 30;
+        var start = new Vec2(350, 1_050);
+        Assert.Single(Pathfinder.FindPath(map, start, new Vec2(7_550, 2_450))!);
+
+        var open = OpenMap(80, 40);
+        for (int y = 8; y <= 12; y++)
+            Block(open, 40, y);
+        var round = Pathfinder.FindPath(open, start, new Vec2(7_550, 1_050))!;
+        Assert.InRange(round.Count, 2, 3);
+        AssertWalkable(open, start, round);
+    }
+
     [Fact]
     public void ExpensiveTerrain_IsAvoided()
     {

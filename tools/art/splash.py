@@ -1,4 +1,5 @@
-"""The boot splash (1280 x 720) and the window icon (256 x 256): spruce silhouettes against a dawn sky, the title."""
+"""The boot splash (1280 x 720) and the window icon (256 x 256): spruce silhouettes against a dawn sky and the title; a
+soldier in front of the low sun."""
 import math
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 GAME = Path(__file__).resolve().parents[2] / "src" / "Nmf.Game"
+ICON = Path(__file__).resolve().parent / "icon-1024.png"
 FONTS = ["/System/Library/Fonts/Supplemental/Georgia Bold.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
          "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
 
@@ -71,17 +73,13 @@ def splash():
 
 
 def icon():
-    size = 256
-    image = sky(size, size)
-    draw = ImageDraw.Draw(image)
-    spruce(draw, size * 0.30, size * 0.98, size * 0.62, (30, 38, 32))
-    spruce(draw, size * 0.72, size * 0.98, size * 0.52, (40, 48, 42))
-    spruce(draw, size * 0.52, size * 1.02, size * 0.9, (12, 16, 14))
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], radius=40, fill=255)
-    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    out.paste(image, (0, 0), mask)
-    return out
+    """The app icon with rounded corners. icon-1024.png is icon.svg rendered in a browser; the App Store takes it as it is."""
+    size, scale = 256, 4
+    image = Image.open(ICON).convert("RGB").resize((size, size), Image.LANCZOS)
+    mask = Image.new("L", (size * scale, size * scale), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size * scale - 1, size * scale - 1], radius=56 * scale, fill=255)
+    image.putalpha(mask.resize((size, size), Image.LANCZOS))
+    return image
 
 
 def main():

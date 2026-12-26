@@ -8,5 +8,6 @@ The ahkio man's sled pulls a wounded man quickly.
 
 There is an enemy post on the knoll on the lake's south shore, with a field telephone; the wire runs east. If the post is
 alarmed and gets through, their reserve comes. The enemy saw the plane come down: expect a search party from the east.
+On the way, by a cabin in the forest, there is a supply point with a few guards: slip round it or take it quickly.
 
 Half a metre of snow, and the evening is drawing in. Every man leaves tracks.

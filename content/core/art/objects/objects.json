@@ -1,79 +1,80 @@
 {
+  "pixelsPerMetre": 64,
   "objects": {
     "spruce": {
-      "size": 96,
+      "size": 192,
       "count": 6
     },
     "birch": {
-      "size": 80,
+      "size": 160,
       "count": 5
     },
     "pine": {
-      "size": 96,
+      "size": 192,
       "count": 5
     },
     "rock": {
-      "size": 32,
+      "size": 64,
       "count": 4
     },
     "bush": {
-      "size": 40,
+      "size": 80,
       "count": 4
     },
     "shadow": {
-      "size": 64,
+      "size": 128,
       "count": 1
     },
     "blood": {
-      "size": 64,
+      "size": 128,
       "count": 2
     },
     "stump": {
-      "size": 32,
+      "size": 64,
       "count": 2
     },
     "log": {
-      "size": 96,
+      "size": 192,
       "count": 3
     },
     "fern": {
-      "size": 32,
+      "size": 64,
       "count": 3
     },
     "moss": {
-      "size": 32,
+      "size": 64,
       "count": 3
     },
     "tuft": {
-      "size": 24,
+      "size": 48,
       "count": 4
     },
     "flowers": {
-      "size": 24,
+      "size": 48,
       "count": 3
     },
     "sedge": {
-      "size": 32,
+      "size": 64,
       "count": 3
     },
     "cotton": {
-      "size": 24,
-      "count": 2
-    },
-    "pool": {
       "size": 48,
       "count": 2
     },
+    "pool": {
+      "size": 96,
+      "count": 2
+    },
     "puddle": {
-      "size": 40,
+      "size": 80,
       "count": 2
     },
     "snag": {
-      "size": 80,
+      "size": 160,
       "count": 3
     },
     "juniper": {
-      "size": 40,
+      "size": 80,
       "count": 3
     }
   }

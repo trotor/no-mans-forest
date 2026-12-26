@@ -1,6 +1,6 @@
 {
-  "cellSize": 64,
-  "pixelsPerMetre": 32,
+  "cellSize": 96,
+  "pixelsPerMetre": 48,
   "directions": [
     "N",
     "NE",

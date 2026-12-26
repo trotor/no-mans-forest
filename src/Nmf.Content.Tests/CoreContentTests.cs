@@ -173,7 +173,7 @@ public class CoreContentTests
         var sim = Nmf.Sim.Mission.MissionScenario.Create(map, mission, weapons, grenades, 1).Sim;
         var mortar = Assert.Single(sim.MortarSupports);
         Assert.Equal("Kpl. Virtanen", sim.FindUnit(mortar.Radio)!.Name);
-        Assert.Equal(8, mortar.Rounds);
+        Assert.Equal(12, mortar.Rounds);
     }
 
     [Fact]

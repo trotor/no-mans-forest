@@ -8,7 +8,7 @@ namespace Nmf.Content.Weapons;
 /// <summary>Loads content/core/weapons/*.yaml (spec 2026-09-24-combat-design §2).</summary>
 public static class WeaponLoader
 {
-    private static readonly IDeserializer Deserializer = new DeserializerBuilder()
+    private static readonly IDeserializer Deserializer = YamlTypes.Builder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance)
         .Build();
 
@@ -78,7 +78,7 @@ public static class WeaponLoader
         _ => throw new ArgumentException($"class must be rifle, smg or lmg, was '{value}'"),
     };
 
-    private sealed class WeaponYaml
+    internal sealed class WeaponYaml
     {
         public string? Id { get; set; }
         public string? Name { get; set; }

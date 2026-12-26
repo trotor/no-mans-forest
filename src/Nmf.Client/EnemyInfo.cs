@@ -28,7 +28,7 @@ public static class EnemyInfo
                     : fi ? "Tutkittu — jäi tavaraa, josta voi olla hyötyä toiselle" : "Searched — something is left another man could use");
             else if (!enemy.IsCaptured && bodyInSight)
                 lines.Add(enemy.Looted ? (fi ? "Ei mitään otettavaa" : "Nothing left to take")
-                                       : fi ? "Voi olla tavaraa — tuplaklikkaa, niin lähin mies tutkii hänet" : "May have something on him — double click and the nearest man searches him");
+                                       : fi ? "Voi olla tavaraa — käske jonkun tutkia hänet" : "May have something on him — have a man search him");
         }
         else
         {

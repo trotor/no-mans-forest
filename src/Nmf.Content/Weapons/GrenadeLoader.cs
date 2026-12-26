@@ -8,7 +8,7 @@ namespace Nmf.Content.Weapons;
 /// <summary>Loads content/core/grenades/*.yaml (spec 2026-09-24-grenades-melee-design §3).</summary>
 public static class GrenadeLoader
 {
-    private static readonly IDeserializer Deserializer = new DeserializerBuilder()
+    private static readonly IDeserializer Deserializer = YamlTypes.Builder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance)
         .Build();
 
@@ -62,7 +62,7 @@ public static class GrenadeLoader
 
     private static int Required(int? value, string field) => value ?? throw new ArgumentException($"missing field '{field}'");
 
-    private sealed class GrenadeYaml
+    internal sealed class GrenadeYaml
     {
         public string? Id { get; set; }
         public string? Name { get; set; }

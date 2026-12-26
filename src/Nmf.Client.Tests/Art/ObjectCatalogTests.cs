@@ -12,6 +12,14 @@ public class ObjectCatalogTests
         Assert.Equal(new ObjectInfo(32, 4), catalog.Objects["rock"]);
     }
 
+    [Fact]
+    public void Parse_ReadsHowFineTheArtIs()
+    {
+        Assert.Equal(64, ObjectCatalog.Parse("""{"pixelsPerMetre": 64, "objects": {}}""").PixelsPerMetre);
+        Assert.Equal(32, ObjectCatalog.Parse("""{"objects": {}}""").PixelsPerMetre);
+        Assert.Throws<FormatException>(() => ObjectCatalog.Parse("""{"pixelsPerMetre": 0, "objects": {}}"""));
+    }
+
     [Theory]
     [InlineData("[]")]
     [InlineData("""{"objects": {"rock": {"size": 0, "count": 4}}}""")]

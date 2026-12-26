@@ -78,7 +78,7 @@ public sealed class CampaignState
         Armoury = spec.Armoury.ToDictionary(),
     };
 
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+    private static readonly JsonSerializerOptions Options = CampaignJson.Default.Options;
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 

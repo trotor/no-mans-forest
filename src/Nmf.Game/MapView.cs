@@ -36,7 +36,7 @@ public partial class MapView : Control
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        OffsetTop = Hud.TopBarHeight; // the top bar stays usable over the map
+        OffsetTop = TouchScale.On ? 0 : Hud.TopBarHeight; // with the mouse the top bar stays usable over the map
         MouseFilter = MouseFilterEnum.Stop;
         Visible = false;
         var image = PaperMap.Render(Session.Sim.Map, MapRegion.Whole(Session.Sim.Map), 1);
@@ -44,23 +44,83 @@ public partial class MapView : Control
         paper.GenerateMipmaps(); // drawn at about half size: mipmaps keep the fine patterns from shimmering
         _paper = ImageTexture.CreateFromImage(paper);
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        if (TouchScale.On)
+            BuildTouch();
+    }
+
+    private Label? _notes;
+    private Button? _close;
+
+    /// <summary>By touch (spec 2026-12-25-touch-ui-tips-design §4): the title and what a tap does beside the map, and a button to close it.</summary>
+    private void BuildTouch()
+    {
+        bool fi = Session.Language == "fi";
+        string title = Session.Mission?.Title.In(Session.Language) ?? "";
+        _notes = new Label
+        {
+            Text = title + (fi ? "\n\nNapauta kohtaa, niin näet sen.\n\nNapauta miestä, niin valitset hänen ryhmänsä."
+                : "\n\nTap a place to look at it.\n\nTap a man to select his squad."),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore,
+        };
+        AddChild(_notes);
+        _close = Ui.TouchButton(fi ? "Sulje" : "Close", () => Visible = false);
+        Ui.Highlight(_close);
+        AddChild(_close);
+    }
+
+    /// <summary>Where the finger came down, while it can still be a tap.</summary>
+    private Vector2? _tapFrom;
+
+    /// <summary>A tap: one of our men, or a place to look at. Never a route: a finger covers forty metres of this map.</summary>
+    private void Tap(Vector2 at)
+    {
+        var rect = MapRect();
+        if (!rect.HasPoint(at))
+            return;
+        const float reach = 22;
+        var near = Session.CardUnits.Where(u => !u.IsOutOfAction)
+            .Select(u => (Unit: u, Away: ToScreen(rect, u.Position.X, u.Position.Y).DistanceTo(at)))
+            .Where(u => u.Away <= reach).OrderBy(u => u.Away).ThenBy(u => u.Unit.Id.Value).Select(u => u.Unit).FirstOrDefault();
+        if (near is not null)
+        {
+            Session.SelectSquad(near.Squad);
+            return;
+        }
+        var map = Session.Sim.Map;
+        LookAt((at - rect.Position) / rect.Size * new Vector2(map.Width, map.Height) * Coords.PixelsPerCell);
+        Visible = false;
     }
 
     public void Toggle() => Visible = !Visible;
 
     public override void _Process(double delta)
     {
-        if (Visible)
-            QueueRedraw();
+        if (!Visible)
+            return;
+        QueueRedraw();
+        if (_notes is null || _close is null)
+            return;
+        var safe = TouchScale.Screen(GetViewport()).Safe;
+        _notes.Position = new Vector2(safe.X, safe.Y);
+        _notes.Size = new Vector2(MapRect().Position.X - safe.X - 20, 0);
+        _close.Position = new Vector2(safe.Right - _close.Size.X, safe.Y);
     }
 
     private Rect2 MapRect()
     {
+        var map = Session.Sim.Map;
+        float shape = (float)map.Height / map.Width;
+        if (TouchScale.On)
+        {
+            // Beside it on both sides room for the notes and the button, below it for the letters of the grid.
+            var safe = TouchScale.Screen(GetViewport()).Safe;
+            float width = Mathf.Min((safe.H - 28) / shape, safe.W - 2 * 150);
+            return new Rect2(new Vector2(safe.X + (safe.W - width) / 2, safe.Y + 4), new Vector2(width, width * shape));
+        }
         var size = Size;
         // Room for the title above and the hint below.
         float side = Mathf.Min(size.X - 80, size.Y - 170);
-        var map = Session.Sim.Map;
-        var paper = new Vector2(side, side * map.Height / map.Width);
+        var paper = new Vector2(side, side * shape);
         return new Rect2(new Vector2((size.X - paper.X) / 2, 45), paper);
     }
 
@@ -72,6 +132,27 @@ public partial class MapView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (TouchScale.On)
+        {
+            switch (@event)
+            {
+                case InputEventScreenTouch { Pressed: true, Index: > 0 }:
+                    _tapFrom = null; // two fingers: no tap
+                    break;
+                case InputEventMouseButton { ButtonIndex: MouseButton.Left } finger when finger.Pressed:
+                    _tapFrom = finger.Position;
+                    break;
+                case InputEventMouseMotion move when _tapFrom?.DistanceTo(move.Position) > Nmf.Client.Touch.TouchGesture.SlackPoints:
+                    _tapFrom = null; // a drag
+                    break;
+                case InputEventMouseButton { ButtonIndex: MouseButton.Left } finger when _tapFrom is not null:
+                    _tapFrom = null;
+                    Tap(finger.Position);
+                    break;
+            }
+            AcceptEvent();
+            return;
+        }
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click)
         {
             var rect = MapRect();
@@ -233,6 +314,8 @@ public partial class MapView : Control
         DrawLine(s + new Vector2(hundred, -6), s + new Vector2(hundred, 6), InkColor, 2);
         Text(font, s + new Vector2(hundred + 8, 6), "100 m", 15, InkColor);
 
+        if (TouchScale.On)
+            return; // beside the map: BuildTouch
         string title = Session.Mission?.Title.In(Session.Language) ?? "";
         Text(font, new Vector2(rect.Position.X, rect.Position.Y - 16), title, 22, Colors.White);
         string hint = Session.Selection.Count > 0

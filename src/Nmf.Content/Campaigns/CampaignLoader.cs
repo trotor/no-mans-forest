@@ -37,7 +37,7 @@ public static class CampaignLoader
     /// <summary>At least one man of the roster must be fit to lead a squad.</summary>
     public const int LeaderLeadership = 60;
 
-    private static readonly IDeserializer Deserializer = new DeserializerBuilder()
+    private static readonly IDeserializer Deserializer = YamlTypes.Builder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance)
         .Build();
 
@@ -132,7 +132,7 @@ public static class CampaignLoader
     private static string Required(string? value, string field) =>
         string.IsNullOrWhiteSpace(value) ? throw new ArgumentException($"missing field '{field}'") : value;
 
-    private sealed class CampaignYaml
+    internal sealed class CampaignYaml
     {
         public string? Id { get; set; }
         public Dictionary<string, string>? Title { get; set; }
@@ -143,7 +143,7 @@ public static class CampaignLoader
         public RecruitsYaml? Recruits { get; set; }
     }
 
-    private sealed class RecruitsYaml
+    internal sealed class RecruitsYaml
     {
         public string? Rank { get; set; }
         public List<string?>? Names { get; set; }
@@ -154,7 +154,7 @@ public static class CampaignLoader
         public List<int>? Experience { get; set; }
     }
 
-    private sealed class ManYaml
+    internal sealed class ManYaml
     {
         public string? Name { get; set; }
         public int? Nerve { get; set; }
@@ -165,7 +165,7 @@ public static class CampaignLoader
         public string? Specialty { get; set; }
     }
 
-    private sealed class ChapterYaml
+    internal sealed class ChapterYaml
     {
         public string? Mission { get; set; }
         public Dictionary<string, string>? Before { get; set; }

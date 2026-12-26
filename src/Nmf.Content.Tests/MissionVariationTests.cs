@@ -98,7 +98,7 @@ public class MissionVariationTests
             var wreck = roll.Places["wreck"];
             Assert.InRange(wreck.X, area.Min.X, area.Max.X);
             Assert.InRange(wreck.Y, area.Min.Y, area.Max.Y);
-            Assert.Equal(wreck, roll.Props.Single().At);
+            Assert.Equal(wreck, roll.Props.Single(p => p.Kind == "plane_wreck").At);
             Assert.True((At(roll) - wreck - offset).Length <= 300, "the pilot is not by his plane");
         }
         Assert.True(rolls.Select(r => r.Places["wreck"]).Distinct().Count() >= 4);
@@ -111,7 +111,7 @@ public class MissionVariationTests
     {
         var times = Rolls(Hylky).Select(r => r.Events.Single(e => e.Id == "hunt").When.AfterTicks!.Value / 20).ToList();
         Assert.True(times.Distinct().Count() > 10);
-        Assert.All(times, t => Assert.InRange(t, 120, 240));
+        Assert.All(times, t => Assert.InRange(t, 30, 110));
     }
 
     [Fact]

@@ -13,16 +13,46 @@ squads:
   support: { en: "Support squad", fi: "Tukiryhmä" }
   post:    { en: "Knoll post", fi: "Kumpareen asema" }
   reserve: { en: "Reserve", fi: "Reservi" }
+  road:    { en: "Roadblock", fi: "Tiesulku" }
+  hunters: { en: "Pursuit party", fi: "Takaa-ajajat" }
+
+# The start is within earshot of the roadblock: the first shots come within a minute or two.
+zones:
+  start_zone: { min: [302, 715], max: [346, 760] }
+places:
+  roadblock: [318, 644]
+
+# The roadblock at the old croft, the wire and the breastworks on the knoll's south-west side (it is open to the south-east), the
+# party's camp behind it (spec docs/superpowers/specs/2026-12-26-look-design.md §4).
+props:
+  - { kind: cabin, at: [327, 650], heading: 0 }
+  - { kind: wire, at: [313, 668], heading: 0 }
+  - { kind: sandbags, at: [315, 662], heading: 180 }
+  - { kind: cart, at: [322, 661], heading: 90 }
+  - { kind: campfire, at: [320, 646] }
+  - { kind: haystack, at: [337, 658] }
+  - { kind: fence, at: [331, 666], heading: 0 }
+  - { kind: fence, at: [338, 666], heading: 0 }
+  - { kind: wire, at: [442, 553], heading: 45 }
+  - { kind: wire, at: [447, 558], heading: 45 }
+  - { kind: wire, at: [456, 567], heading: 45 }
+  - { kind: sandbags, at: [456, 548], heading: 225 }
+  - { kind: sandbags, at: [471, 561], heading: 225 }
+  - { kind: tent, at: [494, 539], heading: 90 }
+  - { kind: tent, at: [496, 547], heading: 45 }
+  - { kind: campfire, at: [488, 543] }
+  - { kind: crates, at: [485, 536], heading: 45 }
+  - { kind: dugout, at: [477, 532], heading: 180 }
 
 forces:
   player:   # the boys of the strike detachment: picked volunteers, hard to shake, veterans of the Winter War
-    - { name: "Alik. Korpela", squad: strike, weapon: suomi_kp31, grenade: m32, leader: true, nerve: 95, morale: 950, marksmanship: 70, leadership: 90, experience: 90 }
-    - { name: "Sotm. Mäkinen", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 880, marksmanship: 90, experience: 80 }
-    - { name: "Sotm. Laine", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 90, morale: 900, marksmanship: 60, experience: 75 }
-    - { name: "Sotm. Hakala", squad: strike, weapon: suomi_kp31, grenade: m32, nerve: 85, morale: 880, marksmanship: 60, experience: 75 }
-    - { name: "Kpl. Virtanen", squad: support, weapon: lahti_saloranta, grenade: m32, leader: true, nerve: 85, morale: 900, marksmanship: 75, leadership: 80, experience: 85 }
-    - { name: "Sotm. Nieminen", squad: support, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 860, marksmanship: 65, experience: 70 }
-    - { name: "Sotm. Rantanen", squad: support, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 860, marksmanship: 70, experience: 70 }
+    - { name: "Alik. Korpela", squad: strike, weapon: suomi_kp31, grenade: m32, leader: true, nerve: 95, morale: 950, marksmanship: 70, leadership: 90, experience: 90, at: [322, 734] }
+    - { name: "Sotm. Mäkinen", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 880, marksmanship: 90, experience: 80, at: [326, 736] }
+    - { name: "Sotm. Laine", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 90, morale: 900, marksmanship: 60, experience: 75, at: [318, 736] }
+    - { name: "Sotm. Hakala", squad: strike, weapon: suomi_kp31, grenade: m32, nerve: 85, morale: 880, marksmanship: 60, experience: 75, at: [324, 739] }
+    - { name: "Kpl. Virtanen", squad: support, weapon: lahti_saloranta, grenade: m32, leader: true, nerve: 85, morale: 900, marksmanship: 75, leadership: 80, experience: 85, at: [330, 741] }
+    - { name: "Sotm. Nieminen", squad: support, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 860, marksmanship: 65, experience: 70, at: [334, 743] }
+    - { name: "Sotm. Rantanen", squad: support, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 860, marksmanship: 70, experience: 70, at: [328, 745] }
   enemy:    # an ordinary reconnaissance party, far from home: a post on the knoll and a reserve behind it
     - { name: "Serž. Belov", squad: post, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 75, morale: 800, marksmanship: 55, leadership: 70, experience: 60, items: [soviet_orders] }
     - { name: "Efr. Kuznetsov", squad: post, weapon: dp27, grenade: rgd33, nerve: 55, morale: 720, marksmanship: 60, experience: 50 }
@@ -33,6 +63,12 @@ forces:
     - { name: "Kr-ts Volkov", squad: reserve, weapon: mosin_9130, grenade: rgd33, nerve: 55, morale: 700, marksmanship: 50, experience: 40 }
     - { name: "Kr-ts Smirnov", squad: reserve, weapon: mosin_9130, grenade: rgd33, nerve: 50, morale: 680, marksmanship: 50, experience: 35 }
     - { name: "Kr-ts Ivanov", squad: reserve, weapon: mosin_9130, grenade: rgd33, nerve: 60, morale: 700, marksmanship: 45, experience: 40 }
+    - { name: "Ml. serž. Fedorov", squad: road, weapon: ppsh41, leader: true, nerve: 50, morale: 660, marksmanship: 40, leadership: 45, experience: 35, at: [314, 659] }
+    - { name: "Kr-ts Nikitin", squad: road, weapon: mosin_9130, nerve: 35, morale: 600, marksmanship: 40, experience: 20, at: [317, 659] }
+    - { name: "Kr-ts Zaitsev", squad: road, weapon: mosin_9130, nerve: 40, morale: 620, marksmanship: 45, experience: 25, at: [321, 648] }
+    - { name: "Serž. Morozov", squad: hunters, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 65, morale: 760, marksmanship: 50, leadership: 60, experience: 50, at: [322, 470] }
+    - { name: "Kr-ts Lebedev", squad: hunters, weapon: ppsh41, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [326, 473] }
+    - { name: "Kr-ts Popov", squad: hunters, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 50, experience: 35, at: [319, 474] }
 
 objectives:
   - id: grab_orders
@@ -51,15 +87,25 @@ enemy_ai: { counterattack: true, investigate: true }
 
 # The battalion's 81 mm mortar on call: Virtanen has the radio (spec docs/superpowers/specs/2026-10-10-mortar-design.md).
 support:
-  mortar: { he: 8, delay_s: [60, 120], radio: "Kpl. Virtanen" }
+  mortar: { he: 12, delay_s: [60, 120], radio: "Kpl. Virtanen" }
 
 items:
   soviet_orders: { en: "Soviet orders", fi: "Neuvostopartion käskyt" }
 
-# Drawn on the mission map: up through the spruce west of the bog, in on the knoll from the south-west; back the same way.
+# Drawn on the mission map: past the roadblock on its east side, up through the spruce, in on the knoll from the south; back the same way.
 plan:
-  - { kind: attack, points: [[252, 812], [300, 740], [352, 668], [410, 604], [452, 568]] }
-  - { kind: withdraw, points: [[462, 574], [420, 640], [352, 720], [262, 808]] }
+  - { kind: attack, points: [[322, 732], [352, 690], [385, 645], [420, 612], [464, 578]] }
+  - { kind: withdraw, points: [[462, 582], [425, 630], [375, 690], [326, 736]] }
+
+# The way home is no walk: once the orders are taken, men come down the road to cut it.
+events:
+  - id: pursuit
+    when: { objective: grab_orders }
+    do:
+      - { message: { en: "Shouts from the north: a party is running down the road to cut you off.", fi: "Pohjoisesta kuuluu huutoja: tietä pitkin juoksee joukko katkaisemaan paluutienne." } }
+      - { send: { squad: hunters, to: roadblock, mode: run } }
+      - { wait_s: 80 }
+      - { release: hunters }
 
 # Every game a little different (spec docs/superpowers/specs/2026-12-24-variation-design.md): who sits in which of the
 # knoll's eight foxholes, where the reserve waits and how strong it is, how good each man is.
@@ -67,4 +113,6 @@ variation:
   skills: 10
   foxholes: post
   squads:
-    reserve: { spots: [[492, 512], [522, 548], [536, 508], [508, 488]], scatter_m: 5, men: [3, 4] }
+    reserve: { spots: [[492, 512], [500, 530], [522, 548], [508, 488]], scatter_m: 5, men: [3, 4] }
+    road: { scatter_m: 2, men: [2, 3] }
+    hunters: { spots: [[322, 470], [345, 480]], scatter_m: 4 }

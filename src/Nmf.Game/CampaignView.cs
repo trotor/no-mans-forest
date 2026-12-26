@@ -51,43 +51,15 @@ public partial class CampaignView : CanvasLayer
     private void Build()
     {
         bool fi = Language == "fi";
-        var root = new Control { Theme = Hud.BuildTheme() };
-        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        AddChild(root);
-        _root = root;
-        var background = new ColorRect { Color = new Color(0.09f, 0.1f, 0.07f) };
-        background.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.AddChild(background);
-
-        var paper = new PanelContainer();
-        paper.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.93f, 0.9f, 0.8f), BorderColor = new Color(0.35f, 0.3f, 0.2f),
-            BorderWidthLeft = 3, BorderWidthTop = 3, BorderWidthRight = 3, BorderWidthBottom = 3,
-            ContentMarginLeft = 36, ContentMarginRight = 36, ContentMarginTop = 24, ContentMarginBottom = 24,
-        });
-        paper.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        paper.GrowHorizontal = Control.GrowDirection.Both;
-        paper.GrowVertical = Control.GrowDirection.Both;
-        paper.CustomMinimumSize = new Vector2(760, 0);
-        root.AddChild(paper);
-
-        var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 10);
-        paper.AddChild(column);
-        Ink(column, 36).Text = Spec.Title.In(Language);
-        Ink(column, 20).Text = CampaignText.Chapter(Spec, State, MissionTitle, Language);
-        column.AddChild(new HSeparator());
+        var sheet = new Sheet { Heading = Spec.Title.In(Language), Widest = 800, CloseText = fi ? "Takaisin" : "Back", Closed = () => BackPressed?.Invoke() };
+        AddChild(sheet);
+        _root = sheet;
+        _scroll = sheet.Scroll;
+        var inside = sheet.Body;
+        Wrapped(inside, 18).Text = CampaignText.Chapter(Spec, State, MissionTitle, Language);
         if (Error is { } error)
-            Wrapped(column, 16, new Color(0.6f, 0.12f, 0.08f)).Text = error;
+            Wrapped(inside, 16, new Color(0.6f, 0.12f, 0.08f)).Text = error;
 
-        // The story and the men scroll when the window is small.
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(700, 470), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        column.AddChild(scroll);
-        _scroll = scroll;
-        var inside = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        inside.AddThemeConstantOverride("separation", 8);
-        scroll.AddChild(inside);
         Wrapped(inside, 17).Text = CampaignText.Story(Spec, State, Language);
         bool canPlay = !State.Completed && Mission is not null && CampaignMission.CanPlay(Mission, State);
         if (!State.Completed)
@@ -107,15 +79,13 @@ public partial class CampaignView : CanvasLayer
             else if (!CampaignMission.CanPlay(State))
                 Wrapped(inside, 17, new Color(0.6f, 0.12f, 0.08f)).Text = CampaignText.NobodyLeft(Language);
         }
-        column.AddChild(new HSeparator());
-
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
-        var start = new Button { Text = fi ? "Aloita tehtävä" : "Start the mission", FocusMode = Control.FocusModeEnum.None, Disabled = !canPlay };
-        start.Pressed += () => StartPressed?.Invoke();
-        row.AddChild(start);
+        var start = Ui.TouchButton(fi ? "Aloita tehtävä" : "Start the mission", () => StartPressed?.Invoke());
+        start.Disabled = !canPlay;
+        if (canPlay)
+            Ui.Highlight(start);
+        sheet.Footer.AddChild(start);
         // Starting over throws the platoon's story away: the first press asks, the second does it.
-        var restart = new Button { Text = fi ? "Aloita kampanja alusta" : "Start the campaign over", FocusMode = Control.FocusModeEnum.None };
+        var restart = Ui.TouchButton(fi ? "Aloita kampanja alusta" : "Start the campaign over", () => { });
         restart.Pressed += () =>
         {
             if (State.History.Count == 0 || restart.Text.StartsWith(fi ? "Vahvista" : "Confirm", StringComparison.Ordinal))
@@ -123,12 +93,7 @@ public partial class CampaignView : CanvasLayer
             else
                 restart.Text = fi ? "Vahvista: kaikki tähänastinen häviää" : "Confirm: all so far is lost";
         };
-        row.AddChild(restart);
-        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        var back = new Button { Text = fi ? "Takaisin" : "Back", FocusMode = Control.FocusModeEnum.None };
-        back.Pressed += () => BackPressed?.Invoke();
-        row.AddChild(back);
-        column.AddChild(row);
+        sheet.Footer.AddChild(restart);
     }
 
     /// <summary>
@@ -145,7 +110,7 @@ public partial class CampaignView : CanvasLayer
         {
             var reset = new Button
             {
-                Text = fi ? "Palauta oletus" : "Back to the default", FocusMode = Control.FocusModeEnum.None,
+                Text = fi ? "Palauta oletus" : "Back to the default", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(96, 48),
                 TooltipText = fi ? "Miehet ja aseet paikoilleen sääntöjen mukaan" : "Men and weapons by the rules again",
             };
             reset.Pressed += () =>
@@ -175,40 +140,59 @@ public partial class CampaignView : CanvasLayer
             int slot = i;
             Ink(grid, 15).Text = CampaignText.SlotLabel(mission, slot, Language);
 
-            var who = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(210, 0) };
-            foreach (var man in men)
-                who.AddItem(man.Name);
-            who.AddItem(fi ? "— ei ketään —" : "— nobody —");
+            string label = CampaignText.SlotLabel(mission, slot, Language);
+            var names = men.Select(m => m.Name).Append(fi ? "— ei ketään —" : "— nobody —").ToList();
             // A slot the player has set can go back to the rules on its own.
             if (CampaignLineup.Pick(State, slot) is { Man: not null } or { Empty: true })
-                who.AddItem(fi ? "Automaattinen" : "Automatic");
-            who.Selected = fill[slot] is { } going ? men.ToList().IndexOf(going) : men.Count;
-            who.ItemSelected += index =>
+                names.Add(fi ? "Automaattinen" : "Automatic");
+            Picker(grid, label, names, fill[slot] is { } going ? men.ToList().IndexOf(going) : men.Count, 190, false, index =>
             {
                 if (index < men.Count)
-                    State.PickMan(mission, slot, men[(int)index].Name);
+                    State.PickMan(mission, slot, men[index].Name);
                 else if (index == men.Count)
                     State.LeaveEmpty(mission, slot);
                 else
                     State.PickMan(mission, slot, null);
                 Rebuild();
-            };
-            grid.AddChild(who);
+            });
 
-            var arms = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(170, 0), Disabled = fill[slot] is null };
             var ids = pool.Keys.ToList();
-            foreach (var id in ids)
-                arms.AddItem(WeaponName(id));
-            arms.Selected = weapons[slot] is { } weapon ? ids.IndexOf(weapon) : -1;
-            arms.ItemSelected += index =>
+            Picker(grid, label, ids.Select(WeaponName).ToList(), weapons[slot] is { } weapon ? ids.IndexOf(weapon) : -1, 200, fill[slot] is null, index =>
             {
-                State.PickWeapon(mission, slot, ids[(int)index]);
+                State.PickWeapon(mission, slot, ids[index]);
                 Rebuild();
-            };
-            grid.AddChild(arms);
+            });
 
             Ink(grid, 14).Text = fill[slot] is { } man2 ? CampaignText.Standing(man2, Language) : "";
         }
+    }
+
+    /// <summary>A button that says what is chosen and opens a sheet with the others: a drop-down list does not open under a finger.</summary>
+    private void Picker(Container parent, string title, IReadOnlyList<string> options, int selected, float width, bool disabled, Action<int> chosen)
+    {
+        var button = Ui.TouchButton((selected >= 0 ? options[selected] : "") + "  ▾", () =>
+        {
+            Sheet sheet = null!;
+            sheet = new Sheet
+            {
+                Heading = title, Widest = 460, Behind = new Color(0, 0, 0, 0.6f), CloseText = Language == "fi" ? "Takaisin" : "Back", Closed = () => sheet.QueueFree(),
+            };
+            AddChild(sheet);
+            for (int i = 0; i < options.Count; i++)
+            {
+                int index = i;
+                Sheet.Item(sheet.Body, options[i], "", () =>
+                {
+                    sheet.QueueFree();
+                    chosen(index);
+                }, primary: i == selected);
+            }
+        });
+        button.Alignment = HorizontalAlignment.Left;
+        button.ClipText = true;
+        button.CustomMinimumSize = new Vector2(width, 48);
+        button.Disabled = disabled;
+        parent.AddChild(button);
     }
 
     /// <summary>Replacements for the fallen (spec §9c): the open places and the men on offer, each with a button to take him.</summary>
@@ -227,7 +211,7 @@ public partial class CampaignView : CanvasLayer
             int choice = k;
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 10);
-            var take = new Button { Text = fi ? "Ota joukkoon" : "Take him", FocusMode = Control.FocusModeEnum.None };
+            var take = new Button { Text = fi ? "Ota joukkoon" : "Take him", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(96, 48) };
             take.Pressed += () =>
             {
                 if (State.Recruit(Spec, choice))
@@ -259,7 +243,7 @@ public partial class CampaignView : CanvasLayer
                 string name = SpecialtyText.Name(specialty, Language);
                 var button = new Button
                 {
-                    Text = char.ToUpperInvariant(name[0]) + name[1..], FocusMode = Control.FocusModeEnum.None,
+                    Text = char.ToUpperInvariant(name[0]) + name[1..], FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(96, 48),
                     TooltipText = SpecialtyText.Effect(specialty, Language),
                 };
                 string who = man.Name;
@@ -284,7 +268,7 @@ public partial class CampaignView : CanvasLayer
     {
         var label = Ink(parent, size, color);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        label.CustomMinimumSize = new Vector2(680, 0);
+        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         return label;
     }
 }

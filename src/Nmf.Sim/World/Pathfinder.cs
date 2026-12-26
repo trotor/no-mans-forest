@@ -99,7 +99,7 @@ public static class Pathfinder
             if (closed[current] == gen)
                 continue;
             if (current == goalIndex)
-                return BuildWaypoints(parent, current, width, target);
+                return BuildWaypoints(map, parent, cost, current, width, start, target, extraCost);
             closed[current] = gen;
             if (++expanded > maxExpandedNodes)
                 return null;
@@ -307,24 +307,78 @@ public static class Pathfinder
     /// </summary>
     private const int HeuristicWeightPct = 125;
 
-    private static List<Vec2> BuildWaypoints(int[] parent, int goalIndex, int width, Vec2 target)
+    /// <summary>How much slower than the searched way a straight line may be and still be taken, percent.</summary>
+    private const int StraightTolerancePct = 112;
+    /// <summary>Room a man needs on both sides of his line, and how closely the line is looked at.</summary>
+    private const int ShoulderCm = 30, LineStepCm = 20;
+
+    /// <summary>
+    /// The way as a man walks it (spec 2026-12-26-look-design §6): the search goes from cell to cell in eight directions, but a man
+    /// goes straight to the farthest point of the way he can reach over open ground without losing time by it.
+    /// </summary>
+    private static List<Vec2> BuildWaypoints(GridMap map, int[] parent, int[] cost, int goalIndex, int width, Vec2 start, Vec2 target, Func<int, int, int>? extraCost)
     {
-        var cells = new List<CellCoord>();
+        var way = new List<int>();
         for (int i = goalIndex; i != -1; i = parent[i])
-            cells.Add(new CellCoord(i % width, i / width));
-        cells.Reverse(); // cells[0] is the start cell
+            way.Add(i);
+        way.Reverse(); // way[0] is the start cell
+        int last = way.Count - 1;
+        Vec2 At(int i) => i == 0 ? start : i == last ? target : new CellCoord(way[i] % width, way[i] / width).CenterCm;
 
         var waypoints = new List<Vec2>();
-        for (int i = 1; i < cells.Count - 1; i++)
+        for (int from = 0; from < last;)
         {
-            var prev = cells[i - 1];
-            var cur = cells[i];
-            var next = cells[i + 1];
-            bool straight = cur.X - prev.X == next.X - cur.X && cur.Y - prev.Y == next.Y - cur.Y;
-            if (!straight)
-                waypoints.Add(cur.CenterCm);
+            bool Straight(int to)
+            {
+                // Ground the way takes care to go round (the enemy looks there) is not to be cut across, not even its corner.
+                int worst = 0;
+                for (int i = from; extraCost is not null && i <= to; i++)
+                    worst = Math.Max(worst, extraCost(way[i] % width, way[i] / width));
+                return LineCost(map, At(from), At(to), extraCost, worst) is { } line
+                    && line <= (cost[way[to]] - cost[way[from]]) * (long)StraightTolerancePct / 100;
+            }
+            // The farthest that can be reached straight: the end, or found by halving.
+            int near = from + 1, far = last;
+            if (far > near && !Straight(far))
+            {
+                while (far - near > 1)
+                {
+                    int middle = (near + far) / 2;
+                    if (Straight(middle))
+                        near = middle;
+                    else
+                        far = middle;
+                }
+                far = near;
+            }
+            waypoints.Add(At(far));
+            from = far;
         }
-        waypoints.Add(target);
         return waypoints;
+    }
+
+    /// <summary>What walking straight from <paramref name="a"/> to <paramref name="b"/> costs, in the search's own measure; null if something is in the way.</summary>
+    private static long? LineCost(GridMap map, Vec2 a, Vec2 b, Func<int, int, int>? extraCost, int worst)
+    {
+        long dx = b.X - a.X, dy = b.Y - a.Y;
+        long length = IntMath.Isqrt(dx * dx + dy * dy);
+        if (length == 0)
+            return 0;
+        int steps = (int)Math.Max(1, length / LineStepCm);
+        long sideX = -dy * ShoulderCm / length, sideY = dx * ShoulderCm / length, sum = 0;
+        for (int i = 1; i <= steps; i++)
+        {
+            var p = new Vec2((int)(a.X + dx * i / steps), (int)(a.Y + dy * i / steps));
+            var cell = p.ToCell();
+            // The first steps may leave a blocked cell he stands in, and beside him it is enough not to be in a wall.
+            var side = new Vec2((int)sideX, (int)sideY);
+            if (!map[cell].IsPassable || Blocked(p + side) || Blocked(p - side))
+                return null;
+            sum += map[cell].MoveCostPct + (extraCost?.Invoke(cell.X, cell.Y) ?? 0);
+        }
+        return sum * length / steps / SimConstants.CentimetersPerCell;
+
+        bool Blocked(Vec2 beside) => map.Contains(beside) && beside.ToCell() is var c
+            && (!map[c].IsPassable || (extraCost is not null && extraCost(c.X, c.Y) > worst));
     }
 }

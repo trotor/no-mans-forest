@@ -122,7 +122,8 @@ public sealed class GameSession
     public IReadOnlyList<LoggedOrder> GivenOrders() => [.. _given, .. Sim.PendingOrders.Skip(_scripted)];
 
     /// <summary>Plays a fresh session to <paramref name="toTick"/> with these orders of the player's; the fog is worked out at the end only.</summary>
-    internal void Replay(IReadOnlyList<LoggedOrder> orders, long toTick)
+    /// <param name="at">Told every tick played, for showing how far it is.</param>
+    internal void Replay(IReadOnlyList<LoggedOrder> orders, long toTick, Action<long>? at = null)
     {
         int next = 0;
         void Give()
@@ -135,6 +136,7 @@ public sealed class GameSession
         {
             Give();
             StepOnce();
+            at?.Invoke(Sim.Tick);
         }
         Give();
         _replaying = false;
@@ -456,7 +458,7 @@ public sealed class GameSession
     /// What a click at the point is on, in the order a click picks (spec 2026-10-10-controls-design §2): an own man before
     /// an enemy when nearer, a body only on a double click right on it, a mark, else the ground (None off the map).
     /// </summary>
-    public ClickTarget Resolve(Vec2 point, int radiusCm, bool doubleClick)
+    public ClickTarget Resolve(Vec2 point, int radiusCm, bool doubleClick, int bodyRadiusCm = ClickRadiusCm)
     {
         var own = NearestOwnAt(point, radiusCm);
         var enemy = EnemyAt(point, radiusCm);
@@ -467,9 +469,9 @@ public sealed class GameSession
         // A body is searched on a double click right on it (like an attack): one click there is only a move, and far
         // out a wider reach would turn move clicks into searches.
         // One of ours down but alive is carried, not searched.
-        if (doubleClick && WoundedAt(point, ClickRadiusCm) is { } wounded)
+        if (doubleClick && WoundedAt(point, bodyRadiusCm) is { } wounded)
             return new ClickTarget(ClickTargetKind.Wounded, point, wounded, null);
-        if (doubleClick && BodyAt(point, ClickRadiusCm) is { } body)
+        if (doubleClick && BodyAt(point, bodyRadiusCm) is { } body)
             return new ClickTarget(ClickTargetKind.Body, point, body, null);
         if (!Sim.Map.Contains(point))
             return new ClickTarget(ClickTargetKind.None, point, null, null);
@@ -752,12 +754,20 @@ public sealed class GameSession
             Sim.Submit(PlayerSide, new FireAtOrder(id, target));
     }
 
+    /// <summary>
+    /// Whether the first man in command may fire, by the last order given him: while the game is stopped the order has not
+    /// reached him yet, and the next change must go on from it.
+    /// </summary>
+    public FirePolicy? OrderedFirePolicy => CommandedIds is not [var id, ..] || Sim.FindUnit(id) is not { } first ? null
+        : Sim.PendingOrders.Where(o => o.Issuer == PlayerSide).Select(o => o.Order).OfType<SetFirePolicyOrder>().LastOrDefault(o => o.Unit == id)?.Policy
+          ?? first.FirePolicy;
+
     public void CycleFirePolicy()
     {
         var ids = CommandedIds;
-        if (ids.Count == 0 || Sim.FindUnit(ids[0]) is not { } first)
+        if (OrderedFirePolicy is not { } now)
             return;
-        var next = (FirePolicy)(((int)first.FirePolicy + 1) % 3);
+        var next = (FirePolicy)(((int)now + 1) % 3);
         foreach (var id in ids)
             Sim.Submit(PlayerSide, new SetFirePolicyOrder(id, next));
     }
@@ -909,7 +919,7 @@ public sealed class GameSession
     private void RefreshSeenProps(MissionSpec mission)
     {
         for (int i = 0; i < mission.Props.Count; i++)
-            if (Fog.IsVisible(mission.Props[i].At))
+            if (PropGround.Kinds[mission.Props[i].Kind].Known || Fog.IsVisible(mission.Props[i].At))
                 _seenProps.Add(i);
     }
 }

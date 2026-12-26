@@ -10,7 +10,7 @@ public static class AudioCatalogLoader
     private const double MaxVolumeDb = 6;
     private const int MaxVoicesLimit = 32;
 
-    private static readonly IDeserializer Deserializer = new DeserializerBuilder()
+    private static readonly IDeserializer Deserializer = YamlTypes.Builder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance)
         .Build();
 
@@ -75,13 +75,13 @@ public static class AudioCatalogLoader
         return new CueDef(id, bus, files, volume, priority, y.Loud ?? false, maxVoices);
     }
 
-    private sealed class CatalogYaml
+    internal sealed class CatalogYaml
     {
         public Dictionary<string, CueYaml?>? Cues { get; set; }
         public Dictionary<string, string>? Surfaces { get; set; }
     }
 
-    private sealed class CueYaml
+    internal sealed class CueYaml
     {
         public string? Bus { get; set; }
         public List<string>? Files { get; set; }

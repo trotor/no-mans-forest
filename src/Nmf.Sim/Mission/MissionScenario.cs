@@ -15,6 +15,7 @@ public static class MissionScenario
     public static Scenario Create(GridMap map, MissionSpec spec, IReadOnlyDictionary<string, WeaponDef> weapons,
         IReadOnlyDictionary<string, GrenadeDef> grenades, ulong seed, IReadOnlyList<Tactics.TacticDef>? tactics = null)
     {
+        map = PropGround.Lay(map, spec.Props);
         var sim = new Simulation(map, seed);
         Spawn(sim, map, spec, Side.Blue, SkirmishScenario.BluePointType, spec.Player, weapons, grenades);
         Spawn(sim, map, spec, Side.Red, SkirmishScenario.RedPointType, spec.Enemy, weapons, grenades);

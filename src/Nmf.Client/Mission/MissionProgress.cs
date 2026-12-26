@@ -36,6 +36,8 @@ public sealed class MissionRecord
     public bool Completed { get; set; }
     public MissionResult? Best { get; set; }
     public MissionResult? Last { get; set; }
+    /// <summary>When it was last won: a save from before that is no longer what the player is in the middle of.</summary>
+    public DateTime? WonAt { get; set; }
 }
 
 /// <summary>What the player has done in each mission; kept between games as JSON.</summary>
@@ -45,7 +47,7 @@ public sealed class MissionProgress
 
     public MissionRecord? Of(string missionId) => Missions.GetValueOrDefault(missionId);
 
-    public void Record(string missionId, MissionResult result)
+    public void Record(string missionId, MissionResult result, DateTime? now = null)
     {
         if (!Missions.TryGetValue(missionId, out var record))
             Missions[missionId] = record = new MissionRecord();
@@ -54,6 +56,7 @@ public sealed class MissionProgress
         if (!result.Success)
             return;
         record.Completed = true;
+        record.WonAt = now ?? record.WonAt;
         if (record.Best is null || result.BetterThan(record.Best))
             record.Best = result;
     }
@@ -75,7 +78,7 @@ public sealed class MissionProgress
         ? $"{killed} kaatunut{(killed == 1 ? "" : "ta")}, {wounded} haavoittunut{(wounded == 1 ? "" : "ta")}"
         : $"{killed} killed, {wounded} wounded";
 
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = PlainJson.Default.Options;
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 

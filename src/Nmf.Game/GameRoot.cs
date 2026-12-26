@@ -50,7 +50,8 @@ public partial class GameRoot : Node2D
     private OrdersView _orders = null!;
     private MapView _mapView = null!;
     private OverlayPause? _overlayPause;
-    private Hud _hud = null!;
+    private BattleHud _hud = null!;
+    private TouchInput? _touch;
     private CameraController _camera = null!;
     private Vector2? _dragStart;
     private readonly LeftDrag _leftDrag = new();
@@ -58,7 +59,7 @@ public partial class GameRoot : Node2D
     private string? _screenshotPath;
     private int _frame;
 
-    public override void _Ready()
+    public override async void _Ready()
     {
         bool firstStart = !_windowSetUp;
         if (!_windowSetUp) // once: a scene reload (a mission started, tried again) keeps the window as the player left it
@@ -105,7 +106,8 @@ public partial class GameRoot : Node2D
             }
         }
         // --resume: straight into the saved mission.
-        if (firstStart && _launch is null && OS.GetCmdlineUserArgs().Contains("--resume") && LoadSave() is { } kept)
+        if (firstStart && _launch is null && OS.GetCmdlineUserArgs().Contains("--resume")
+            && SaveChoice.Of(SaveFiles.LoadAuto(), SaveFiles.LoadOwn(), new MissionProgress()) is { } kept)
         {
             _resume = kept;
             _launch = (kept.Mission, Language(), kept.Campaign);
@@ -199,15 +201,12 @@ public partial class GameRoot : Node2D
             Fail(ex.Message);
             return;
         }
-        _session = session;
         _weapons = weapons;
         if (_campaign is not null)
             session.Tally = CampaignTally.For(session.Sim, session.PlayerSide);
-        if (resume is not null && !resume.Resume(session))
-        {
-            CannotResume();
+        if (resume is not null && !await PlayAgain(resume, session))
             return;
-        }
+        _session = session;
         if (_campaign is { } started)
             GD.Print($"[NMF] campaign {started.Spec.Id}: {mission!.Id} with {string.Join(", ", mission.Player.Where(p => !p.Stranded).Select(p => p.Name))}");
         if (OS.GetCmdlineUserArgs().Contains("--open=settings"))
@@ -216,6 +215,7 @@ public partial class GameRoot : Node2D
         session.PreviewAttacks = Settings.PreviewAttacks;
         _openPlanPending = OS.GetCmdlineUserArgs().Contains("--open=plan");
 
+        map = session.Sim.Map; // with the mission's things on it, and their clearings
         // World draw order: ground, rocks and bushes, soldiers, tree canopies, fog.
         var relief = Relief.Of(map);
         bool winter = session.Sim.Winter is not null;
@@ -236,7 +236,8 @@ public partial class GameRoot : Node2D
         _camera = new CameraController { WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell, BottomOverscroll = CardSizes.Layout(Hud.CardSizeChoice).BarHeightPx };
         AddChild(_camera);
         _camera.MakeCurrent();
-        _camera.Zoom = new Vector2(0.7f, 0.7f); // a Close Combat-like overview to start with
+        _camera.Zoom = new Vector2(0.7f, 0.7f) / TouchScale.WorldFactor; // a Close Combat-like overview to start with
+        _camera.MaxZoom /= TouchScale.WorldFactor;
         foreach (var arg in OS.GetCmdlineUserArgs())
             if (arg.StartsWith("--cards=", StringComparison.Ordinal) && Enum.TryParse<CardSize>(arg["--cards=".Length..], ignoreCase: true, out var cardSize))
                 Hud.CardSizeChoice = cardSize; // --cards=large|small|icon
@@ -244,18 +245,13 @@ public partial class GameRoot : Node2D
                 UnitView.OutlineChoice = OutlineStrength.Strong;
             else if (arg == "--follow")
                 FollowOn = true;
-        _hud = new Hud
+        _hud = TouchScale.On ? new TouchHud() : new Hud
         {
-            Session = session,
-            CampaignPressed = _campaign is { } playing ? () => ShowCampaignScreen(playing.Spec.Id) : null,
-            Art = _art,
             CardClicked = (id, additive) =>
             {
                 if (!additive)
                     session.Selection.Clear();
-                var unit = session.Sim.FindUnit(id);
-                if (unit is { IsOutOfAction: false })
-                    session.Selection.SelectAt([unit], session.PlayerSide, unit.Position, 1, additive: true);
+                SelectMan(session, id);
             },
             CardDoubleClicked = id =>
             {
@@ -264,6 +260,9 @@ public partial class GameRoot : Node2D
             },
             CardBarHeightChanged = height => _camera.BottomOverscroll = height,
         };
+        _hud.Session = session;
+        _hud.Art = _art;
+        _hud.CampaignPressed = _campaign is { } playing ? () => ShowCampaignScreen(playing.Spec.Id) : null;
         AddChild(_hud);
 
         var firstOwn = session.CardUnits.FirstOrDefault();
@@ -317,6 +316,8 @@ public partial class GameRoot : Node2D
         _hud.SquadPressed = squad => session.SelectSquad(squad);
         _hud.FollowPressed = () => ToggleFollow(session);
         _hud.ShowFollow(FollowOn);
+        if (_hud is TouchHud touchHud)
+            SetUpTouch(session, touchHud, pause, resumed: resume is not null);
 
         var args = Args();
         bool automated = args.Any(a => a.StartsWith("--demo", StringComparison.Ordinal) || a.StartsWith("--screenshot", StringComparison.Ordinal));
@@ -335,6 +336,8 @@ public partial class GameRoot : Node2D
         if (args.Contains("--sound-marks"))
             UnitView.SoundMarksOn = true;
         ParseScreenshotArgs(args);
+        _frame = 0; // playing a save again took frames too
+        StartTouchScript(session, args);
         _mapView.Visible = args.Contains("--open=map");
         if (mission?.Debug == true)
         {
@@ -348,7 +351,13 @@ public partial class GameRoot : Node2D
                 _camera.Zoom = new Vector2(view.Zoom, view.Zoom);
                 _camera.CenterOn(new Vector2(view.X, view.Y));
             }
-            _hud.ShowToast(session.Language == "fi" ? "Jatketaan tallennuksesta. Peli on tauolla: välilyönti jatkaa." : "Going on from the save. The game is paused: Space goes on.", seconds: 8);
+            _hud.ShowToast((session.Language == "fi", TouchScale.On) switch
+            {
+                (true, true) => "Jatketaan tallennuksesta. Peli on tauolla: ▶ jatkaa.",
+                (true, false) => "Jatketaan tallennuksesta. Peli on tauolla: välilyönti jatkaa.",
+                (false, true) => "Going on from the save. The game is paused: ▶ goes on.",
+                (false, false) => "Going on from the save. The game is paused: Space goes on.",
+            }, seconds: 8);
         }
         else if ((mission is not null && !automated && _saveAtSeconds is null) || args.Contains("--open=orders"))
             _orders.Open(); // every mission starts with its orders, the game paused while they are read
@@ -417,15 +426,18 @@ public partial class GameRoot : Node2D
         SyncPlanPreview(_session);
         // Not while paused: that is when the player looks around, and the men stand still.
         if (FollowOn && !_demoFollow && !_session.Clock.Paused && CommandedBox(_session) is { } men)
-            _camera.Follow(men, Hud.TopBarHeight, delta);
+            _camera.Follow(men, _hud.TopInset, delta);
         DragMap(_session);
         var events = _session.TakeEvents();
+        if (_endedByScript is { } ended)
+            events = [.. events, ended];
+        _endedByScript = null;
         UpdateQueue(_session, events);
         if (_audio is not null)
         {
             var seen = GetViewportRect().Size / _camera.Zoom;
             var listener = new Nmf.Client.Audio.AudioListener(Coords.ToCm(_camera.GetScreenCenterPosition()),
-                (long)(seen.Length() / 2 / Coords.PixelsPerCm), _camera.Zoom.X, _session.Clock.TimeScale);
+                (long)(seen.Length() / 2 / Coords.PixelsPerCm), _camera.Zoom.X * TouchScale.WorldFactor, _session.Clock.TimeScale);
             _audio.Frame(_session, events, _units.RevealAll, listener, delta);
             _units.SoundMarks.Add(_audio.LastHeard);
             bool paperOpen = _orders.Visible || _mapView.Visible;
@@ -446,6 +458,8 @@ public partial class GameRoot : Node2D
         // A mission over: what came of it is shown, and kept for the menu (not for demos and screenshots).
         var result = _session.Mission is not null && events.Any(e => e is Nmf.Sim.Events.MissionEnded) ? MissionResult.From(_session) : null;
         _hud.OnEvents(events, result);
+        if (result is not null && !_automated)
+            SaveFiles.DeleteAuto(); // over: nothing to go on with
         if (result is not null && _campaign is { } c && !_campaignRecorded && _session.Tally is { } tally)
         {
             // The campaign takes what the mission left on the platoon (not for demos and screenshots).
@@ -455,7 +469,7 @@ public partial class GameRoot : Node2D
             if (!_automated)
             {
                 SaveCampaignState(c.State);
-                DeleteSaveOf(c.Spec.Id); // the losses stay: no going back to before them
+                SaveFiles.DeleteOf(c.Spec.Id); // the losses stay: no going back to before them
             }
             bool fi = _session.Language == "fi";
             var lines = CampaignText.Report(reports, _session.Language).ToList();
@@ -467,9 +481,10 @@ public partial class GameRoot : Node2D
         if (!_automated && result is not null && _session.Mission?.Debug != true) // a testbed leaves no record
         {
             var progress = LoadProgress();
-            progress.Record(_session.Mission!.Id, result);
+            progress.Record(_session.Mission!.Id, result, DateTime.Now);
             SaveProgress(progress);
         }
+        UpdateTouch(_session);
         _hud.Tick(delta);
         _units.Effects.Update(_heldAt is null ? delta : 0);
         var ownPixels = new System.Collections.Generic.List<Vector2>();
@@ -482,7 +497,7 @@ public partial class GameRoot : Node2D
         }
         var view = GetViewportRect().Size;
         _camera.MinZoom = ViewScale.MinZoomToFit(view.X, view.Y, _camera.WorldSize.X, _camera.WorldSize.Y);
-        bool decorations = ViewScale.ShowsDecorations(_camera.Zoom.X);
+        bool decorations = ViewScale.ShowsDecorations(_camera.Zoom.X * TouchScale.WorldFactor);
         _decorations.LowLayer.Visible = decorations;
         _decorations.CanopyLayer.Visible = decorations;
         if (decorations)
@@ -490,8 +505,11 @@ public partial class GameRoot : Node2D
         _units.DragRect = _dragStart is { } start && _leftDrag.Kind == LeftDragKind.Box ? new Rect2(start, GetGlobalMousePosition() - start).Abs() : null;
         _units.Animate();
         _units.HoverCm = Coords.ToCm(GetGlobalMousePosition());
-        UpdateHoverTip(delta);
-        UpdateCursor(delta);
+        if (_touch is null) // a finger points at nothing until it touches
+        {
+            UpdateHoverTip(delta);
+            UpdateCursor(delta);
+        }
         UpdateGuide(_session, events, delta);
         _units.Zoom = _camera.Zoom.X;
         _units.PickRadiusCm = PickRadiusCm();
@@ -606,6 +624,12 @@ public partial class GameRoot : Node2D
             _focused = false;
         else if (what == (int)NotificationApplicationFocusIn)
             _focused = true;
+        else if (what == (int)NotificationApplicationPaused)
+        {
+            if (TouchScale.On && !_automated)
+                SaveSettings(Settings); // the settings page may be open, and nobody comes back to close it
+            LeftTheScreen();
+        }
     }
 
     private Vector2 _cursorAt;
@@ -697,17 +721,26 @@ public partial class GameRoot : Node2D
             _hoverSeconds += delta;
         }
         string? text = _hoverSeconds < HoverDelaySeconds ? null
-            : under is not null ? string.Join("\n", EnemyInfo.Describe(under, _session!.OwnUnits, _session.Language, _session.Fog.IsVisible(under.Position), _session.Sim))
-            : mark is not null && ContactInfo.Describe(mark, _session!.OwnUnits, _session.Sim.Tick, _session.Language) is { Count: > 0 } lines
-                ? string.Join("\n", lines)
-                : null;
+            : DescribeEnemy(under, mark);
         _hud.ShowTip(text, GetViewport().GetMousePosition());
+    }
+
+    /// <summary>What our men can tell about an enemy they see, or about a mark on the ground.</summary>
+    private string? DescribeEnemy(Nmf.Sim.Units.Unit? seen, Nmf.Sim.Vision.Contact? mark)
+    {
+        var session = _session!;
+        if (seen is not null)
+            return string.Join("\n", EnemyInfo.Describe(seen, session.OwnUnits, session.Language, session.Fog.IsVisible(seen.Position), session.Sim));
+        return mark is not null && ContactInfo.Describe(mark, session.OwnUnits, session.Sim.Tick, session.Language) is { Count: > 0 } lines
+            ? string.Join("\n", lines) : null;
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
         if (_session is null)
             return;
+        if (_touch is not null && @event is InputEventMouse)
+            return; // the engine's own copy of a touch (or with --touch the mouse that is the finger): TouchInput has it
         if (_session.Preview is { } preview && HandlePlanInput(_session, preview, @event))
         {
             GetViewport().SetInputAsHandled();
@@ -780,15 +813,14 @@ public partial class GameRoot : Node2D
         var pixels = points.Select(Coords.ToPixels).ToList();
         var min = pixels.Aggregate((a, b) => new Vector2(Mathf.Min(a.X, b.X), Mathf.Min(a.Y, b.Y)));
         var max = pixels.Aggregate((a, b) => new Vector2(Mathf.Max(a.X, b.X), Mathf.Max(a.Y, b.Y)));
-        // The panel above and the cards below take the top and bottom of the view.
+        // Between the panel above and the cards below.
         var view = GetViewportRect().Size;
-        var room = new Vector2(view.X * 0.9f, view.Y * 0.3f);
+        var room = _hud.PlanRoom(view);
         var size = (max - min) + new Vector2(80, 80);
-        float fit = Mathf.Min(room.X / Mathf.Max(size.X, 1), room.Y / Mathf.Max(size.Y, 1));
+        float fit = Mathf.Min(room.Size.X / Mathf.Max(size.X, 1), room.Size.Y / Mathf.Max(size.Y, 1));
         float zoom = Mathf.Clamp(Mathf.Min(fit, _camera.Zoom.X), _camera.MinZoom, _camera.Zoom.X);
         _camera.Zoom = new Vector2(zoom, zoom);
-        // The free band between the panel (top ~43 %) and the cards (bottom ~25 %) is centred at ~59 % of the height.
-        _camera.CenterOn((min + max) / 2 - new Vector2(0, view.Y * 0.09f / zoom));
+        _camera.CenterOn((min + max) / 2 - (room.GetCenter() - view / 2) / zoom);
     }
 
     private void ConfirmPlan(GameSession session)
@@ -1020,90 +1052,6 @@ public partial class GameRoot : Node2D
     /// <summary>For checks: save at this many game seconds and quit (<c>--save-at=</c>).</summary>
     private double? _saveAtSeconds;
 
-    /// <summary>The save to go on with in the scene being started; taken once.</summary>
-    private static SavedGame? _resume;
-
-    private static string SavePath => ProjectSettings.GlobalizePath("user://saved-mission.json");
-
-    private static SavedGame? LoadSave()
-    {
-        try
-        {
-            return File.Exists(SavePath) ? SavedGame.FromJson(File.ReadAllText(SavePath)) : null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning($"[NMF] saved mission not read: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>F5 and the game menu (spec 2026-12-24-save-design): the one save, the one before it replaced.</summary>
-    private bool SaveGame(GameSession session)
-    {
-        bool fi = session.Language == "fi";
-        if (!SavedGame.CanSave(session))
-        {
-            _hud.ShowToast(fi ? "Tehtävä on ohi: ei tallennettavaa" : "The mission is over: nothing to save");
-            return false;
-        }
-        try
-        {
-            var save = SavedGame.Of(session, DateTime.Now) with
-            {
-                Campaign = _campaign?.Spec.Id, CampaignState = _campaign?.State.ToJson(),
-                View = new SavedView(_camera.Position.X, _camera.Position.Y, _camera.Zoom.X),
-            };
-            File.WriteAllText(SavePath + ".tmp", save.ToJson());
-            File.Move(SavePath + ".tmp", SavePath, overwrite: true);
-            _hud.ShowToast(fi ? "Tallennettu. Jatka päävalikosta." : "Saved. Go on from the main menu.");
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning($"[NMF] mission not saved: {ex.Message}");
-            _hud.ShowToast(fi ? "Tallennus ei onnistunut" : "Could not save");
-            return false;
-        }
-    }
-
-    private static void DeleteSaveOf(string campaignId)
-    {
-        if (LoadSave()?.Campaign != campaignId)
-            return;
-        try
-        {
-            File.Delete(SavePath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning($"[NMF] saved mission not removed: {ex.Message}");
-        }
-    }
-
-    /// <summary>To the menu, which says why; not while the scene is still being readied.</summary>
-    private void CannotResume()
-    {
-        _menuError = Language() == "fi" ? "Tallennettua tehtävää ei voi jatkaa: peli tai joukkue on muuttunut tallennuksen jälkeen."
-            : "The saved mission cannot be gone on with: the game or the platoon has changed since.";
-        GD.PushWarning("[NMF] saved mission does not fit this game");
-        Callable.From(() => Relaunch(null)).CallDeferred();
-    }
-
-    private static bool SaveIsStale(string contentRoot, SavedGame save)
-    {
-        if (save.Campaign is not { } id)
-            return false;
-        try
-        {
-            return !save.FitsCampaign(LoadCampaignState(CampaignLoader.Load(Path.Combine(contentRoot, "core", "campaigns", id))).ToJson());
-        }
-        catch (ContentLoadException)
-        {
-            return true;
-        }
-    }
-
     private static MissionProgress LoadProgress()
     {
         try
@@ -1144,47 +1092,6 @@ public partial class GameRoot : Node2D
         return !OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--mission=", StringComparison.Ordinal) || a.StartsWith("--map=", StringComparison.Ordinal)
                                                   || a.StartsWith("--demo", StringComparison.Ordinal) || a.StartsWith("--screenshot", StringComparison.Ordinal)
                                                   || a.StartsWith("--open=", StringComparison.Ordinal));
-    }
-
-    private void ShowMenu(string contentRoot)
-    {
-        ParseScreenshotArgs(OS.GetCmdlineUserArgs());
-        var save = LoadSave();
-        var menu = new MenuView
-        {
-            Saved = save,
-            SavedStale = save is not null && SaveIsStale(contentRoot, save),
-            ResumePressed = () =>
-            {
-                _resume = save;
-                Relaunch((save!.Mission, Language(), save.Campaign));
-            },
-            // Grouped as the missions say; the testbeds (debug: true) in a group of their own, only with --debug.
-            Missions = MissionLoader.LoadAll(Path.Combine(contentRoot, "core", "missions")),
-            Debug = OS.GetCmdlineUserArgs().Contains("--debug"),
-            Progress = LoadProgress(),
-            Language = Language(),
-            MissionChosen = (id, language) => Relaunch((id, language, null)),
-            Campaigns = LoadCampaigns(contentRoot),
-            CampaignChosen = (id, language) =>
-            {
-                _menuLanguage = language;
-                ShowCampaignScreen(id);
-            },
-            SettingsPressed = OpenSettings,
-            LanguageChosen = language =>
-            {
-                _menuLanguage = language;
-                Settings = Settings with { Language = language };
-                SaveSettings(Settings);
-            },
-            Error = _menuError,
-        };
-        _menuError = null;
-        AddChild(menu);
-        if (OS.GetCmdlineUserArgs().Contains("--open=settings"))
-            CallDeferred(MethodName.OpenSettings);
-        GD.Print("[NMF] mission menu");
     }
 
     /// <summary>The campaign view to open: one chosen in the menu or returned to, or <c>--campaign[=id]</c> on the command line.</summary>
@@ -1279,10 +1186,14 @@ public partial class GameRoot : Node2D
             RestartPressed = () =>
             {
                 SaveCampaignState(CampaignState.New(spec));
-                DeleteSaveOf(campaignId);
+                SaveFiles.DeleteOf(campaignId);
                 ShowCampaignScreen(campaignId);
             },
-            BackPressed = () => Relaunch(null),
+            BackPressed = () =>
+            {
+                _openMissions = true;
+                Relaunch(null);
+            },
             Changed = () => SaveCampaignState(state),
             SpecialisePressed = (name, specialty) =>
             {
@@ -1291,6 +1202,7 @@ public partial class GameRoot : Node2D
                 ShowCampaignScreen(campaignId);
             },
         });
+        StartTouchScript(null, OS.GetCmdlineUserArgs());
         GD.Print($"[NMF] campaign {campaignId}, chapter {state.Chapter + 1}{(state.Completed ? " (over)" : "")}");
     }
 
@@ -1344,6 +1256,8 @@ public partial class GameRoot : Node2D
     /// <summary>Start a mission afresh (or go to the menu with none) by reloading the scene.</summary>
     private void Relaunch((string Mission, string Language, string? Campaign)? launch)
     {
+        if (launch is not null && (_resume is null || SaveFiles.LoadAuto()?.SavedAt != _resume.SavedAt))
+            SaveFiles.DeleteAuto(); // another mission, or the same afresh
         _launch = launch;
         _launchFromCommandLine = false;
         _backToMenu = launch is null;
@@ -1464,13 +1378,38 @@ public partial class GameRoot : Node2D
             AudioServer.SetBusMute(index, pct == 0);
         }
         AudioServer.SetBusMute(0, settings.Mute || settings.Master == 0 || MuteArg || Automated);
-        GetTree().Root.ContentScaleFactor = settings.UiScalePct / 100f;
+        _uiScale = settings.UiScalePct / 100f;
+        ScaleInterface();
         if (windowMode && !Automated && DisplayServer.GetName() != "headless")
         {
             var mode = settings.Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed;
             if (DisplayServer.WindowGetMode() != mode)
                 DisplayServer.WindowSetMode(mode);
         }
+    }
+
+    private static float _uiScale = 1;
+    private static bool _followsWindow;
+
+    /// <summary>The settings' size of the interface; in the touch view a unit is a point, and it is measured again when the screen turns.</summary>
+    private void ScaleInterface()
+    {
+        var root = GetTree().Root;
+        if (TouchScale.On && !_followsWindow)
+        {
+            _followsWindow = true;
+            // On a computer the mouse is the finger, for the lists that scroll too.
+            Input.EmulateTouchFromMouse = !OS.HasFeature("mobile");
+            root.SizeChanged += () => Measure(root);
+        }
+        Measure(root);
+    }
+
+    private static void Measure(Window root)
+    {
+        float factor = TouchScale.On ? TouchScale.FactorFor(root) : _uiScale;
+        if (!Mathf.IsEqualApprox(root.ContentScaleFactor, factor))
+            root.ContentScaleFactor = factor;
     }
 
     private PopupMenu? _contextMenu;
@@ -1486,24 +1425,29 @@ public partial class GameRoot : Node2D
             _contextMenu.AddItem(items[i].Text, i);
         _contextMenu.IdPressed += id =>
         {
-            var item = items[(int)id];
-            ContextMenu.Run(session, item);
-            if (item.Order is { } order)
-            {
-                _units.Effects.AddMarker(order.Kind is QueuedKind.Move or QueuedKind.AttackForward or QueuedKind.TakePosition or QueuedKind.Loot
-                    ? EffectKind.MoveMarker : EffectKind.FireMarker, order.Point);
-                if (item.Queue)
-                    _audio?.PlayUi("ui.click");
-                else
-                    FlashOrder(session.CommandedIds, order.Point, order.Kind is QueuedKind.Move or QueuedKind.AttackForward or QueuedKind.TakePosition
-                        ? OrderFlashKind.Move : OrderFlashKind.Fire);
-            }
-            if (item.Order is { Kind: QueuedKind.Attack } && !item.Queue)
-                ShowOutcome(new ClickOutcome(ClickResult.AttackOrdered, item.Order.Point));
+            RunMenuItem(session, items[(int)id]);
         };
         AddChild(_contextMenu);
         _contextMenu.Position = (Vector2I)GetViewport().GetMousePosition(); // an embedded window: viewport coordinates
         _contextMenu.Popup();
+    }
+
+    /// <summary>A row of the right-click menu, or the touch button made of it: the order, its mark and its flash.</summary>
+    private void RunMenuItem(GameSession session, MenuItem item)
+    {
+        ContextMenu.Run(session, item);
+        if (item.Order is { } order)
+        {
+            _units.Effects.AddMarker(order.Kind is QueuedKind.Move or QueuedKind.AttackForward or QueuedKind.TakePosition or QueuedKind.Loot
+                ? EffectKind.MoveMarker : EffectKind.FireMarker, order.Point);
+            if (item.Queue)
+                _audio?.PlayUi("ui.click");
+            else
+                FlashOrder(session.CommandedIds, order.Point, order.Kind is QueuedKind.Move or QueuedKind.AttackForward or QueuedKind.TakePosition
+                    ? OrderFlashKind.Move : OrderFlashKind.Fire);
+        }
+        if (item.Order is { Kind: QueuedKind.Attack } && !item.Queue)
+            ShowOutcome(new ClickOutcome(ClickResult.AttackOrdered, item.Order.Point));
     }
 
     private Nmf.Client.OrderGroup? _askedAbout;
@@ -1600,6 +1544,19 @@ public partial class GameRoot : Node2D
         }
     }
 
+    private void SelectMan(GameSession session, UnitId id)
+    {
+        if (session.Sim.FindUnit(id) is { IsOutOfAction: false } unit)
+            session.Selection.SelectAt([unit], session.PlayerSide, unit.Position, 1, additive: true);
+    }
+
+    private void LookAtSquad(GameSession session, int squad)
+    {
+        var men = session.CardUnits.Where(u => u.Squad == squad && !u.IsOutOfAction).ToList();
+        if (men.Count > 0)
+            _camera.CenterOn(Coords.ToPixels(new Vec2((int)men.Average(u => u.Position.X), (int)men.Average(u => u.Position.Y))));
+    }
+
     private int _lastSquadKey = -1;
     private ulong _lastSquadKeyMs;
 
@@ -1613,9 +1570,8 @@ public partial class GameRoot : Node2D
         _lastSquadKey = squad;
         _lastSquadKeyMs = now;
         session.SelectSquad(squad);
-        var men = session.CardUnits.Where(u => u.Squad == squad && !u.IsOutOfAction).ToList();
-        if (again && men.Count > 0)
-            _camera.CenterOn(Coords.ToPixels(new Vec2((int)men.Average(u => u.Position.X), (int)men.Average(u => u.Position.Y))));
+        if (again)
+            LookAtSquad(session, squad);
     }
 
     private static string SoundMarkToast(bool on, string language) => language == "fi"
@@ -1634,6 +1590,13 @@ public partial class GameRoot : Node2D
 
     private void HandleKey(GameSession session, Key key)
     {
+        if (_touch?.Close() == true && key is (Key.Escape or Key.Space))
+            return; // an iPad's keyboard: the order buttons away first
+        if (_hud is TouchHud { SquadOpen: true } touchHud && key is Key.Escape or Key.Space)
+        {
+            touchHud.CloseSquad();
+            return;
+        }
         // Over the orders or the map only the paper keys and the speed work; Space closes the paper and lets the war go on.
         if (_overlayPause?.AnyOpen == true
             && key is not (Key.B or Key.M or Key.F5 or Key.Escape or Key.F11 or Key.F1 or Key.Plus or Key.Equal or Key.KpAdd or Key.Minus or Key.KpSubtract))
@@ -1759,7 +1722,7 @@ public partial class GameRoot : Node2D
     /// <summary>Opens the window at 90 % of the usable screen, or at the size given with the user arg --window=WxH.</summary>
     private static void SetupWindow()
     {
-        if (DisplayServer.GetName() == "headless")
+        if (DisplayServer.GetName() == "headless" || OS.HasFeature("mobile"))
             return;
         int screen = DisplayServer.WindowGetCurrentScreen();
         var usable = DisplayServer.ScreenGetUsableRect(screen);
@@ -1770,6 +1733,8 @@ public partial class GameRoot : Node2D
             if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h) && w > 0 && h > 0)
                 size = new Vector2I(w, h);
         }
+        if (TouchScale.Points is { } points)
+            size = TouchScale.WindowFor(points, usable.Size, DisplayServer.ScreenGetScale(screen));
         DisplayServer.WindowSetSize(size);
         DisplayServer.WindowSetPosition(usable.Position + (usable.Size - size) / 2);
     }

@@ -9,7 +9,7 @@ namespace Nmf.Content.Tactics;
 /// <summary>Loads content/core/tactics/*.yaml (spec 2026-10-10-tactics-design); file-name order, the first is the default.</summary>
 public static class TacticLoader
 {
-    private static readonly IDeserializer Deserializer = new DeserializerBuilder()
+    private static readonly IDeserializer Deserializer = YamlTypes.Builder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance)
         .Build();
 
@@ -71,7 +71,7 @@ public static class TacticLoader
 
     private static int Seconds(int value) => value * SimConstants.TicksPerSecond;
 
-    private sealed class TacticYaml
+    internal sealed class TacticYaml
     {
         public string? Id { get; set; }
         public NameYaml? Name { get; set; }
@@ -82,38 +82,38 @@ public static class TacticLoader
         public InfiltrateYaml? Infiltrate { get; set; }
     }
 
-    private sealed class InfiltrateYaml
+    internal sealed class InfiltrateYaml
     {
         public BandYaml? FormUp { get; set; }
         public int? MinExperience { get; set; }
     }
 
-    private sealed class NameYaml
+    internal sealed class NameYaml
     {
         public string? En { get; set; }
         public string? Fi { get; set; }
     }
 
-    private sealed class BandYaml
+    internal sealed class BandYaml
     {
         public int? MinM { get; set; }
         public int? MaxM { get; set; }
     }
 
-    private sealed class ManeuverYaml
+    internal sealed class ManeuverYaml
     {
         public int? FlankDeg { get; set; }
         public BandYaml? FormUp { get; set; }
     }
 
-    private sealed class AssaultYaml
+    internal sealed class AssaultYaml
     {
         public int? Suppression { get; set; }
         public int? WaitS { get; set; }
         public int? GiveUpS { get; set; }
     }
 
-    private sealed class AbortYaml
+    internal sealed class AbortYaml
     {
         public int? CasualtiesPct { get; set; }
         public int? PinnedS { get; set; }

@@ -200,11 +200,11 @@ public class MissionLoaderTests
         var sim = MissionScenario.Create(map, mission, weapons, grenades, 1942).Sim;
         var tracker = new MissionTracker(mission, map);
         Assert.Equal(7, sim.Units.Count(u => u.Side == Nmf.Sim.Units.Side.Blue));
-        Assert.Equal(9, sim.Units.Count(u => u.Side == Nmf.Sim.Units.Side.Red));
+        Assert.Equal(15, sim.Units.Count(u => u.Side == Nmf.Sim.Units.Side.Red));
         foreach (var side in new[] { Nmf.Sim.Units.Side.Blue, Nmf.Sim.Units.Side.Red })
         {
             var squads = sim.Units.Where(u => u.Side == side).GroupBy(u => u.Squad).ToList();
-            Assert.Equal(2, squads.Count);
+            Assert.Equal(side == Nmf.Sim.Units.Side.Blue ? 2 : 4, squads.Count);
             Assert.All(squads, g => Assert.Single(g, u => u.IsLeader));
         }
         Assert.All(sim.Units.Where(u => u.Side == Nmf.Sim.Units.Side.Blue), u => Assert.True(u.Nerve >= 75, $"{u.Name} is no hero"));
@@ -214,6 +214,13 @@ public class MissionLoaderTests
         Assert.All(sim.Units.Where(u => u.Side == Nmf.Sim.Units.Side.Red), u => Assert.True(u.Experience < 75, $"{u.Name} is too good"));
         Assert.Contains(sim.Units, u => u.Items.Any(i => i.Id == "soviet_orders"));
         Assert.Empty(tracker.Update(sim));
+        // The first shots come soon: the roadblock is near the start, but not so near that it sees the men there.
+        var start = sim.Units.First(u => u.Side == Nmf.Sim.Units.Side.Blue).Position;
+        long nearest = sim.Units.Where(u => u.Side == Nmf.Sim.Units.Side.Red).Min(u => (u.Position - start).Length);
+        Assert.InRange(nearest, 6_000, 10_000);
+        foreach (var core in MissionLoader.LoadAll(Path.Combine(root, "content", "core", "missions")))
+            foreach (var prop in core.Spec!.Props)
+                Assert.True(core.Spec.Map != mission.Map || (map.Contains(prop.At) && map.CellAt(prop.At).IsPassable), $"{core.Id}: {prop.Kind} at {prop.At} is off the ground");
     }
 
     [Fact]

@@ -1,0 +1,53 @@
+{
+  "pixelsPerMetre": 40,
+  "objects": {
+    "cabin": {
+      "size": 384,
+      "count": 8
+    },
+    "tent": {
+      "size": 216,
+      "count": 8
+    },
+    "dugout": {
+      "size": 224,
+      "count": 8
+    },
+    "crates": {
+      "size": 144,
+      "count": 8
+    },
+    "sandbags": {
+      "size": 176,
+      "count": 8
+    },
+    "wire": {
+      "size": 272,
+      "count": 8
+    },
+    "campfire": {
+      "size": 184,
+      "count": 8
+    },
+    "cart": {
+      "size": 240,
+      "count": 8
+    },
+    "truck": {
+      "size": 272,
+      "count": 8
+    },
+    "haystack": {
+      "size": 144,
+      "count": 8
+    },
+    "fence": {
+      "size": 304,
+      "count": 8
+    },
+    "barrels": {
+      "size": 152,
+      "count": 8
+    }
+  }
+}

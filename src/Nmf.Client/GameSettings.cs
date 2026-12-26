@@ -12,27 +12,29 @@ public sealed record GameSettings
     public static readonly string[] CardSizes = ["large", "small", "icon"];
     private const double SilentDb = -80;
 
-    public int Master { get; init; } = 80;
-    public int Sfx { get; init; } = 100;
-    public int Voice { get; init; } = 100;
-    public int Ambience { get; init; } = 70;
-    public int Music { get; init; } = 60;
-    public bool Mute { get; init; }
-    public bool SoundMarks { get; init; }
+    public int Master { get; set; } = 80;
+    public int Sfx { get; set; } = 100;
+    public int Voice { get; set; } = 100;
+    public int Ambience { get; set; } = 70;
+    public int Music { get; set; } = 60;
+    public bool Mute { get; set; }
+    public bool SoundMarks { get; set; }
     /// <summary>"fi" or "en"; null = from the system.</summary>
-    public string? Language { get; init; }
-    public bool Fullscreen { get; init; }
-    public int UiScalePct { get; init; } = 100;
-    public string CardSize { get; init; } = "small";
-    public bool FollowAtStart { get; init; }
+    public string? Language { get; set; }
+    public bool Fullscreen { get; set; }
+    public int UiScalePct { get; set; } = 100;
+    public string CardSize { get; set; } = "small";
+    public bool FollowAtStart { get; set; }
     /// <summary>The short note by the cursor of what a click and a double click would do.</summary>
-    public bool CursorHints { get; init; } = true;
+    public bool CursorHints { get; set; } = true;
     /// <summary>Snowfall, mist and swaying trees; off for those the motion bothers, or a slow machine.</summary>
-    public bool Weather { get; init; } = true;
+    public bool Weather { get; set; } = true;
     /// <summary>A double click on an enemy stops the game and shows the attack plan first (spec 2026-10-10-plan-preview-design).</summary>
-    public bool PreviewAttacks { get; init; } = true;
+    public bool PreviewAttacks { get; set; } = true;
+    /// <summary>By touch: the game waits while the order buttons are open (spec 2026-12-25-touch-ui-tips-design §6).</summary>
+    public bool PauseForOrders { get; set; } = true;
 
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = PlainJson.Default.Options;
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
