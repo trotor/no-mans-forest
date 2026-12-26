@@ -1,21 +1,31 @@
 #!/usr/bin/env node
-// Takes the texts and pictures of store/ to App Store Connect, for iPhone and iPad only: the Mac version is left alone.
+// Takes the texts and pictures of store/ to App Store Connect: for iPhone and iPad, or with --mac for the Mac.
 // Declarations (age rating, content rights) are in store/declarations.json, which exists only once Tero has approved its answers.
 // App Privacy is answered on the web.
 //   set -a; . ~/code/appstoreconnect.env; set +a
 //   node store/upload.mjs                              shows the state and what is missing
 //   node store/upload.mjs --live [texts] [pictures] [record] [tips] [build=9] [declare]
+//   node store/upload.mjs --mac …                      the same for the Mac version (the price, the tips and the age rating are shared)
 //   node store/upload.mjs --submit                     sends the version and the tips to review: only with Tero's leave
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-const HERE = import.meta.dirname, APP = '6852210959', VERSION = '1.0.1', SITE = 'https://inetor.fi/nomansforest/';
+const HERE = import.meta.dirname, APP = '6852210959', VERSION = '1.0.2', SITE = 'https://inetor.fi/nomansforest/';
 const LOCALES = ['en-US', 'fi'], NOT_IN = ['CHN']; // China asks for a licence for games
-const DEVICES = { iphone: 'APP_IPHONE_67', ipad: 'APP_IPAD_PRO_3GEN_129' };
+const MAC = process.argv.includes('--mac'), PLATFORM = MAC ? 'MAC_OS' : 'IOS';
+const DEVICES = MAC ? { mac: 'APP_DESKTOP' } : { iphone: 'APP_IPHONE_67', ipad: 'APP_IPAD_PRO_3GEN_129' };
 const TIPS = [
   ['small', '1.99', { 'en-US': 'Small tip', fi: 'Pieni tippi' }], ['medium', '4.99', { 'en-US': 'Good tip', fi: 'Reilu tippi' }],
   ['large', '9.99', { 'en-US': 'Big tip', fi: 'Suuri tippi' }]];
 const THANKS = { 'en-US': 'Names and faces for your men, as thanks', fi: 'Kiitoksena nimet ja kasvot omille miehille' };
 const has = w => process.argv.includes(w), value = n => process.argv.find(a => a.startsWith(n + '='))?.split('=')[1];
 const text = (...p) => fs.readFileSync(path.join(HERE, ...p), 'utf8').trim();
+/** The Mac is played with the mouse: its own paragraph in place of the one about tapping. */
+const description = l => {
+  const parts = text(l, 'description.txt').split('\n\n'), at = parts.findIndex(p => /^(TAP|NAPAUTA)/.test(p));
+  if (at < 0) throw new Error(`${l}: no paragraph about tapping`);
+  if (MAC) parts[at] = text(l, 'mac-controls.txt');
+  return parts.join('\n\n');
+};
+const reviewNotes = () => text(MAC ? 'review-notes-mac.txt' : 'review-notes.txt');
 
 const e = process.env, b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 function token() {
@@ -48,7 +58,7 @@ async function picture(type, owner, file) {
   return made.id;
 }
 
-const version = (await get(`apps/${APP}/appStoreVersions?filter[platform]=IOS&limit=1`))[0], info = (await get(`apps/${APP}/appInfos`))[0];
+const version = (await get(`apps/${APP}/appStoreVersions?filter[platform]=${PLATFORM}&limit=1`))[0], info = (await get(`apps/${APP}/appInfos`))[0];
 const localizations = () => get(`appStoreVersions/${version.id}/appStoreVersionLocalizations`);
 const files = (l, d) => { const dir = path.join(HERE, l, d); return fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.jpg')).sort().map(f => path.join(dir, f)) : []; };
 const tipId = t => `fi.inetor.nomansforest.tip.${t}`;
@@ -63,10 +73,10 @@ async function texts() {
   }
   const now = await localizations();
   for (const l of LOCALES) {
-    const a = { description: text(l, 'description.txt'), keywords: text(l, 'keywords.txt'), promotionalText: text(l, 'promotional_text.txt'), supportUrl: SITE }, was = now.find(x => x.attributes.locale === l);
+    const a = { description: description(l), keywords: text(l, 'keywords.txt'), promotionalText: text(l, 'promotional_text.txt'), supportUrl: SITE }, was = now.find(x => x.attributes.locale === l);
     was ? await change('appStoreVersionLocalizations', was.id, a) : await make('appStoreVersionLocalizations', { locale: l, ...a }, { appStoreVersion: ref('appStoreVersions', version.id) });
   }
-  const notes = { notes: text('review-notes.txt'), demoAccountRequired: false, contactFirstName: e.ASC_REVIEW_FIRST_NAME, contactLastName: e.ASC_REVIEW_LAST_NAME, contactEmail: e.ASC_REVIEW_EMAIL, contactPhone: e.ASC_REVIEW_PHONE };
+  const notes = { notes: reviewNotes(), demoAccountRequired: false, contactFirstName: e.ASC_REVIEW_FIRST_NAME, contactLastName: e.ASC_REVIEW_LAST_NAME, contactEmail: e.ASC_REVIEW_EMAIL, contactPhone: e.ASC_REVIEW_PHONE };
   const detail = await maybe(`appStoreVersions/${version.id}/appStoreReviewDetail`);
   detail ? await change('appStoreReviewDetails', detail.id, notes) : await make('appStoreReviewDetails', notes, { appStoreVersion: ref('appStoreVersions', version.id) });
   console.log('texts, category and review notes');
@@ -125,7 +135,7 @@ async function tips() {
 }
 
 async function build(number) {
-  const b = (await get(`builds?filter[app]=${APP}&filter[version]=${number}&filter[preReleaseVersion.platform]=IOS&filter[preReleaseVersion.version]=${VERSION}`))[0];
+  const b = (await get(`builds?filter[app]=${APP}&filter[version]=${number}&filter[preReleaseVersion.platform]=${PLATFORM}&filter[preReleaseVersion.version]=${VERSION}`))[0];
   if (b?.attributes.processingState !== 'VALID') throw new Error(`build ${number} of ${VERSION} is not ready: ${b?.attributes.processingState}`);
   await call('PATCH', `appStoreVersions/${version.id}/relationships/build`, ref('builds', b.id));
   console.log('build', number);
@@ -147,7 +157,7 @@ async function state() {
   const now = await localizations();
   for (const l of LOCALES) {
     const at = now.find(x => x.attributes.locale === l);
-    need(at?.attributes.description === text(l, 'description.txt') && at.attributes.supportUrl, `texts ${l}`);
+    need(at?.attributes.description === description(l) && at.attributes.supportUrl, `texts ${l}`);
     if (!at) continue;
     const sets = await get(`appStoreVersionLocalizations/${at.id}/appScreenshotSets`);
     for (const [device, type] of Object.entries(DEVICES)) {
@@ -179,10 +189,11 @@ const missing = await state();
 console.log(missing.length ? 'MISSING: ' + missing.join('; ') : 'all in place, except App Privacy, which only the web page shows');
 if (has('--submit')) {
   if (missing.length) process.exit(1);
-  const open = (await get(`reviewSubmissions?filter[app]=${APP}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`))[0] ?? await make('reviewSubmissions', { platform: 'IOS' }, { app: ref('apps', APP) });
+  const open = (await get(`reviewSubmissions?filter[app]=${APP}&filter[platform]=${PLATFORM}&filter[state]=READY_FOR_REVIEW`))[0] ?? await make('reviewSubmissions', { platform: PLATFORM }, { app: ref('apps', APP) });
   const items = await call('GET', `reviewSubmissions/${open.id}/items?include=appStoreVersion,inAppPurchaseVersion`), inside = (items.included ?? []).map(x => x.id);
   const add = (name, type, id) => inside.includes(id) ? null : make('reviewSubmissionItems', undefined, { reviewSubmission: ref('reviewSubmissions', open.id), [name]: ref(type, id) });
   await add('appStoreVersion', 'appStoreVersions', version.id);
-  for (const tip of await all(`apps/${APP}/inAppPurchasesV2`)) { const v = (await get(`v2/inAppPurchases/${tip.id}/versions`))[0]; await add('inAppPurchaseVersion', 'inAppPurchaseVersions', v.id); }
+  if (!MAC) for (const tip of await all(`apps/${APP}/inAppPurchasesV2`)) { // they go to review once, with the phone version
+    const v = (await get(`v2/inAppPurchases/${tip.id}/versions`))[0]; await add('inAppPurchaseVersion', 'inAppPurchaseVersions', v.id); }
   console.log('sent:', (await change('reviewSubmissions', open.id, { submitted: true })).data.attributes.state, open.id);
 }

@@ -4,7 +4,7 @@
     python3 store/pictures.py <raw folder>            all of them
     python3 store/pictures.py <raw folder> --shoot    takes the raw pictures first (build the game before)
 
-The raw ones are <en|fi>-<iphone|ipad>-<name>.png, taken without a window by tools/picture.py; the finished ones go to
+The raw ones are <en|fi>-<iphone|ipad|mac>-<name>.png, taken without a window by tools/picture.py; the finished ones go to
 store/<language>/<device>/<n>.jpg, which store/upload.mjs sends.
 """
 import argparse
@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
 FONT = ("/System/Library/Fonts/Avenir Next.ttc", 0)  # Bold
-SIZES = {"iphone": (2868, 1320, 210, 112), "ipad": (2752, 2064, 300, 150)}  # width, height, room for the headline, letters
+SIZES = {"iphone": (2868, 1320, 210, 112), "ipad": (2752, 2064, 300, 150), "mac": (2880, 1800, 240, 126)}  # width, height, room for the headline, letters
 LANGUAGES = {"en": "en-US", "fi": "fi"}
 
 # In the order of the store: the first two are seen in the search. Name, headlines, and what the game is told to do.
@@ -24,7 +24,7 @@ SPOT = {"iphone": "560,215", "ipad": "800,470"}  # bare ground above the men
 ATTACK = {"en": "#Attack", "fi": "#Hyökkää"}
 SHOTS = [
     ("hold", {"en": "Hold the knoll until help comes", "fi": "Pidä kumpare, kunnes apu tulee"},
-     lambda l, d: ["--mission=vastaisku", "--touch-do=tap:#×1/tap:#×2/wait:22/shot"]),
+     lambda l, d: ["--mission=vastaisku", "--touch-do=tap:#×1/tap:#×2/wait:42/shot"]),
     ("plan", {"en": "See the attack before it starts", "fi": "Näe hyökkäys ennen kuin se alkaa"},
      lambda l, d: ["--mission=iskuosasto", "--demo=attack", f"--touch-do=contact/look:@enemy/tap:@enemy/wait:0.5/tap:{ATTACK[l]}/wait:1/shot"]),
     ("orders", {"en": "Tap, and the men go", "fi": "Napauta, ja miehet lähtevät"},
@@ -37,11 +37,24 @@ SHOTS = [
      lambda l, d: ["--mission=hylky", "--open=orders", "--touch-do=wait:2/shot"]),
 ]
 
+# The Mac has the mouse view: seconds of the battle instead of taps.
+MAC_SHOTS = [
+    ("fight", SHOTS[4][1], lambda l, d: ["--mission=iskuosasto", "--demo=attack", "--screenshot-on=MuzzleFlash"]),
+    ("plan", SHOTS[1][1], lambda l, d: ["--mission=iskuosasto", "--demo=attack", "--open=plan", "--screenshot-frame=1100"]),
+    ("hold", SHOTS[0][1], lambda l, d: ["--mission=vastaisku", "--screenshot-at=3"]),
+    ("winter", SHOTS[3][1], lambda l, d: ["--mission=latu", "--screenshot-at=3"]),
+    ("map", SHOTS[5][1], lambda l, d: ["--mission=hylky", "--open=orders", "--screenshot-at=0"]),
+]
+
+
+def shots(device):
+    return MAC_SHOTS if device == "mac" else SHOTS
+
 
 def shoot(raw, language, device, name, options):
     out = raw / f"{language}-{device}-{name}.png"
-    kind = ["--device", "iphone-max", "--scale", "3"] if device == "iphone" else ["--device", "ipad-pro"]
-    done = subprocess.run([str(HERE.parent / "tools/picture.py"), str(out), *kind, "--lang", language, "--timeout", "55", "--", *options(language, device)],
+    kind = ["--device", "iphone-max", "--scale", "3"] if device == "iphone" else ["--device", "ipad-pro"] if device == "ipad" else ["--window", "2880x1800"]
+    done = subprocess.run([str(HERE.parent / "tools/picture.py"), str(out), *kind, "--lang", language, "--timeout", "80", "--", *options(language, device)],
                           capture_output=True, text=True)
     return out.name, (done.stderr + done.stdout).strip()
 
@@ -90,7 +103,7 @@ def main():
     args = parser.parse_args()
     args.raw.mkdir(parents=True, exist_ok=True)
     only = args.only.split(",") if args.only else []
-    jobs = [(l, d, n, name, heads[l], options) for l in LANGUAGES for d in SIZES for n, (name, heads, options) in enumerate(SHOTS, 1)
+    jobs = [(l, d, n, name, heads[l], options) for l in LANGUAGES for d in SIZES for n, (name, heads, options) in enumerate(shots(d), 1)
             if all(o in (l, d, name) for o in only)]
     if args.shoot:
         with ThreadPoolExecutor(3) as pool:
