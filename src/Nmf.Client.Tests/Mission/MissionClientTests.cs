@@ -41,6 +41,13 @@ public class MissionClientTests
     }
 
     [Fact]
+    public void Briefing_LinesWrappedInTheFile_AreOneParagraph()
+    {
+        string bb = MarkdownLite.ToBbcode("The pilot, **Lieutenant\nSaarinen**, is alive.\nHe cannot move.\n\n- Call it early, as it takes\n  a minute.\n- Leave.\n# End\nGo.");
+        Assert.Equal("The pilot, [b]Lieutenant Saarinen[/b], is alive. He cannot move.\n\n  • Call it early, as it takes a minute.\n  • Leave.\n[font_size=24][b]End[/b][/font_size]\nGo.", bb);
+    }
+
+    [Fact]
     public void Markdown_HeadingsListsBoldAndBrackets()
     {
         var bb = MarkdownLite.ToBbcode("# Orders\n## Situation\nGo **now**.\n- one\n- [two]");
