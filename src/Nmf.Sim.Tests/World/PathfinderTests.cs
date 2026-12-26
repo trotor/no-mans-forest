@@ -233,6 +233,7 @@ public class PathfinderTests
     }
 
     [Fact]
+    [Trait("Category", "Timing")]
     public void KilometreCountryside_LongPaths_AreFastAndAllocateLittle()
     {
         var map = Countryside(1000);
@@ -251,6 +252,7 @@ public class PathfinderTests
     }
 
     [Fact]
+    [Trait("Category", "Timing")]
     public void KilometreMap_TargetInAWalledPocket_RejectedQuickly()
     {
         var map = Countryside(1000);
@@ -274,6 +276,7 @@ public class PathfinderTests
     }
 
     [Fact]
+    [Trait("Category", "Timing")]
     public void Reachable_IsQuickOnAKilometreMap()
     {
         var map = Countryside(1000);

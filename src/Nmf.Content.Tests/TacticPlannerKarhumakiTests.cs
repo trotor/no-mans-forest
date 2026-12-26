@@ -17,6 +17,7 @@ namespace Nmf.Content.Tests;
 public class TacticPlannerKarhumakiTests
 {
     [Fact]
+    [Trait("Category", "Timing")]
     public void IskuosastoContact_PlansFireAndMovement_InTime()
     {
         string content = Path.Combine(CoreContentTests.RepoRoot(), "content", "core");

@@ -11,6 +11,7 @@ Needs the .NET 10 SDK and Godot 4.7 .NET (`godot-mono` on the PATH, or set `GODO
 
 ```bash
 dotnet build NoMansForest.slnx
+tools/test.sh                                              # only the tests the changes can affect, side by side; also: main, --all, --list
 dotnet test NoMansForest.slnx                                                     # about 1,600 tests, about 20 s
 dotnet test src/Nmf.Sim.Tests --filter "FullyQualifiedName~PathfinderTests"       # one class (or a method name)
 
@@ -19,7 +20,10 @@ python3 -m unittest discover -s tools/mapgen/tests -t .    # also tools/art/test
 
 tools/run_game.sh                                          # builds, then opens the start page
 tools/run_game.sh -- --mission=iskuosasto --lang=fi        # straight into a mission
-tools/run_game.sh -- --mission=iskuosasto --demo=attack --screenshot=/tmp/a.png --screenshot-at=30   # saves a picture and quits
+
+# A picture without a window (Mac): never takes the focus from the user. Build first; devices: iphone-se, iphone, iphone-max, ipad, ipad-pro
+tools/picture.py /tmp/a.png --device iphone -- --mission=iskuosasto --touch-do=wait:1/shot
+tools/picture.py /tmp/b.png --window 1280x800 -- --mission=iskuosasto --demo=attack --screenshot-at=30
 
 # Headless: map check and balance probes
 dotnet run --project src/Nmf.Cli -- map-info content/core/maps/karhumaki.tmx
@@ -28,7 +32,11 @@ dotnet run --project src/Nmf.Cli -- probe-rescue --mission hylky --seeds 8
 ```
 
 Tests with wall-clock limits use `TimingCollection.Budget`; `NMF_TIMING_FACTOR=4` stretches the limits on a slow machine
-(CI does this). Pushing a `v*` tag builds the Windows, macOS and Linux releases.
+(CI does this). Mark such a test `[Trait("Category", "Timing")]`: `tools/test.sh` leaves it out when the computer is busy. Pushing a `v*` tag builds the Windows, macOS and Linux releases.
+
+How much to test: finish a batch of changes, then run `tools/test.sh` once, with a picture or two of what changed on the
+screen, taken with `tools/picture.py` (`run_game.sh` opens a window and takes the focus: only for playing). The balance
+probes only when a mission or the combat rules changed. CI runs everything for a pull request.
 
 ## Architecture
 

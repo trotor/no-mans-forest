@@ -61,6 +61,9 @@ public partial class GameRoot : Node2D
 
     public override async void _Ready()
     {
+        // tools/picture.py: without a window the size comes over the debugger, a few frames late.
+        for (int i = 0; i < 300 && DisplayServer.GetName() == "embedded" && DisplayServer.WindowGetSize().X < 200; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool firstStart = !_windowSetUp;
         if (!_windowSetUp) // once: a scene reload (a mission started, tried again) keeps the window as the player left it
         {

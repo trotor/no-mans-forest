@@ -139,6 +139,7 @@ public class FogOfWarTests
     }
 
     [Fact]
+    [Trait("Category", "Timing")]
     public void KilometreMap_MovingSquad_UpdatesQuickly()
     {
         var map = new GridMap(1000, 1000, ["none"]);

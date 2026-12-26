@@ -78,6 +78,7 @@ public class KarhumakiMapTests
     }
 
     [Fact]
+    [Trait("Category", "Timing")]
     public void TwoMinuteAdvance_IsDeterministic_AndFast()
     {
         var root = CoreContentTests.RepoRoot();
@@ -118,6 +119,7 @@ public class KarhumakiMapTests
     }
 
     [Fact]
+    [Trait("Category", "Timing")]
     public void LongestOrders_AcrossTheMap_AreQuick()
     {
         var map = Map.Value;
