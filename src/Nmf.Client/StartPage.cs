@@ -4,7 +4,7 @@ using Nmf.Content.Missions;
 
 namespace Nmf.Client;
 
-public enum StartAction { Resume, StartOver, Play, Daily, Campaign, Missions, Settings, Quit }
+public enum StartAction { Resume, StartOver, Play, Daily, Campaign, Missions, Settings, Support, Quit }
 
 /// <summary>Whether the save can be gone on with, and if not, why.</summary>
 public enum SaveState { Fits, OtherVersion, OtherPlatoon }
@@ -22,9 +22,10 @@ public static class StartPage
     /// <param name="save">The save to go on with (<see cref="SaveChoice"/>).</param>
     /// <param name="campaign">The campaign to play when every mission is won.</param>
     /// <param name="today">For the battle of the day; it waits until some mission is won, so that a new player has one clear way in.</param>
+    /// <param name="shop">The package has a shop: the game can be supported.</param>
     /// <param name="computer">Not a phone or a tablet: there the system closes the game.</param>
     public static IReadOnlyList<StartButton> Buttons(SavedGame? save, SaveState state, IReadOnlyList<MissionLoader.Entry> missions, MissionProgress progress,
-        (string Id, string Title)? campaign, string language, bool computer, DateOnly today)
+        (string Id, string Title)? campaign, string language, bool computer, DateOnly today, bool shop = false)
     {
         bool fi = language == "fi";
         var buttons = new List<StartButton>();
@@ -34,6 +35,8 @@ public static class StartPage
             buttons.Add(new StartButton(StartAction.Daily, fi ? "Päivän taistelu" : "Battle of the day", DailyDetail(daily, progress.DailyOf(today), missions, language), buttons.Count == 0));
         buttons.Add(new StartButton(StartAction.Missions, fi ? "Kampanja ja tehtävät" : "Campaign and missions", "", buttons.Count == 0));
         buttons.Add(new StartButton(StartAction.Settings, fi ? "Asetukset" : "Settings", ""));
+        if (shop)
+            buttons.Add(new StartButton(StartAction.Support, fi ? "Tue peliä" : "Support", ""));
         if (computer)
             buttons.Add(new StartButton(StartAction.Quit, fi ? "Lopeta" : "Quit", ""));
         return buttons;

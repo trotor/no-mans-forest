@@ -142,6 +142,21 @@ internal static class Look
         theme.SetStylebox("scroll", "VScrollBar", Groove(new Color(0, 0, 0, 0.12f), 3));
         foreach (var state in new[] { "grabber", "grabber_highlight", "grabber_pressed" })
             theme.SetStylebox(state, "VScrollBar", Groove(new Color(0.35f, 0.28f, 0.16f, 0.7f), 3));
+        // Fields to write in lie on the paper of a sheet.
+        StyleBoxFlat Field(Color edge)
+        {
+            var box = new StyleBoxFlat { BgColor = new Color(1, 0.98f, 0.92f, 0.75f), BorderColor = edge, ContentMarginLeft = 12, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 4 };
+            box.SetBorderWidthAll(2);
+            box.SetCornerRadiusAll(6);
+            return box;
+        }
+        theme.SetStylebox("normal", "LineEdit", Field(new Color(0.4f, 0.32f, 0.18f, 0.5f)));
+        theme.SetStylebox("focus", "LineEdit", Field(new Color("8a6428")));
+        theme.SetColor("font_color", "LineEdit", Ink);
+        theme.SetColor("font_placeholder_color", "LineEdit", Ink with { A = 0.5f });
+        theme.SetColor("caret_color", "LineEdit", Ink);
+        foreach (string state in new[] { "clear_button_color", "clear_button_color_pressed" })
+            theme.SetColor(state, "LineEdit", Ink with { A = 0.6f });
         theme.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = new Color(0.4f, 0.32f, 0.18f, 0.5f), Thickness = 2 });
     }
 

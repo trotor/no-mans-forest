@@ -57,6 +57,13 @@ internal static class TouchScale
             Mathf.Max(0, (window.X - safe.End.X) * unit), Mathf.Max(0, (window.Y - safe.End.Y) * unit));
     }
 
+    /// <summary>How much of the screen the keyboard has, from below; 0 when it is not open.</summary>
+    public static float Keyboard(Viewport viewport) => !OS.HasFeature("mobile") ? KeyboardArg
+        : DisplayServer.VirtualKeyboardGetHeight() * viewport.GetVisibleRect().Size.Y / Mathf.Max(1, DisplayServer.WindowGetSize().Y);
+
+    /// <summary><c>--keyboard=209</c>: as if a keyboard this high were open, for pictures.</summary>
+    private static readonly float KeyboardArg = Numbers("--keyboard=", ',') is [var high] ? high : 0;
+
     private static float[] Numbers(string option, char separator)
     {
         var parts = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith(option, StringComparison.Ordinal))?[option.Length..].Split(separator) ?? [];

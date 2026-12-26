@@ -120,7 +120,7 @@ nothing selected) or the Menu button opens the game menu: resume, restart, back 
 
 Other options: `--window=1280x800`, `--zoom=0.5`, `--look=466,552` (camera on a point, metres), `--reveal` (show everything), `--map=skirmish` (a bare map without a mission),
 `--demo` (everyone marches to the map centre), `--demo=attack` (the platoon attacks on its own; used for the
-screenshots above), `--open=orders|map` (with `--menu`: `daily|challenge|missions|settings`), `--seed=<n>`, `--resume` (the saved mission), `--save-at=<s>` (save and quit),
+screenshots above), `--open=orders|map` (with `--menu`: `daily|challenge|missions|settings|support|men|credits`), `--shop=none|given` (from the project only: a shop that costs nothing, to try the support page), `--seed=<n>`, `--resume` (the saved mission), `--save-at=<s>` (save and quit),
 `--screenshot=<png>` with `--screenshot-at=<s>` or `--screenshot-on=Explosion|MuzzleFlash`. Demos and screenshots use seed 1942.
 
 ### Controls
@@ -156,7 +156,7 @@ screenshots above), `--open=orders|map` (with `--menu`: `daily|challenge|mission
 | Portrait cards | click selects, double click centres the camera · K: large / small / icon cards |
 | Hover an enemy, a "?" or a last-seen mark | what our men can tell: what was heard or seen, how far, how long ago |
 | V | sounds as marks: heard shots, cracks and blasts drawn on the map (on by itself with `--mute`) |
-| Settings (main menu, Esc menu) | volumes, mute, sounds as marks, language, full screen, interface size, cards, follow |
+| Settings (main menu, Esc menu) | volumes, mute, sounds as marks, language, full screen, interface size, cards, follow, credits and licences |
 | L | follow the men: pan and zoom freely while they stay in view, the camera goes after them |
 | O | clear outlines: the men rimmed in black and their side's colour |
 | F5 | save the mission |
@@ -376,6 +376,10 @@ icon are drawn by `python3 -m tools.art.splash`, the start page by `python3 -m t
 The iPhone and iPad app is built on a Mac with Xcode: `tools/iphone.sh --build <n>` checks the content and the saves
 compiled ahead of time (`tools/aot-check`), exports, signs and checks the package; `--upload` sends it to TestFlight.
 
+The whole game is free. The iPhone and iPad app has a page *Support* for leaving a tip through the App Store (`src/Nmf.Shop/Shop.swift`,
+`src/Nmf.Game/Shop.cs`; the feature `shop` of the export preset turns it on). A tip gives no advantage in battle: as thanks the
+player may give the men names and faces of their own, which only the eye sees.
+
 ### Build and test
 
 ```bash
@@ -537,7 +541,12 @@ laitteilla. Tietokoneella sitä voi kokeilla valinnalla `--touch`, jolloin hiiri
 - **Raahaus ja nipistys:** siirrä ja zoomaa karttaa.
 
 Kun peli poistuu ruudulta, se pysähtyy ja tallentaa tehtävän itse, erilleen pelaajan omasta tallennuksesta. *Jatka*
-jatkaa siitä. iPhone-sovellus tehdään Macissa komennolla `tools/iphone.sh --build <n>`; `--upload` lähettää sen
+jatkaa siitä.
+
+Koko peli on ilmainen. iPhone- ja iPad-sovelluksessa on sivu *Tue peliä*, jolla voi antaa tipin App Storen kautta. Tippi ei
+anna etua taistelussa: kiitoksena saa antaa omille miehille nimet ja kasvot. Tekijät ja lisenssit ovat asetusten lopussa.
+
+iPhone-sovellus tehdään Macissa komennolla `tools/iphone.sh --build <n>`; `--upload` lähettää sen
 TestFlightiin.
 
 ### Laajentaminen

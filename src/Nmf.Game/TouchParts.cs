@@ -85,7 +85,7 @@ public partial class SquadCard : Button
     {
         SetPressedNoSignal(TouchSquads.Lit(Session, Squad));
         var own = Session.OwnUnits.ToList();
-        var bars = Session.CardUnits.Where(u => u.Squad == Squad).Select(u => (UnitNames.PortraitIndex(Math.Max(0, own.IndexOf(u))), TouchText.Bar(u))).ToArray();
+        var bars = Session.CardUnits.Where(u => u.Squad == Squad).Select(u => (UnitNames.Face(u, Math.Max(0, own.IndexOf(u))), TouchText.Bar(u))).ToArray();
         if (bars.SequenceEqual(_bars))
             return;
         _bars = bars;

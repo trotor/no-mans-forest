@@ -31,6 +31,7 @@ public partial class Sheet : Control
 
     private PanelContainer _paper = null!;
     private VBoxContainer _column = null!;
+    private Control _head = null!, _line = null!;
 
     public override void _Ready()
     {
@@ -53,8 +54,8 @@ public partial class Sheet : Control
         head.AddChild(title);
         if (Closed is not null)
             head.AddChild(Ui.TouchButton(CloseText, () => Closed()));
-        _column.AddChild(head);
-        _column.AddChild(new HSeparator());
+        _column.AddChild(_head = head);
+        _column.AddChild(_line = new HSeparator());
         Body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         Scroll.SizeFlagsVertical = SizeFlags.ExpandFill;
         var clear = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -66,7 +67,7 @@ public partial class Sheet : Control
         Fit();
     }
 
-    private bool _scrolls;
+    private bool _scrolls, _typing;
 
     public override void _Process(double delta)
     {
@@ -78,8 +79,16 @@ public partial class Sheet : Control
 
     private void Fit()
     {
-        Footer.Visible = Footer.GetChildCount() > 0;
+        // While a name or a code is typed the keyboard has over half of a phone: the rest is for the field.
+        float keyboard = TouchScale.Keyboard(GetViewport());
+        _head.Visible = _line.Visible = keyboard == 0;
+        Footer.Visible = keyboard == 0 && Footer.GetChildCount() > 0;
         var safe = TouchScale.Screen(GetViewport()).Safe;
+        if (keyboard > 0)
+            safe = safe with { H = Mathf.Max(60, GetViewport().GetVisibleRect().Size.Y - keyboard - safe.Y) };
+        if (keyboard > 0 && !_typing && GetViewport().GuiGetFocusOwner() is { } field && Body.IsAncestorOf(field))
+            Callable.From(() => Scroll.EnsureControlVisible(field)).CallDeferred();
+        _typing = keyboard > 0;
         float width = Mathf.Min(Widest, safe.W);
         // All but the body: what the paper would take with nothing scrolling.
         float rest = _paper.GetCombinedMinimumSize().Y - Scroll.GetCombinedMinimumSize().Y;

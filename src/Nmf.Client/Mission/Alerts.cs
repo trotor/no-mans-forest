@@ -98,7 +98,7 @@ public static class Alerts
     /// <summary>Our medic has bound a man's wound (spec 2026-10-11-campaign-design §9b); null for the other side's.</summary>
     public static string? Bandaged(Nmf.Sim.Events.UnitBandaged bound, Nmf.Sim.Simulation sim, Side player, string language) =>
         sim.FindUnit(bound.Patient) is { } patient && patient.Side == player
-            ? (language == "fi" ? "Haava sidottu: " : "Wound bound: ") + (patient.Name ?? "")
+            ? (language == "fi" ? "Haava sidottu: " : "Wound bound: ") + (patient.Name is { } name ? UnitNames.Shown(name) : "")
             : null;
 
     /// <summary>A hidden objective a mission event has revealed.</summary>

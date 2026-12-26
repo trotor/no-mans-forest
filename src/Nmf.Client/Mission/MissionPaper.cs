@@ -104,7 +104,7 @@ public static class MissionPaper
     public static string RosterLine(Unit unit, Func<WeaponDef, string> weaponName, string language = "en")
     {
         bool fi = language == "fi";
-        var parts = new List<string> { unit.Name ?? "?" };
+        var parts = new List<string> { unit.Name is { } name ? UnitNames.Shown(name) : "?" };
         if (unit.IsTough)
             parts[0] += " ★";
         if (unit.Weapon is { } weapon)

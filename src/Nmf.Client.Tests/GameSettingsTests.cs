@@ -22,11 +22,11 @@ public class GameSettingsTests
     public void RoundTrip()
     {
         var s = new GameSettings { Master = 55, Music = 0, Mute = true, SoundMarks = true, Language = "fi", Fullscreen = true, UiScalePct = 150, CardSize = "icon", FollowAtStart = true };
-        Assert.Equal(s, GameSettings.FromJson(s.ToJson()));
+        Assert.Equal(s.ToJson(), GameSettings.FromJson(s.ToJson()).ToJson());
     }
 
     [Fact]
-    public void BrokenJson_GivesDefaults() => Assert.Equal(new GameSettings(), GameSettings.FromJson("{ not json"));
+    public void BrokenJson_GivesDefaults() => Assert.Equal(new GameSettings().ToJson(), GameSettings.FromJson("{ not json").ToJson());
 
     [Fact]
     public void PartialAndOutOfRange_FallBackAndClamp()

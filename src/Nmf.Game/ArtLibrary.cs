@@ -61,6 +61,10 @@ public sealed class ArtLibrary
     /// <summary>How many of the world's pixels one art pixel is.</summary>
     public float ObjectScale => Coords.PixelsPerCell / Catalog.PixelsPerMetre;
 
+    /// <summary>The faces of our men side by side, for a page without the rest of the art.</summary>
+    public static Texture2D Faces(string contentRoot) =>
+        Texture(Path.Combine(contentRoot, "core", "art", "portraits", "finnish.png"), PortraitCount * PortraitSize, PortraitSize);
+
     /// <summary>One man's face.</summary>
     public AtlasTexture Portrait(Side side, int index) =>
         new() { Atlas = _portraits[side], Region = new Rect2(index % PortraitCount * PortraitSize, 0, PortraitSize, PortraitSize) };

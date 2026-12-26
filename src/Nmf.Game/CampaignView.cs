@@ -141,7 +141,7 @@ public partial class CampaignView : CanvasLayer
             Ink(grid, 15).Text = CampaignText.SlotLabel(mission, slot, Language);
 
             string label = CampaignText.SlotLabel(mission, slot, Language);
-            var names = men.Select(m => m.Name).Append(fi ? "— ei ketään —" : "— nobody —").ToList();
+            var names = men.Select(m => UnitNames.Shown(m.Name)).Append(fi ? "— ei ketään —" : "— nobody —").ToList();
             // A slot the player has set can go back to the rules on its own.
             if (CampaignLineup.Pick(State, slot) is { Man: not null } or { Empty: true })
                 names.Add(fi ? "Automaattinen" : "Automatic");

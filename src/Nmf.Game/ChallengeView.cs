@@ -38,7 +38,11 @@ public partial class ChallengeView : CanvasLayer
         };
         _field.AddThemeFontSizeOverride("font_size", 20);
         _field.TextChanged += _ => Look();
-        _field.TextSubmitted += _ => Play();
+        _field.TextSubmitted += _ =>
+        {
+            _field.ReleaseFocus(); // the keyboard goes away, code or no code
+            Play();
+        };
         var paste = Ui.TouchButton(fi ? "Liitä" : "Paste", () =>
         {
             _field.Text = DisplayServer.ClipboardGet().ReplaceLineEndings(" ").Trim();

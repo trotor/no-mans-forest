@@ -47,7 +47,7 @@ public static class ObjectiveGuide
         if (objective.Item is { } item)
         {
             if (session.OwnUnits.FirstOrDefault(u => u.Items.Any(i => i.Id == item)) is { } carrier)
-                return new Target(carrier.Position, (fi ? "Käskyt: " : "The papers: ") + (carrier.Name ?? ""), null);
+                return new Target(carrier.Position, (fi ? "Käskyt: " : "The papers: ") + (carrier.Name is { } his ? UnitNames.Shown(his) : ""), null);
             // The briefing says the enemy leader has them: once he has been seen, that is where to go.
             var holder = session.Sim.Units.FirstOrDefault(u => u.Side != session.PlayerSide && u.Items.Any(i => i.Id == item));
             if (holder is { IsLeader: true } || holder is { IsOutOfAction: true })

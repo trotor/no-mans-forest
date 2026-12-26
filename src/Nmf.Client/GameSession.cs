@@ -875,7 +875,7 @@ public sealed class GameSession
             return SquadName(squads[0], language);
         if (men.Count > 2)
             return fi ? $"{men.Count} miestä" : $"{men.Count} men";
-        return string.Join(", ", men.Select(m => name?.Invoke(m) ?? m.Name ?? m.Id.ToString()));
+        return string.Join(", ", men.Select(m => name?.Invoke(m) ?? (m.Name is { } his ? UnitNames.Shown(his) : m.Id.ToString())));
     }
 
     public void OrderStance(Stance stance)

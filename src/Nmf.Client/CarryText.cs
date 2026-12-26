@@ -11,7 +11,7 @@ public static class CarryText
         bool fi = language == "fi";
         if (unit.Carrying is { } carried)
         {
-            string name = Surname(sim.FindUnit(carried)?.Name);
+            string name = sim.FindUnit(carried)?.Name is { } his ? Surname(UnitNames.Shown(his)) : "";
             return fi ? $"Kantaa: {name}" : $"Carrying {name}";
         }
         if (unit.CarriedBy is not null)
@@ -24,5 +24,5 @@ public static class CarryText
     }
 
     /// <summary>"Sotm. Saarinen" → "Saarinen": the rank left off, as on a small card.</summary>
-    private static string Surname(string? name) => name is null ? "" : name.Split(' ')[^1];
+    private static string Surname(string name) => name.Split(' ')[^1];
 }

@@ -679,7 +679,7 @@ public partial class Hud : BattleHud
 
         var portrait = new TextureRect
         {
-            Texture = Art.Portrait(unit.Side, UnitNames.PortraitIndex(index)),
+            Texture = Art.Portrait(unit.Side, UnitNames.Face(unit, index)),
             CustomMinimumSize = new Vector2(96, 96),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,

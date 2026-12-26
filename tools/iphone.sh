@@ -42,9 +42,16 @@ for icon in "$OUT"/Nmf/Images.xcassets/AppIcon.appiconset/*.png; do
   sips -z "$side" "$side" tools/art/icon-1024.png --out "$icon" > /dev/null
 done
 
+# The tips are part of the main program: Godot's project has an empty Swift file for this. The game looks the functions up by name, so the
+# linker has to publish them and strip has to leave them.
+cp src/Nmf.Shop/Shop.swift "$OUT/Nmf/dummy.swift"
+SHOP=$(sed -n 's/^@_cdecl("\([a-z_]*\)").*/\1/p' src/Nmf.Shop/Shop.swift)
+[ "$(wc -w <<< "$SHOP")" -eq 7 ] || { echo "the shop's functions were not found in Shop.swift" >&2; exit 1; }
+
 echo "3/5 archive"
 xcodebuild -project "$OUT/Nmf.xcodeproj" -scheme Nmf -configuration Release -destination 'generic/platform=iOS' -archivePath "$OUT/Nmf.xcarchive" \
-  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" archive > "$OUT/archive.txt" 2>&1 || { grep -m 10 error: "$OUT/archive.txt" >&2; exit 1; }
+  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" STRIP_STYLE=non-global \
+  OTHER_LDFLAGS="$(for f in $SHOP; do printf -- "-Wl,-u,_$f -Wl,-exported_symbol,_$f "; done) -Wl,-exported_symbol,__mh_execute_header" archive > "$OUT/archive.txt" 2>&1 || { grep -m 10 error: "$OUT/archive.txt" >&2; exit 1; }
 # Missions, maps, art and sounds lie beside the executable as on the other systems; signing comes after this.
 cp -R content "$APP/content"
 find "$APP/content" -name .DS_Store -delete
@@ -71,6 +78,8 @@ rm -rf "$OUT/look"; mkdir "$OUT/look"; unzip -q "$OUT/Nmf.ipa" -d "$OUT/look"
 IN=$OUT/look/Payload/Nmf.app
 codesign --verify --deep --strict "$IN"
 diff -rq -x .DS_Store content "$IN/content"
+EXPORTS=$(xcrun dyld_info -exports "$IN/Nmf")
+for f in $SHOP; do grep -qw "_$f" <<< "$EXPORTS" || { echo "the main program lacks $f" >&2; exit 1; }; done
 plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$IN/Info.plist"; }
 [ "$(plist CFBundleIdentifier)" = "$BUNDLE" ] && [ "$(plist CFBundleVersion)" = "$BUILD" ] && [ "$(plist CFBundleShortVersionString)" = "$VERSION" ] \
   || { echo "the package has another name or number" >&2; exit 1; }

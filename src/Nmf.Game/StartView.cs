@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Nmf.Client;
 
@@ -14,6 +15,8 @@ public partial class StartView : CanvasLayer
     public IReadOnlyList<StartButton> Buttons { get; set; } = [];
     public string Language { get; set; } = "en";
     public Action<StartButton> Pressed { get; set; } = _ => { };
+    /// <summary>The player has left a tip; asked again each frame, as the store answers when it does.</summary>
+    public Func<bool> Supporter { get; set; } = () => false;
     /// <summary>Why the mission could not start or go on, if it could not.</summary>
     public string? Error { get; set; }
 
@@ -22,6 +25,7 @@ public partial class StartView : CanvasLayer
 
     private TextureRect _back = null!, _soldier = null!;
     private VBoxContainer _column = null!;
+    private PanelContainer _badge = null!;
     private Label _title = null!, _subtitle = null!;
 
     public override void _Ready()
@@ -37,7 +41,12 @@ public partial class StartView : CanvasLayer
         _title = new Label { Text = "No Man's Forest" };
         _title.AddThemeConstantOverride("outline_size", 8);
         _title.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.08f, 0.08f, 0.8f));
-        _column.AddChild(_title);
+        _badge = new PanelContainer { Visible = false, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        _badge.AddThemeStyleboxOverride("panel", Look.BrassPlate(false, 10, 4));
+        Sheet.Text(_badge, Language == "fi" ? "★ Tukija" : "★ Supporter", 15).AutowrapMode = TextServer.AutowrapMode.Off;
+        var top = Ui.Row(_title, _badge);
+        top.Alignment = BoxContainer.AlignmentMode.Begin;
+        _column.AddChild(top);
         _subtitle = new Label
         {
             Text = Language == "fi" ? "Ryhmätaktiikkaa Karjalan metsissä 1942" : "Squad tactics in the Karelian forest, 1942",
@@ -52,12 +61,27 @@ public partial class StartView : CanvasLayer
             Sheet.Text(note, error, 14, Sheet.Alarm);
             _column.AddChild(note);
         }
+        // The settings and the support side by side: a phone on its side has room for four rows.
+        HBoxContainer? pair = null;
         foreach (var button in Buttons)
-            Sheet.Item(_column, button.Title, button.Detail, () => Pressed(button), button.Primary);
+        {
+            Container into = _column;
+            if (button.Action is StartAction.Settings or StartAction.Support && Buttons.Any(b => b.Action == StartAction.Support))
+            {
+                if (pair is null)
+                    _column.AddChild(pair = Ui.Row());
+                into = pair;
+            }
+            Sheet.Item(into, button.Title, button.Detail, () => Pressed(button), button.Primary);
+        }
         Place();
     }
 
-    public override void _Process(double delta) => Place();
+    public override void _Process(double delta)
+    {
+        _badge.Visible = Supporter();
+        Place();
+    }
 
     private static TextureRect Picture(Control root, string path)
     {

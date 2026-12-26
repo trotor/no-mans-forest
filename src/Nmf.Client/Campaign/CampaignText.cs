@@ -79,7 +79,7 @@ public static class CampaignText
 
     /// <summary>"Alik. Korpela — Kokenut (30 p): valitse erikoistuminen".</summary>
     public static string SpecialiseLine(CampaignManState man, string language) =>
-        $"{man.Name} — {Standing(man, language)}: {(language == "fi" ? "valitse erikoistuminen" : "choose a specialty")}";
+        $"{UnitNames.Shown(man.Name)} — {Standing(man, language)}: {(language == "fi" ? "valitse erikoistuminen" : "choose a specialty")}";
 
     /// <summary>Who goes, slot by slot: "Alik. Korpela (johtaja) — Suomi KP/-31 — Kokenut (33 p), tarkka-ampuja".</summary>
     public static IReadOnlyList<string> Lineup(MissionSpec mission, CampaignState state, Func<string, string> weaponName, string language)
@@ -93,7 +93,7 @@ public static class CampaignText
             if (fill[i] is not { } man)
                 continue;
             string leader = mission.Player[i].Leader ? fi ? " (johtaja)" : " (leader)" : "";
-            lines.Add($"{man.Name}{leader} — {weaponName(weapons[i] ?? mission.Player[i].Weapon)} — {Standing(man, language)}");
+            lines.Add($"{UnitNames.Shown(man.Name)}{leader} — {weaponName(weapons[i] ?? mission.Player[i].Weapon)} — {Standing(man, language)}");
         }
         return lines;
     }
@@ -111,7 +111,7 @@ public static class CampaignText
 
         void Add(string label, IEnumerable<CampaignManState> men)
         {
-            var names = men.Select(m => m.Name).ToList();
+            var names = men.Select(m => UnitNames.Shown(m.Name)).ToList();
             if (names.Count > 0)
                 lines.Add($"{label}: {string.Join(", ", names)}");
         }
@@ -124,13 +124,13 @@ public static class CampaignText
         return reports.Select(r =>
         {
             if (r.Status == ManStatus.Fallen)
-                return $"{r.Name}: {(fi ? "kaatui" : "fell")}";
+                return $"{UnitNames.Shown(r.Name)}: {(fi ? "kaatui" : "fell")}";
             string deeds = r.Hits > 0 || r.Kills > 0 ? fi ? $" (osumia {r.Hits}, kaatoja {r.Kills})" : $" (hits {r.Hits}, kills {r.Kills})" : "";
             string stands = r.Status == ManStatus.Recovering
                 ? fi ? "toipuu, ei mukana seuraavassa tehtävässä" : "recovering, out of the next mission"
                 : StatusText(r.Status, language);
             string up = r.LevelAfter > r.LevelBefore ? $" — {(fi ? "nyt" : "now")} {LevelName(r.LevelAfter, language)}" : "";
-            return $"{r.Name}: +{r.Xp} {(fi ? "kokemusta" : "XP")}{deeds} — {stands}{up}";
+            return $"{UnitNames.Shown(r.Name)}: +{r.Xp} {(fi ? "kokemusta" : "XP")}{deeds} — {stands}{up}";
         }).ToList();
     }
 

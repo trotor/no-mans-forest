@@ -68,6 +68,7 @@ public partial class SettingsView : CanvasLayer
                 (false, false) => "Show the attack plan first (double click on an enemy)",
             }, Settings.PreviewAttacks, v => Settings = Settings with { PreviewAttacks = v });
         Ink(column, fi ? "Kieli vaihtuu kokonaan seuraavassa tehtävässä." : "The language changes fully from the next mission.", 14);
+        Sheet.Item(column, fi ? "Tekijät ja lisenssit" : "Credits and licences", "", () => AddSibling(new CreditsView { Language = Language }));
         if (touch)
             return;
         column.AddChild(new HSeparator());

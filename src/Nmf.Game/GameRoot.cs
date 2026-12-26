@@ -72,6 +72,8 @@ public partial class GameRoot : Node2D
             SetupWindow();
             _windowSetUp = true;
             Settings = LoadSettings();
+            UnitNames.Looks = Settings.Men;
+            Shop.Open(OS.GetCmdlineUserArgs().Where(a => a.StartsWith("--shop=", StringComparison.Ordinal)).Select(a => a["--shop=".Length..]).FirstOrDefault());
             // What the settings choose for a start; K, L and V change these while playing.
             Hud.CardSizeChoice = CardSizeOf(Settings.CardSize);
             FollowOn = Settings.FollowAtStart;
@@ -467,6 +469,8 @@ public partial class GameRoot : Node2D
         _hud.OnEvents(events, result);
         if (result is not null && !_automated)
             SaveFiles.DeleteAuto(); // over: nothing to go on with
+        // The first victory of all is thanked with one word of how the game can be supported.
+        string[] mention = result is { Success: true } && Shop.Here && !Shop.Supporter && !LoadProgress().AnyWon ? [SupportText.Mention(_session.Language)] : [];
         if (result is not null && _campaign is { } c && !_campaignRecorded && _session.Tally is { } tally)
         {
             // The campaign takes what the mission left on the platoon (not for demos and screenshots).
@@ -482,6 +486,7 @@ public partial class GameRoot : Node2D
             var lines = CampaignText.Report(reports, _session.Language).ToList();
             if (outcome.Success && CampaignText.Captured(outcome.Captured ?? [], id => _session.Sim.Units.FirstOrDefault(u => u.Weapon?.Id == id)?.Weapon!.Name ?? id, _session.Language) is { } spoils)
                 lines.Add(spoils);
+            lines.AddRange(mention);
             _hud.ShowReport(c.State.Completed ? fi ? "Kampanja on päättynyt. Joukkue:" : "The campaign is over. The platoon:"
                 : fi ? "Joukkue:" : "The platoon:", lines);
         }
@@ -490,7 +495,7 @@ public partial class GameRoot : Node2D
             var progress = LoadProgress();
             progress.Record(_session.Mission!.Id, result, DateTime.Now);
             if (_campaign is null)
-                ShowShare(_session, result, progress);
+                ShowShare(_session, result, progress, mention);
             if (!_automated)
                 SaveProgress(progress);
         }

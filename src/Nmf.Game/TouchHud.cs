@@ -660,7 +660,7 @@ public partial class TouchHud : BattleHud
             row.CustomMinimumSize = new Vector2(0, 60);
             row.AddChild(new TextureRect
             {
-                Texture = Art.Portrait(unit.Side, UnitNames.PortraitIndex(Math.Max(0, Session.OwnUnits.ToList().IndexOf(unit)))), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                Texture = Art.Portrait(unit.Side, UnitNames.Face(unit, Math.Max(0, Session.OwnUnits.ToList().IndexOf(unit)))), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 MouseFilter = Control.MouseFilterEnum.Ignore, Position = new Vector2(6, 5), Size = new Vector2(47, 47),
             });
             var text = new Label { MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center, ClipText = true };

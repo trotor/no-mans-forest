@@ -31,8 +31,8 @@ Check("campaign", () =>
 Check("sounds", () => $"{AudioCatalogLoader.Load(Path.Combine(core, "audio", "sounds.yaml")).Cues.Count} cues");
 Check("settings", () =>
 {
-    var settings = new GameSettings { Master = 33, Language = "fi" };
-    if (GameSettings.FromJson(settings.ToJson()) != settings || GameSettings.FromJson("{}") != new GameSettings())
+    var settings = new GameSettings { Master = 33, Language = "fi", Men = { ["Sotm. Aho"] = new("Väinölä", 3) } };
+    if (GameSettings.FromJson(settings.ToJson()).ToJson() != settings.ToJson() || !settings.ToJson().Contains("Sotm. Aho") || GameSettings.FromJson("{}").ToJson() != new GameSettings().ToJson())
         throw new InvalidDataException("the settings changed on the way");
     return "kept";
 });

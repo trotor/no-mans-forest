@@ -34,6 +34,9 @@ public sealed record GameSettings
     /// <summary>By touch: the game waits while the order buttons are open (spec 2026-12-25-touch-ui-tips-design §6).</summary>
     public bool PauseForOrders { get; set; } = true;
 
+    /// <summary>The names and faces a supporter has given the men (spec 2026-12-26-tips-design §2), by the men's own names.</summary>
+    public Dictionary<string, ManLook> Men { get; set; } = [];
+
     private static readonly JsonSerializerOptions Options = PlainJson.Default.Options;
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
@@ -60,6 +63,7 @@ public sealed record GameSettings
         Language = Language is "fi" or "en" ? Language : null,
         UiScalePct = UiScales.Contains(UiScalePct) ? UiScalePct : 100,
         CardSize = CardSizes.Contains(CardSize) ? CardSize : "small",
+        Men = (Men ?? []).Where(m => m.Value is not null).Select(m => (m.Key, Look: m.Value.Cleaned())).Where(m => !m.Look.IsPlain).ToDictionary(m => m.Key, m => m.Look),
     };
 
     /// <summary>A volume slider's percent as decibels for a bus; 0 % is silence.</summary>

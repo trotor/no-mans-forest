@@ -76,11 +76,36 @@ public partial class GameRoot
             AddChild(page);
         }
 
+        void OpenSupport()
+        {
+            SupportView page = null!;
+            page = new SupportView { Language = language, MenPressed = OpenMen, BackPressed = () => page.QueueFree() };
+            AddChild(page);
+        }
+
+        void OpenMen()
+        {
+            OwnMenView page = null!;
+            page = new OwnMenView
+            {
+                Men = ManLook.Men(campaigns.Select(c => c.Spec), missions), Looks = Settings.Men, Faces = ArtLibrary.Faces(contentRoot), Language = language,
+                Changed = (man, look) => Settings = (Settings with { Men = new(Settings.Men) { [man] = look } }).Clamped(),
+                BackPressed = () =>
+                {
+                    UnitNames.Looks = Settings.Men;
+                    SaveSettings(Settings);
+                    page.QueueFree();
+                },
+            };
+            AddChild(page);
+        }
+
         AddChild(new StartView
         {
             Language = language, Error = _menuError,
             Buttons = StartPage.Buttons(save, state, missions, progress,
-                campaigns.Count == 0 ? null : (campaigns[0].Spec.Id, campaigns[0].Spec.Title.In(language)), language, computer: !OS.HasFeature("mobile"), DateOnly.FromDateTime(DateTime.Now)),
+                campaigns.Count == 0 ? null : (campaigns[0].Spec.Id, campaigns[0].Spec.Title.In(language)), language, computer: !OS.HasFeature("mobile"), DateOnly.FromDateTime(DateTime.Now), Shop.Here),
+            Supporter = () => Shop.Supporter,
             Pressed = button =>
             {
                 if (button.Action == StartAction.StartOver)
@@ -95,6 +120,7 @@ public partial class GameRoot
                     case StartAction.Campaign: ShowCampaignScreen(button.Id!); break;
                     case StartAction.Missions: OpenMissions(); break;
                     case StartAction.Settings: OpenSettings(); break;
+                    case StartAction.Support: OpenSupport(); break;
                     case StartAction.Quit: GetTree().Quit(); break;
                 }
             },
@@ -105,6 +131,12 @@ public partial class GameRoot
         _openMissions = false;
         if (args.Contains("--open=daily"))
             OpenDaily();
+        if (args.Contains("--open=support"))
+            OpenSupport();
+        if (args.Contains("--open=men"))
+            OpenMen();
+        if (args.Contains("--open=credits"))
+            AddChild(new CreditsView { Language = language });
         if (args.Contains("--open=challenge"))
             OpenChallenge();
         if (args.Contains("--open=settings"))
@@ -117,7 +149,7 @@ public partial class GameRoot
     /// A single mission is over: what of it can be sent to a friend, and whether it was the day's battle (spec
     /// 2026-12-26-daily-battle-design §4).
     /// </summary>
-    private void ShowShare(GameSession session, MissionResult result, MissionProgress progress)
+    private void ShowShare(GameSession session, MissionResult result, MissionProgress progress, string[] mention)
     {
         bool fi = session.Language == "fi";
         var missions = MissionLoader.LoadAll(Path.Combine(_contentRoot, "core", "missions"));
@@ -129,8 +161,11 @@ public partial class GameRoot
             [
                 first ? fi ? "Tämä on päivän tuloksesi." : "This is your result of the day."
                     : (fi ? "Harjoitus. Päivän tuloksesi: " : "Practice. Your result of the day: ") + ResultText.Outcome(progress.DailyOf(day.Date)!.Result, session.Language),
+                .. mention,
             ]);
         }
+        else if (mention is [var words])
+            _hud.ShowReport(words, []);
         _hud.ShowCopy(ResultText.Message(session.Mission.Title.In(session.Language), result, day?.Date,
             ChallengeCode.For(session.Mission.Id, session.Sim.Seed, SaveFiles.Build(_contentRoot)), session.Language));
     }

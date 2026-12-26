@@ -4,6 +4,8 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>Nmf.Game</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
+    <!-- The shop's functions are called through pointers (Shop.cs). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Godot's source generators own some warnings; keep the build going and fix our own warnings by hand. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
