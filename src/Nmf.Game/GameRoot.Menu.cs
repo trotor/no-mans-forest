@@ -79,7 +79,11 @@ public partial class GameRoot
         void OpenSupport()
         {
             SupportView page = null!;
-            page = new SupportView { Language = language, MenPressed = OpenMen, BackPressed = () => page.QueueFree() };
+            page = new SupportView
+            {
+                Language = language, Pictures = ArtLibrary.OutfitShow(contentRoot), Worn = Settings.Outfit, MenPressed = OpenMen, BackPressed = () => page.QueueFree(),
+                Dressed = outfit => SaveSettings(Settings = Settings with { Outfit = outfit }),
+            };
             AddChild(page);
         }
 

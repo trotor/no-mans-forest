@@ -75,6 +75,9 @@ public partial class GameRoot : Node2D
             Settings = LoadSettings();
             UnitNames.Looks = Settings.Men;
             Shop.Open(OS.GetCmdlineUserArgs().Where(a => a.StartsWith("--shop=", StringComparison.Ordinal)).Select(a => a["--shop=".Length..]).FirstOrDefault());
+            // For pictures, from the project only, like --shop=.
+            if (OS.HasFeature("editor") && OS.GetCmdlineUserArgs().FirstOrDefault(x => x.StartsWith("--outfit=", StringComparison.Ordinal)) is { } outfit)
+                Settings = Settings with { Outfit = Outfits.Known(outfit["--outfit=".Length..]) };
             // What the settings choose for a start; K, L and V change these while playing.
             Hud.CardSizeChoice = CardSizeOf(Settings.CardSize);
             FollowOn = Settings.FollowAtStart;
@@ -174,7 +177,7 @@ public partial class GameRoot : Node2D
         System.Collections.Generic.IReadOnlyList<Nmf.Sim.Tactics.TacticDef> tactics;
         try
         {
-            _art = ArtLibrary.Load(contentRoot);
+            _art = ArtLibrary.Load(contentRoot, Settings.Outfit);
             weapons = WeaponLoader.LoadDirectory(Path.Combine(contentRoot, "core", "weapons"));
             grenades = GrenadeLoader.LoadDirectory(Path.Combine(contentRoot, "core", "grenades"));
             tactics = Nmf.Content.Tactics.TacticLoader.LoadDirectory(Path.Combine(contentRoot, "core", "tactics"));

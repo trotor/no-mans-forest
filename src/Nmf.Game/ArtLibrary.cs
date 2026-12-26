@@ -69,7 +69,14 @@ public sealed class ArtLibrary
     public AtlasTexture Portrait(Side side, int index) =>
         new() { Atlas = _portraits[side], Region = new Rect2(index % PortraitCount * PortraitSize, 0, PortraitSize, PortraitSize) };
 
-    public static ArtLibrary Load(string contentRoot)
+    /// <summary>The outfits large, a row for each of <see cref="Nmf.Client.Outfits.All"/> with <see cref="ShownPoses"/> men in it.</summary>
+    public static Texture2D OutfitShow(string contentRoot) =>
+        Texture(Path.Combine(contentRoot, "core", "art", "soldiers", "outfits.png"), ShownPoses * ShownSize, Nmf.Client.Outfits.All.Count * ShownSize);
+
+    public const int ShownSize = 288, ShownPoses = 3;
+
+    /// <param name="outfit">What our men wear.</param>
+    public static ArtLibrary Load(string contentRoot, string outfit)
     {
         string art = Path.Combine(contentRoot, "core", "art");
         var library = new ArtLibrary
@@ -84,7 +91,7 @@ public sealed class ArtLibrary
         foreach (var (side, faction) in new[] { (Side.Blue, "finnish"), (Side.Red, "soviet") })
         {
             var (sheetWidth, sheetHeight) = library.SoldierSheet.RequiredSize();
-            library._soldiers[side] = Texture(Path.Combine(art, "soldiers", faction + ".png"), sheetWidth, sheetHeight);
+            library._soldiers[side] = Texture(Path.Combine(art, "soldiers", (side == Side.Blue ? outfit : faction) + ".png"), sheetWidth, sheetHeight);
             library._silhouettes[side] = Silhouette(library._soldiers[side]);
             library._portraits[side] = Texture(Path.Combine(art, "portraits", faction + ".png"), PortraitSize * PortraitCount, PortraitSize);
         }

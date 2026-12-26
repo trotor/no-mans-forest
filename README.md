@@ -411,7 +411,7 @@ this Mac, in the store's sandbox.
 
 The whole game is free. The iPhone and iPad app has a page *Support* for leaving a tip through the App Store (`src/Nmf.Shop/Shop.swift`,
 `src/Nmf.Game/Shop.cs`; the feature `shop` of the export preset turns it on). A tip gives no advantage in battle: as thanks the
-player may give the men names and faces of their own, which only the eye sees.
+player may dress the men in four other outfits and give them names and faces of their own, which only the eye sees.
 
 ### Build and test
 
@@ -586,7 +586,8 @@ Kun peli poistuu ruudulta, se pysähtyy ja tallentaa tehtävän itse, erilleen p
 jatkaa siitä.
 
 Koko peli on ilmainen. iPhone- ja iPad-sovelluksessa on sivu *Tue peliä*, jolla voi antaa tipin App Storen kautta. Tippi ei
-anna etua taistelussa: kiitoksena saa antaa omille miehille nimet ja kasvot. Tekijät ja lisenssit ovat asetusten lopussa.
+anna etua taistelussa: kiitoksena omat miehet saavat neljä uutta asua sekä omat nimet ja kasvot. Tekijät ja
+lisenssit ovat asetusten lopussa.
 
 iPhone-sovellus tehdään Macissa komennolla `tools/iphone.sh --build <n>`; `--upload` lähettää sen
 TestFlightiin.

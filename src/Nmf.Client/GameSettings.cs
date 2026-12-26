@@ -36,6 +36,8 @@ public sealed record GameSettings
 
     /// <summary>The names and faces a supporter has given the men (spec 2026-12-26-tips-design §2), by the men's own names.</summary>
     public Dictionary<string, ManLook> Men { get; set; } = [];
+    /// <summary>What a supporter's men wear, one of <see cref="Outfits.All"/> (§7 there).</summary>
+    public string Outfit { get; set; } = Outfits.Grey;
 
     private static readonly JsonSerializerOptions Options = PlainJson.Default.Options;
 
@@ -63,6 +65,7 @@ public sealed record GameSettings
         Language = Language is "fi" or "en" ? Language : null,
         UiScalePct = UiScales.Contains(UiScalePct) ? UiScalePct : 100,
         CardSize = CardSizes.Contains(CardSize) ? CardSize : "small",
+        Outfit = Outfits.Known(Outfit),
         Men = (Men ?? []).Where(m => m.Value is not null).Select(m => (m.Key, Look: m.Value.Cleaned())).Where(m => !m.Look.IsPlain).ToDictionary(m => m.Key, m => m.Look),
     };
 

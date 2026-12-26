@@ -144,6 +144,17 @@ class SoldierTests(unittest.TestCase):
         b = np.array(soldiers.sheet("soviet"))[:96, :96, :3].astype(int)
         self.assertGreater(np.abs(a - b).sum(), 10_000)
 
+    def test_every_outfit_differs_from_the_grey_and_from_the_enemy(self):
+        def middle(look):  # his mean colour
+            arr = np.array(soldiers.frame(look, "idle", 4, 0)).astype(float)
+            return arr[arr[..., 3] > 250][:, :3].mean(axis=0)
+        enemy, grey = middle("soviet"), middle("finnish")
+        for outfit in soldiers.OUTFITS:
+            self.assertGreater(np.abs(middle(outfit) - enemy).max(), 20, outfit)
+            self.assertGreater(np.abs(middle(outfit) - grey).max(), 8, outfit)
+            shipped = np.array(Image.open(SHIPPED / "soldiers" / f"{outfit}.png"))[4 * 96:5 * 96, :96]
+            self.assertTrue(np.array_equal(shipped, np.array(soldiers.frame(outfit, "idle", 4, 0))), outfit)
+
     def test_generation_is_deterministic(self):
         self.assertEqual(soldiers.sheet("soviet").tobytes(), soldiers.sheet("soviet").tobytes())
 

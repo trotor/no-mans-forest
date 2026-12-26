@@ -19,6 +19,6 @@ OIKEAA MAASTOA
 Kartat on tehty avoimesta kartta- ja korkeusaineistosta Karhumäen ja Poventsan seudulta.
 
 ILMAINEN
-Koko peli on ilmainen. Ei mainoksia, ei käyttäjätiliä, ei lukittuja tehtäviä, ja se toimii ilman verkkoa. Jos pidät pelistä, voit antaa tipin. Tippi ei anna etua taistelussa, mutta kiitoksena saat antaa omille miehillesi nimet ja kasvot.
+Koko peli on ilmainen. Ei mainoksia, ei käyttäjätiliä, ei lukittuja tehtäviä, ja se toimii ilman verkkoa. Jos pidät pelistä, voit antaa tipin. Tippi ei anna etua taistelussa, mutta mistä tahansa tipistä saat kiitoksena miehillesi kesäasun, lumipuvun, talviasun ja maastoasun sekä omat nimet ja kasvot.
 
 Tehty Suomessa. Lähdekoodi on avoin. Peli on suomeksi ja englanniksi.

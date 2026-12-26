@@ -17,6 +17,9 @@ def main():
     for faction in soldiers.FACTIONS:
         soldiers.sheet(faction).save(ROOT / "soldiers" / f"{faction}.png", optimize=True)
         portraits.strip(faction).save(ROOT / "portraits" / f"{faction}.png", optimize=True)
+    for outfit in soldiers.OUTFITS:
+        soldiers.sheet(outfit).save(ROOT / "soldiers" / f"{outfit}.png", optimize=True)
+    soldiers.show().save(ROOT / "soldiers" / "outfits.png", optimize=True)
     (ROOT / "soldiers" / "sheet.json").write_text(json.dumps(soldiers.sheet_meta(), indent=2) + "\n")
     catalog = {}
     for name, (size, count, _) in objects.OBJECTS.items():

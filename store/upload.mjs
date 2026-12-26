@@ -8,14 +8,14 @@
 //   node store/upload.mjs --mac …                      the same for the Mac version (the price, the tips and the age rating are shared)
 //   node store/upload.mjs --submit                     sends the version and the tips to review: only with Tero's leave
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-const HERE = import.meta.dirname, APP = '6852210959', VERSION = '1.0.2', SITE = 'https://inetor.fi/nomansforest/';
+const HERE = import.meta.dirname, APP = '6852210959', VERSION = '1.0.3', SITE = 'https://inetor.fi/nomansforest/';
 const LOCALES = ['en-US', 'fi'], NOT_IN = ['CHN']; // China asks for a licence for games
 const MAC = process.argv.includes('--mac'), PLATFORM = MAC ? 'MAC_OS' : 'IOS';
 const DEVICES = MAC ? { mac: 'APP_DESKTOP' } : { iphone: 'APP_IPHONE_67', ipad: 'APP_IPAD_PRO_3GEN_129' };
 const TIPS = [
   ['small', '1.99', { 'en-US': 'Small tip', fi: 'Pieni tippi' }], ['medium', '4.99', { 'en-US': 'Good tip', fi: 'Reilu tippi' }],
   ['large', '9.99', { 'en-US': 'Big tip', fi: 'Suuri tippi' }]];
-const THANKS = { 'en-US': 'Names and faces for your men, as thanks', fi: 'Kiitoksena nimet ja kasvot omille miehille' };
+const THANKS = { 'en-US': 'Outfits, names and faces for your men', fi: 'Asut, nimet ja kasvot omille miehille' };
 const has = w => process.argv.includes(w), value = n => process.argv.find(a => a.startsWith(n + '='))?.split('=')[1];
 const text = (...p) => fs.readFileSync(path.join(HERE, ...p), 'utf8').trim();
 /** The Mac is played with the mouse: its own paragraph in place of the one about tapping. */
@@ -117,19 +117,27 @@ async function record() { // free, and everywhere but China
 async function tips() {
   const there = await all(`apps/${APP}/inAppPurchasesV2`), every = (await lands()).filter(t => !NOT_IN.includes(t));
   for (const [size, price, names] of TIPS) {
-    const tip = there.find(x => x.attributes.productId === tipId(size)) ?? await make('inAppPurchases', { name: names['en-US'], productId: tipId(size), inAppPurchaseType: 'NON_CONSUMABLE', familySharable: false,
-      reviewNote: 'Start page > Support. An optional tip; any of the three opens "Your men" (names and faces for the soldiers).' }, { app: ref('apps', APP) }, 'v2');
+    const was = there.find(x => x.attributes.productId === tipId(size));
+    const reviewNote = 'Start page > Support. An optional tip; any of the three opens the same four outfits for the soldiers and the page "Your men" (names and faces).';
+    const tip = was ?? await make('inAppPurchases', { name: names['en-US'], productId: tipId(size), inAppPurchaseType: 'NON_CONSUMABLE', familySharable: false, reviewNote }, { app: ref('apps', APP) }, 'v2');
     const own = { inAppPurchaseV2: ref('inAppPurchases', tip.id) }, now = await all(`v2/inAppPurchases/${tip.id}/inAppPurchaseLocalizations`);
     for (const l of LOCALES) {
       const a = { name: names[l], description: THANKS[l] }, was = now.find(x => x.attributes.locale === l);
       was ? await change('inAppPurchaseLocalizations', was.id, a) : await make('inAppPurchaseLocalizations', { locale: l, ...a }, own);
+    }
+    const shot = await maybe(`v2/inAppPurchases/${tip.id}/appStoreReviewScreenshot`);
+    if (shot) await call('DELETE', `inAppPurchaseAppStoreReviewScreenshots/${shot.id}`);
+    await picture('inAppPurchaseAppStoreReviewScreenshots', own, path.join(HERE, 'tips.jpg'));
+    if (was) { // its price and countries stay as they are
+      await call('PATCH', `v2/inAppPurchases/${tip.id}`, { data: { type: 'inAppPurchases', id: tip.id, attributes: { reviewNote } } });
+      console.log('tip', size, 'words and picture', tip.id);
+      continue;
     }
     const point = (await all(`v2/inAppPurchases/${tip.id}/pricePoints?filter[territory]=FIN&limit=8000`)).find(p => p.attributes.customerPrice === price);
     if (!point) throw new Error(`no price ${price}`);
     await call('POST', 'inAppPurchasePriceSchedules', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: ref('inAppPurchases', tip.id), baseTerritory: ref('territories', 'FIN'), manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p}' }] } } },
       included: [{ type: 'inAppPurchasePrices', id: '${p}', attributes: { startDate: null }, relationships: { ...own, inAppPurchasePricePoint: ref('inAppPurchasePricePoints', point.id) } }] });
     await make('inAppPurchaseAvailabilities', { availableInNewTerritories: true }, { inAppPurchase: ref('inAppPurchases', tip.id), availableTerritories: { data: every.map(id => ({ type: 'territories', id })) } });
-    if (!await maybe(`v2/inAppPurchases/${tip.id}/appStoreReviewScreenshot`)) await picture('inAppPurchaseAppStoreReviewScreenshots', own, path.join(HERE, 'tips.jpg'));
     console.log('tip', size, price, '€', tip.id);
   }
 }

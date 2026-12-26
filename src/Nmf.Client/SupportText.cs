@@ -7,10 +7,13 @@ public enum ShopState { Asking, Ready, Unavailable, Working, WaitingForLeave, Fa
 public static class SupportText
 {
     public static string Pitch(string language) => language == "fi"
-        ? "Koko peli on ilmainen: ei mainoksia eikä lukittuja tehtäviä. Jos pidät siitä, voit antaa tipin. Tippi ei anna etua taistelussa, "
-          + "mutta kiitoksena saat antaa omille miehillesi nimet ja kasvot."
-        : "The whole game is free: no advertisements, no locked missions. If you like it, you can leave a tip. A tip gives no advantage in battle, "
-          + "but as thanks you may give your men names and faces of your own.";
+        ? "Koko peli on ilmainen. Mikä tahansa tippi avaa kaikki asut sekä omat nimet ja kasvot miehillesi. Etua taistelussa ne eivät anna."
+        : "The whole game is free. Any tip opens all the outfits, and names and faces of your own for your men. They give no advantage in battle.";
+
+    /// <summary>In place of the pitch once a tip has been given.</summary>
+    public static string Dress(string language) => language == "fi"
+        ? "Valitse, missä asussa miehesi lähtevät taisteluun. Asu vaihtaa vain ulkonäön."
+        : "Choose what your men wear to battle. An outfit changes only how they look.";
 
     public static string Thanks(string language) => language == "fi" ? "Kiitos tuestasi!" : "Thank you for your support!";
 

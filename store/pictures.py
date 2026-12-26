@@ -35,6 +35,9 @@ SHOTS = [
      lambda l, d: ["--mission=iskuosasto", "--demo=attack", "--touch-do=contact/wait:16/shot"]),
     ("map", {"en": "Maps made from real ground", "fi": "Kartat oikeasta maastosta"},
      lambda l, d: ["--mission=hylky", "--open=orders", "--touch-do=wait:2/shot"]),
+    # What a tip opens is said to come with one; all the tips given, so that no prices show.
+    ("outfits", {"en": "New outfits, as thanks for a tip", "fi": "Uudet asut tipin kiitoksena"},
+     lambda l, d: ["--menu", "--shop=all", "--outfit=finnish_snow", "--open=support", "--touch-do=wait:2/shot"]),
     # Not "free": Apple wants no prices in the pictures (guideline 2.3.7).
     ("start", {"en": "No ads. No locked missions.", "fi": "Ei mainoksia. Ei lukittuja tehtäviä."},
      lambda l, d: ["--menu", "--shop=trial", "--touch-do=wait:2/shot"]),
@@ -47,8 +50,12 @@ MAC_SHOTS = [
     ("hold", SHOTS[0][1], lambda l, d: ["--mission=vastaisku", "--screenshot-at=3"]),
     ("winter", SHOTS[3][1], lambda l, d: ["--mission=latu", "--screenshot-at=3"]),
     ("map", SHOTS[5][1], lambda l, d: ["--mission=hylky", "--open=orders", "--screenshot-at=0"]),
-    ("start", SHOTS[6][1], lambda l, d: ["--menu", "--shop=trial", "--screenshot-frame=120"]),
+    ("outfits", SHOTS[6][1], lambda l, d: ["--menu", "--shop=all", "--outfit=finnish_snow", "--open=support", "--screenshot-frame=120"]),
+    ("start", SHOTS[7][1], lambda l, d: ["--menu", "--shop=trial", "--screenshot-frame=120"]),
 ]
+
+
+CLOSER = {("ipad", "outfits"): 0.64, ("mac", "outfits"): 0.6}  # how much of the picture is used, from its middle
 
 
 def shots(device):
@@ -79,6 +86,9 @@ def compose(raw, language, device, n, name, headline):
     width, height, room, letters = SIZES[device]
     picture = dusk(width, height)
     shot = Image.open(raw / f"{language}-{device}-{name}.png").convert("RGB")
+    if part := CLOSER.get((device, name)):
+        w, h = shot.size
+        shot = shot.crop((round(w * (1 - part) / 2), round(h * (1 - part) / 2), round(w * (1 + part) / 2), round(h * (1 + part) / 2)))
     tall = height - room - round(height * 0.04)
     shot = shot.resize((round(shot.width * tall / shot.height), tall), Image.LANCZOS)
     x, y, corner, edge = (width - shot.width) // 2, room, 56, 12

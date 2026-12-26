@@ -32,7 +32,7 @@ public static class Shop
     /// <summary>Asks for the prices again if they did not come.</summary>
     public static void Ask() => _ask();
 
-    /// <param name="trial">For pictures and checks, from the project only: a shop of cardboard that costs nothing. "given": something has been bought.</param>
+    /// <param name="trial">For pictures and checks, from the project only: a shop of cardboard that costs nothing. "given": something has been bought; "all": everything has.</param>
     public static void Open(string? trial)
     {
         if (Here)
@@ -41,7 +41,7 @@ public static class Shop
             Real();
         else if (trial is not null && OS.HasFeature("editor"))
         {
-            int given = trial == "given" ? 1 : 0;
+            int given = trial switch { "given" => 1, "all" => 7, _ => 0 };
             (_given, _state, _price, _buy, _restore, Here) = (() => given, () => ShopState.Ready, tip => new[] { "1,99 €", "4,99 €", "9,99 €" }[tip],
                 tip => given |= 1 << tip, () => given |= 1, true);
         }
