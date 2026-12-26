@@ -73,6 +73,7 @@ public static class StateHash
             h.Add(unit.AreaTarget?.Y ?? 0);
             h.Add(unit.LeaderQualityPct);
             h.Add((int)unit.Wound);
+            h.Add(unit.Hardy ? 1 : 0);
             h.Add((ulong)unit.WoundTick);
             h.Add(unit.Suppression);
             h.Add(unit.Morale);

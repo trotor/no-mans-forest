@@ -87,6 +87,7 @@ public static class MissionScenario
             var unit = sim.SpawnUnit(side, position, SkirmishScenario.SoldierWalkSpeedCmPerTick, weapon, man.Leader, grenade);
             unit.Name = man.Name;
             unit.Nerve = man.Nerve;
+            unit.Hardy = side == Side.Blue; // the player's
             unit.Marksmanship = man.Marksmanship;
             unit.Experience = man.Experience;
             unit.Squad = spec.SquadIndex(man);

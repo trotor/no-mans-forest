@@ -206,7 +206,7 @@ public class CoreContentTests
         var map = TmxMapLoader.Load(Path.Combine(root, "content", "core", "maps", mission.Map + ".tmx"));
         var weapons = Nmf.Content.Weapons.WeaponLoader.LoadDirectory(Path.Combine(root, "content", "core", "weapons"));
         var grenades = Nmf.Content.Weapons.GrenadeLoader.LoadDirectory(Path.Combine(root, "content", "core", "grenades"));
-        Assert.All(mission.Player.Concat(mission.Enemy), s => Assert.Equal(Nmf.Sim.Units.Specialty.None, s.Specialty)); // the probes stay as they were
+        Assert.All(mission.Enemy, s => Assert.Equal(Nmf.Sim.Units.Specialty.None, s.Specialty)); // specialties are the player's
         var withGrenade = mission.Player.First(s => s.Grenade is not null);
         var player = mission.Player.Select(s => s == withGrenade ? s with { Specialty = Nmf.Sim.Units.Specialty.Sapper } : s).ToList();
         var sim = Nmf.Sim.Mission.MissionScenario.Create(map, mission with { Player = player }, weapons, grenades, 1).Sim;

@@ -15,6 +15,8 @@ Alikersantti Korpelan ryhmä iskee kumpareelle, tuhoaa partion ja ottaa sen käs
 - Jatkakaa kumpareelle kuusikon suojassa. Lounaisrinteellä on piikkilankaa ja hiekkasäkkejä: tulkaa etelästä.
 - Kumpareen edustan suo on avointa maastoa: älkää ylittäkö sitä tulen alla.
 - Partio on kaivautunut ja raivannut eteensä ampumasektorin. Suoraan poteroihin rynnivä ryhmä ammutaan alas. Virtasen tukiryhmä asettuu pikakiväärin kanssa noin 70 metrin päähän ja pitää kumpareen aluetulen alla. Sillä välin Korpelan iskuryhmä hiipii sivustan kautta ja iskee.
+- Sotamies Mäkinen osuu kiväärillään muita kauempaa: jättäkää hänet tukemaan matkan päästä.
+- Lääkintämies Vainio sitoo vakavat haavat. Pitäkää hänet lähellä mutta poissa tulesta.
 - Partion teltat ovat kumpareen takana, ja siellä on lisää miehiä.
 - Tarkastakaa kaatuneet. Partion johtaja kantaa käskyjä.
 

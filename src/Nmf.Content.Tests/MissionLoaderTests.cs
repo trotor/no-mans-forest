@@ -186,6 +186,22 @@ public class MissionLoaderTests
         Assert.Contains(reds, u => !u.IsOutOfAction && u.Items.Any(i => i.Id == "soviet_orders"));
     }
 
+    /// <summary>Spec 2026-12-26-first-battle-design §9: a medic and a marksman, the marksman with an ordinary rifle.</summary>
+    [Theory]
+    [InlineData("iskuosasto")]
+    [InlineData("hylky")]
+    public void TheMissions_HaveAMedicAndAMarksman_AsInTheCampaign(string id)
+    {
+        var content = Path.Combine(CoreContentTests.RepoRoot(), "content", "core");
+        var men = MissionLoader.Load(Path.Combine(content, "missions", id)).Player;
+        var medic = Assert.Single(men, m => m.Specialty == Nmf.Sim.Units.Specialty.Medic);
+        var marksman = Assert.Single(men, m => m.Specialty == Nmf.Sim.Units.Specialty.Marksman);
+        Assert.Equal("mosin_m39", marksman.Weapon);
+        var roster = Nmf.Content.Campaigns.CampaignLoader.Load(Path.Combine(content, "campaigns", "jatkosota")).Roster;
+        Assert.Equal(medic.Specialty, roster.Single(m => m.Name == medic.Name).Specialty);
+        Assert.Equal(marksman.Specialty, roster.Single(m => m.Name == marksman.Name).Specialty);
+    }
+
     [Fact]
     public void Iskuosasto_LoadsAndMatchesItsMap()
     {
@@ -199,7 +215,7 @@ public class MissionLoaderTests
         var grenades = Nmf.Content.Weapons.GrenadeLoader.LoadDirectory(Path.Combine(root, "content", "core", "grenades"));
         var sim = MissionScenario.Create(map, mission, weapons, grenades, 1942).Sim;
         var tracker = new MissionTracker(mission, map);
-        Assert.Equal(7, sim.Units.Count(u => u.Side == Nmf.Sim.Units.Side.Blue));
+        Assert.Equal(8, sim.Units.Count(u => u.Side == Nmf.Sim.Units.Side.Blue));
         Assert.Equal(15, sim.Units.Count(u => u.Side == Nmf.Sim.Units.Side.Red));
         foreach (var side in new[] { Nmf.Sim.Units.Side.Blue, Nmf.Sim.Units.Side.Red })
         {
@@ -311,7 +327,7 @@ public class MissionLoaderTests
             sim.Submit(Nmf.Sim.Units.Side.Blue, new Nmf.Sim.Orders.PlannedAttackOrder(plan!.FirstMan, plan, tactics.First(t => t.Id == plan.TacticId)));
             long closest = start;
             int shots = 0;
-            for (int k = 0; k < 20 * 180; k++)
+            for (int k = 0; k < 20 * 240; k++) // he may break and run first: time to go after him
             {
                 scenario.Tick();
                 shots += sim.Step().Count(e => e is Nmf.Sim.Events.ShotFired s && sim.FindUnit(s.Shooter)!.Side == Nmf.Sim.Units.Side.Blue);

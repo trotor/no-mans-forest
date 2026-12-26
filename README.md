@@ -29,7 +29,7 @@ places; when one is gone, the best leader left takes a leader's place and the mo
 Points make levels (Recruit, Seasoned, Veteran, Old hand) that steady a man's nerve and experience, hits sharpen his
 aim, and a leader who comes through leads better. A seasoned man may specialise once: **marksman** (a steadier rifle),
 **scout** (sees sooner, seen and heard less on the move), **sapper** (more grenades thrown truer, a wire cut in half the
-time) or **medic** (binds a bad wound so the man does not bleed out: right click the wounded man, or he does it himself).
+time) or **medic** (binds a bad wound so the man does not bleed out: right click the wounded man, or on a phone tap him, and the medic comes; near by he does it himself).
 Before each mission you choose who goes into which place (or leave a place empty and keep a man back) and which weapon
 he carries: the mission's own and the platoon's spare ones, which grow with the weapons of the enemy dead your men
 searched. The fallen are replaced from three candidates each, green men to bring up.
@@ -421,7 +421,8 @@ kokenein mies. Pisteistä kertyy tasoja (Alokas, Kokenut, Veteraani, Konkari), j
 osumat parantavat ampumataitoa, ja selvinnyt johtaja johtaa paremmin. Kokenut mies voi erikoistua kerran:
 **tarkka-ampuja** (vakaampi kivääri), **partiomies** (havaitsee aiemmin, näkyy ja kuuluu liikkuessaan vähemmän),
 **pioneeri** (enemmän käsikranaatteja tarkemmin, puhelinjohto poikki puolessa ajassa) tai **lääkintämies** (sitoo
-vakavan haavan, ettei mies vuoda taistelukyvyttömäksi: oikea klikkaus haavoittuneeseen, tai hän tekee sen itse).
+vakavan haavan, ettei mies vuoda taistelukyvyttömäksi: oikea klikkaus haavoittuneeseen, puhelimella
+napautus, niin lääkintämies tulee; lähellä olevat hän sitoo itse).
 Ennen jokaista tehtävää valitset, kuka menee mihinkin paikkaan (tai jätät paikan tyhjäksi ja miehen linjaan) ja mikä
 ase hänellä on: tehtävän omat ja joukkueen varastossa olevat, joihin tulee lisää tutkittujen vihollisten aseista.
 Kaatuneiden tilalle valitaan täydennysmies kolmesta ehdokkaasta.

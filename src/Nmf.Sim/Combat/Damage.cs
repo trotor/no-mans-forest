@@ -13,13 +13,20 @@ internal static class Damage
     public static void ApplyHit(Simulation sim, Unit unit, int lethalityPct, long tick, List<SimEvent> events, Vec2? threat = null)
     {
         int roll = sim.Rng.NextInt(100);
-        int l = lethalityPct;
+        int l = unit.Hardy ? lethalityPct * CombatRules.HardyLethalityPct / 100 : lethalityPct;
         var level = roll < l / 3 ? WoundLevel.Dead
             : roll < l * 2 / 3 ? WoundLevel.Incapacitated
             : roll < l ? WoundLevel.Serious
             : WoundLevel.Light;
         if (unit.Wound != WoundLevel.None && level <= unit.Wound)
+        {
+            if (unit.Hardy && sim.Rng.NextInt(100) >= CombatRules.HardyWorsenPct)
+            {
+                MoraleSystem.AddSuppression(sim, unit, CombatRules.HitSuppression, tick, events, threat); // a graze
+                return;
+            }
             level = (WoundLevel)Math.Min((int)WoundLevel.Dead, (int)unit.Wound + 1);
+        }
         SetWound(sim, unit, level, tick, events);
         MoraleSystem.AddSuppression(sim, unit, CombatRules.HitSuppression, tick, events, threat);
     }
@@ -56,7 +63,7 @@ internal static class Damage
 
     public static void Update(Simulation sim, Unit unit, long tick, List<SimEvent> events)
     {
-        if (unit.Wound == WoundLevel.Serious && !unit.Bandaged && tick - unit.WoundTick >= CombatRules.SeriousBleedTicks)
+        if (unit.Wound == WoundLevel.Serious && !unit.Bandaged && tick - unit.WoundTick >= CombatRules.BleedTicks(unit))
             SetWound(sim, unit, WoundLevel.Incapacitated, tick, events);
     }
 }

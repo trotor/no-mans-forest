@@ -94,6 +94,13 @@ public static class CombatRules
     public const int MoraleIntervalTicks = 20;
     public const int MoraleRecoveryPerInterval = 5;
     public const int WoundMoraleLoss = 100;
+    /// <summary>The player's men: this much of a weapon's lethality (spec 2026-12-26-first-battle-design §8).</summary>
+    public const int HardyLethalityPct = 40;
+    /// <summary>… and one more hit no worse than the wound they have makes it worse only this often.</summary>
+    public const int HardyWorsenPct = 35;
+    /// <summary>… and with a bad wound they hold out this long before they go down.</summary>
+    public const int HardyBleedTicks = 6000;
+    public static int BleedTicks(Unit unit) => unit.Hardy ? HardyBleedTicks : SeriousBleedTicks;
     public const int CasualtyMoraleLoss = 60;
     public const int LeaderLossMoraleLoss = 150;
     public const int CasualtyWitnessRadiusCm = 2000;

@@ -15,6 +15,8 @@ Alik. Korpela's section attacks the knoll, destroys the party and takes its orde
 - Go on to the knoll under cover of the spruce. There are wire and sandbags on its south-west slope: come from the south.
 - The bog in front of the knoll is open ground: do not cross it under fire.
 - The party has dug in and cleared its field of fire. A section rushing straight at the foxholes is shot down. Virtanen's support squad takes the light machine gun to about 70 m and keeps the knoll under area fire. Meanwhile Korpela's strike squad creeps round the flank and goes in.
+- Private Mäkinen hits with his rifle from farther off than the others: leave him to give support from a distance.
+- Vainio, the medic, binds bad wounds. Keep him near but out of the fire.
 - The party's tents are behind the knoll, with more men.
 - Search the fallen. The party leader carries the orders.
 

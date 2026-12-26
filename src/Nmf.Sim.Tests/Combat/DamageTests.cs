@@ -31,6 +31,34 @@ public class DamageTests
         Assert.Contains<SimEvent>(new UnitWounded(0, unit.Id, WoundLevel.Dead), events);
     }
 
+    /// <summary>Spec 2026-12-26-first-battle-design §8: the player's men stand more, the enemy no more than before.</summary>
+    [Fact]
+    public void HardyMen_GoDownLessOften_AndTakeMoreHits()
+    {
+        (int DownAtOnce, int Hits) Shoot(bool hardy)
+        {
+            var sim = new Simulation(new GridMap(60, 20, ["none"]), 9);
+            var weapon = TestWeapons.Rifle(lethality: 45);
+            int down = 0, hits = 0;
+            for (int i = 0; i < 1000; i++)
+            {
+                var u = sim.SpawnUnit(Side.Blue, new Vec2(50, 50), 7);
+                u.Hardy = hardy;
+                for (int n = 1; !u.IsOutOfAction; n++, hits++)
+                {
+                    Damage.ApplyHit(sim, u, weapon, 0, []);
+                    if (n == 1 && u.IsOutOfAction)
+                        down++;
+                }
+            }
+            return (down, hits);
+        }
+        var (plain, hardy) = (Shoot(false), Shoot(true));
+        Assert.InRange(plain.DownAtOnce, 250, 350);
+        Assert.InRange(hardy.DownAtOnce, 80, 160);
+        Assert.True(hardy.Hits > plain.Hits * 3 / 2, $"{hardy.Hits} hits against {plain.Hits}");
+    }
+
     [Fact]
     public void FullLethality_NeverGivesLightWounds()
     {

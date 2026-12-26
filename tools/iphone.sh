@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Builds the iPhone and iPad app, signed for the App Store: build/iphone/Nmf.ipa (spec 2026-12-25-touch-ui-tips-design §8).
-#   tools/iphone.sh --build 4 [--version 0.2]        builds and checks
-#   tools/iphone.sh --build 4 --upload               sends it to TestFlight as well
+#   tools/iphone.sh --build 6 [--version 1.0]        builds and checks
+#   tools/iphone.sh --build 6 --upload               sends it to TestFlight as well
+# The version goes up with the build (build 6 is 0.6), so that trial versions can be told apart; --version gives another.
 # Needs a Mac with Xcode, Godot's iOS export templates, and the certificate and the profile named in the preset "iPhone".
 # --upload reads ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH from ~/code/appstoreconnect.env (or $ASC_ENV): never from this repo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot-mono}"
-VERSION=0.2 BUILD="" UPLOAD=""
+VERSION="" BUILD="" UPLOAD=""
 while [ $# -gt 0 ]; do
   case $1 in
     --build) BUILD=$2; shift 2 ;;
@@ -17,6 +18,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "--build N is needed: a number larger than that of any build sent before" >&2; exit 2; }
+VERSION="${VERSION:-0.$BUILD}"
 OUT=build/iphone
 APP=$OUT/Nmf.xcarchive/Products/Applications/Nmf.app
 rm -rf "$OUT"; mkdir -p "$OUT"

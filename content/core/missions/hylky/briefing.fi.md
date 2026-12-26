@@ -11,4 +11,6 @@ Järven etelärannan kumpareella on vihollisen vartio, ja sillä on puhelin; joh
 ja puhelu menee perille, reservi tulee. Vihollinen näki koneen putoavan: odota etsintäpartiota idästä.
 Matkan varrella, metsämökin luona, on huoltopaikka ja muutama vartiomies: kiertäkää se hiljaa tai ottakaa se nopeasti.
 
+Sotamies Mäkinen osuu kiväärillään muita kauempaa, ja lääkintämies Vainio sitoo vakavat haavat.
+
 Lunta on puoli metriä ja ilta hämärtää. Jokainen kulkija jättää jäljet.

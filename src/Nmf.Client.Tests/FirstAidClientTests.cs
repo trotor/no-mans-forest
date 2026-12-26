@@ -46,12 +46,24 @@ public class FirstAidClientTests
     }
 
     [Fact]
-    public void Menu_NoBindRow_WithoutAMedicSelected_OrForAManWhoDoesNotBleed()
+    public void Menu_BindRow_CallsTheMedic_WhoeverIsSelected()
     {
         var (s, medic, wounded, other) = Field();
         s.Selection.Add(other.Id);
+        var row = Assert.Single(ContextMenu.Items(s, wounded.Position, GameSession.ClickRadiusCm, "fi"), i => i.Action == MenuAction.FirstAid);
+        int before = s.Sim.OrderLog.Count;
+        ContextMenu.Run(s, row);
+        s.StepOnce();
+        Assert.Equal(medic.Id, Assert.IsType<FirstAidOrder>(Assert.Single(s.Sim.OrderLog.Skip(before)).Order).Unit);
+    }
+
+    [Fact]
+    public void Menu_NoBindRow_WithoutAMedic_OrForAManWhoDoesNotBleed()
+    {
+        var (s, medic, wounded, _) = Field();
+        s.Sim.SetSpecialty(medic, Specialty.None);
         Assert.DoesNotContain(ContextMenu.Items(s, wounded.Position, GameSession.ClickRadiusCm, "fi"), i => i.Action == MenuAction.FirstAid);
-        s.Selection.Clear();
+        s.Sim.SetSpecialty(medic, Specialty.Medic);
         s.Selection.Add(medic.Id);
         wounded.Bandaged = true;
         Assert.DoesNotContain(ContextMenu.Items(s, wounded.Position, GameSession.ClickRadiusCm, "fi"), i => i.Action == MenuAction.FirstAid);

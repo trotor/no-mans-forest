@@ -170,6 +170,8 @@ public sealed class Unit
     public UnitId? LootTarget { get; internal set; }
     /// <summary>Toughness 0–100; the toughest hold their ground when the enemy opens fire.</summary>
     public int Nerve { get; internal set; } = CombatRules.DefaultNerve;
+    /// <summary>One of the player's men in a mission: a hit does him less harm (<see cref="CombatRules.HardyLethalityPct"/>).</summary>
+    public bool Hardy { get; internal set; }
     public bool IsTough => Nerve >= CombatRules.ToughNerve;
     /// <summary>Running for cover after the enemy opened fire on him.</summary>
     public bool TakingCover { get; internal set; }

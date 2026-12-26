@@ -63,3 +63,26 @@ Juoksevat miehet eivät ammu. Koeversiossa 4 kaksoisnapautus juoksi oletuksena, 
 - Reaktio tulee kerran tulituksen alkaessa. **Uusi juoksukäsky tulen alla menee läpi**: aukon yli pääsee, kun sitä todella tarkoittaa.
 - Ennallaan: rynnäkkö, hyökkäyssuunnitelma, suojaan juokseva, haavoittuneen kantaja ja puhelimelle juokseva vihollinen.
 - Sääntö on sama viholliselle.
+
+## 8. Omat miehet kestävät enemmän (käyttäjä 26.12.2026: "Tässä kuolee vähä liia helposti")
+
+Tehtävien pelaajan miehet ovat sitkeitä (`Unit.Hardy`); vihollinen on ennallaan. Luvut ovat `CombatRules`-luokassa.
+
+- Aseen ja kranaatin tappavuus on heille 40 % tavallisesta: kiväärin osuma vie heti taistelusta noin 12 %:n todennäköisyydellä (ennen 30 %).
+- Uusi osuma, joka ei ole entistä haavaa pahempi, pahentaa sitä 35 %:n todennäköisyydellä (ennen aina).
+- Sitomaton vakava haava vie taistelusta viidessä minuutissa (ennen puolessatoista). Lääkintämiehestä on yhä hyötyä (§9).
+- Lähitaistelu on ennallaan.
+
+Mitattu Iskuosastossa, kun koko joukkue etenee suoraan kohti vihollista (12 siementä): poissa taistelusta 4,7 → 2,3 miestä 7:stä,
+kaatuneita 1,6 → 0,7. Hylky (8 siementä): pelastus onnistui 8/8, poissa 0,6 miestä 6:sta.
+
+## 9. Lääkintämies ja tarkka-ampuja (käyttäjä 26.12.2026)
+
+"Lisää sinne molempiin lääkintämies joka voi auttaa haavoittunutta"; tarkka-ampujalle "ei mitään erityistä tarkkuuskivääriä,
+vaan vähän paremmin kauas ampuva". Taidot ovat ennestään (`2026-10-11-campaign-design` §9b), nyt ne ovat myös tehtävissä.
+
+- **Iskuosasto ja Hylky saavat yhden miehen lisää:** sotamies Vainio on lääkintämies, ja hän on myös kampanjan joukkueessa.
+- **Sotamies Mäkinen on tarkka-ampuja** molemmissa. Kivääri on tavallinen M/39; hajonta on 70 % muiden hajonnasta.
+- Lääkintämies sitoo vakavan haavan 15 sekunnissa: oma-aloitteisesti 20 metrin säteellä, kun ympärillä on rauhallista, tai käskystä.
+- **"Sido haava" on haavoittuneen valikossa aina, kun joku lääkintämies voi tulla.** Häntä ei tarvitse valita ensin.
+- Ensimmäisen taistelun miehet ovat ennallaan.

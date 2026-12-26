@@ -562,14 +562,14 @@ public sealed class GameSession
         return true;
     }
 
-    /// <summary>The nearest commanded medic who can bind this man's wound (spec 2026-10-11-campaign-design §9b); null when none can.</summary>
+    /// <summary>The medic who can bind this man's wound, a commanded one first, then the nearest (spec 2026-12-26-first-battle-design
+    /// §9): called to the wounded man, he need not be selected; null when none can.</summary>
     public Unit? MedicFor(Unit patient) =>
-        CommandedIds.Select(id => Sim.FindUnit(id)!)
-            .Where(u => FirstAidSystem.CanTreat(u, patient) && u.MoraleState != Nmf.Sim.Combat.MoraleState.Pinned)
-            .OrderBy(u => (u.Position - patient.Position).LengthSquared).ThenBy(u => u.Id.Value)
+        OwnUnits.Where(u => FirstAidSystem.CanTreat(u, patient) && u.MoraleState != Nmf.Sim.Combat.MoraleState.Pinned)
+            .OrderBy(u => CommandedIds.Contains(u.Id) ? 0 : 1).ThenBy(u => (u.Position - patient.Position).LengthSquared).ThenBy(u => u.Id.Value)
             .FirstOrDefault();
 
-    /// <summary>The nearest commanded medic goes to bind the man's wound; false when none can.</summary>
+    /// <summary>That medic goes to bind the man's wound; false when none can.</summary>
     public bool OrderFirstAid(Unit patient)
     {
         if (MedicFor(patient) is not { } medic)
