@@ -42,6 +42,11 @@ public static class ObjectiveGuide
                 ? new Target(Centre(home), ZoneLabel(home.Name, lang), home)
                 : null;
         }
+        if (objective.Type == ObjectiveType.Hold) // nothing to go to while they are there
+            return session.Mission!.ZoneNamed(session.Sim.Map, objective.Zone!) is { } held
+                   && !session.CardUnits.Any(u => !u.IsOutOfAction && u.Position.X >= held.Min.X && u.Position.X < held.Max.X && u.Position.Y >= held.Min.Y && u.Position.Y < held.Max.Y)
+                ? new Target(Centre(held), HeldLabel(lang), held)
+                : null;
         if (objective.Zone is { } name && (session.Mission?.ZoneNamed(session.Sim.Map, name) ?? zones.FirstOrDefault(z => z.Name == name)) is { } zone)
             return new Target(Centre(zone), ZoneLabel(zone.Name, lang), zone);
         if (objective.Item is { } item)
@@ -56,7 +61,8 @@ public static class ObjectiveGuide
                 if (contact?.Level is ContactLevel.Visible or ContactLevel.LastKnown)
                     return new Target(contact.Position, fi ? "Käskyt: vihollisen johtaja" : "The papers: the enemy leader", null);
             }
-            if ((session.Mission?.ZoneNamed(session.Sim.Map, "outpost") ?? zones.FirstOrDefault(z => z.Name == "outpost")) is { } outpost)
+            string expected = objective.Area ?? "outpost";
+            if ((session.Mission?.ZoneNamed(session.Sim.Map, expected) ?? zones.FirstOrDefault(z => z.Name == expected)) is { } outpost)
                 return new Target(Centre(outpost), ZoneLabel(outpost.Name, lang), outpost);
         }
         return null;
@@ -66,8 +72,12 @@ public static class ObjectiveGuide
     {
         "start_zone" => language == "fi" ? "Lähtöalue" : "Start area",
         "outpost" => language == "fi" ? "Ilmoitettu vihollinen" : "Reported enemy",
+        "trail" => language == "fi" ? "Latu" : "Ski trail",
         _ => zone,
     };
+
+    /// <summary>The place to be held, on the maps and in the guide.</summary>
+    public static string HeldLabel(string language) => language == "fi" ? "Oma asema" : "Our position";
 
     private static Vec2 Centre(MapZone zone) => new((zone.Min.X + zone.Max.X) / 2, (zone.Min.Y + zone.Max.Y) / 2);
 }

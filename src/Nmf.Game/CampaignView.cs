@@ -129,7 +129,7 @@ public partial class CampaignView : CanvasLayer
         var weapons = CampaignLineup.Weapons(mission, State);
         var pool = CampaignLineup.Pool(mission, State);
         var men = CampaignMission.Available(State);
-        var grid = new GridContainer { Columns = 4 };
+        var grid = new GridContainer { Columns = 3, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 10);
         grid.AddThemeConstantOverride("v_separation", 4);
         inside.AddChild(grid);
@@ -138,14 +138,14 @@ public partial class CampaignView : CanvasLayer
             if (mission.Player[i].Stranded)
                 continue;
             int slot = i;
-            Ink(grid, 15).Text = CampaignText.SlotLabel(mission, slot, Language);
+            var place = Ink(grid, 15);
 
             string label = CampaignText.SlotLabel(mission, slot, Language);
             var names = men.Select(m => UnitNames.Shown(m.Name)).Append(fi ? "— ei ketään —" : "— nobody —").ToList();
             // A slot the player has set can go back to the rules on its own.
             if (CampaignLineup.Pick(State, slot) is { Man: not null } or { Empty: true })
                 names.Add(fi ? "Automaattinen" : "Automatic");
-            Picker(grid, label, names, fill[slot] is { } going ? men.ToList().IndexOf(going) : men.Count, 190, false, index =>
+            Picker(grid, label, names, fill[slot] is { } going ? men.ToList().IndexOf(going) : men.Count, 150, false, index =>
             {
                 if (index < men.Count)
                     State.PickMan(mission, slot, men[index].Name);
@@ -157,13 +157,14 @@ public partial class CampaignView : CanvasLayer
             });
 
             var ids = pool.Keys.ToList();
-            Picker(grid, label, ids.Select(WeaponName).ToList(), weapons[slot] is { } weapon ? ids.IndexOf(weapon) : -1, 200, fill[slot] is null, index =>
+            Picker(grid, label, ids.Select(WeaponName).ToList(), weapons[slot] is { } weapon ? ids.IndexOf(weapon) : -1, 150, fill[slot] is null, index =>
             {
                 State.PickWeapon(mission, slot, ids[index]);
                 Rebuild();
             });
 
-            Ink(grid, 14).Text = fill[slot] is { } man2 ? CampaignText.Standing(man2, Language) : "";
+            // Under the place, not beside it: a phone has no room for a fourth column.
+            place.Text = fill[slot] is { } man2 && CampaignText.Standing(man2, Language) is { Length: > 0 } standing ? $"{label}\n{standing}" : label;
         }
     }
 
@@ -191,6 +192,7 @@ public partial class CampaignView : CanvasLayer
         button.Alignment = HorizontalAlignment.Left;
         button.ClipText = true;
         button.CustomMinimumSize = new Vector2(width, 48);
+        button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         button.Disabled = disabled;
         parent.AddChild(button);
     }
@@ -218,7 +220,7 @@ public partial class CampaignView : CanvasLayer
                     Rebuild();
             };
             row.AddChild(take);
-            Ink(row, 15).Text = CampaignText.CandidateLine(candidates[k], Language);
+            Wrapped(row, 15).Text = CampaignText.CandidateLine(candidates[k], Language);
             inside.AddChild(row);
         }
     }

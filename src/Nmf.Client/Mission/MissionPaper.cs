@@ -29,34 +29,36 @@ public static class MissionPaper
         }
         var map = session.Sim.Map;
         bool fi = session.Language == "fi";
-        var homes = mission.Objectives.Where(o => o.Type is ObjectiveType.Rescue or ObjectiveType.ReachZone && o.Zone is not null)
-            .Select(o => o.Zone!).Append("start_zone").Distinct();
+        var held = mission.Objectives.Where(o => o.Type == ObjectiveType.Hold).Select(o => o.Zone!).ToHashSet();
+        var homes = mission.Objectives.Where(o => o.Type is ObjectiveType.Rescue or ObjectiveType.ReachZone or ObjectiveType.Hold && o.Zone is not null)
+            .Select(o => o.Zone!).Concat(held.Count > 0 ? [] : ["start_zone"]).Distinct(); // the men of a held position start in it
         foreach (var name in homes)
             if (mission.ZoneNamed(map, name) is { } home && areas.All(a => a.Zone.Name != home.Name))
-                areas.Add(new MapArea(home, MapAreaKind.Home, Label(home.Name, session.Language)));
+                areas.Add(new MapArea(home, MapAreaKind.Home, held.Contains(name) ? ObjectiveGuide.HeldLabel(session.Language) : Label(home.Name, session.Language)));
+        foreach (var pick in mission.Objectives.Where(o => o.Type == ObjectiveType.PickUp && o.Area is not null))
+            if (mission.ZoneNamed(map, pick.Area!) is { } where)
+                areas.Add(new MapArea(where, MapAreaKind.Enemy, ObjectiveGuide.ZoneLabel(where.Name, session.Language)));
         if (mission.ZoneNamed(map, "outpost") is { } outpost)
             areas.Add(new MapArea(outpost, MapAreaKind.Enemy, Label("outpost", session.Language)));
         if (session.Tracker is { } tracker)
             foreach (var find in mission.Objectives.Where(o => o.Type == ObjectiveType.Find && o.Area is not null && tracker.IsVisible(o.Id) && !tracker.IsDone(o.Id)))
                 if (mission.ZoneNamed(map, find.Area!) is { } area)
                     areas.Add(new MapArea(area, MapAreaKind.Search, (fi ? "Etsintäalue: " : "Search area: ") + find.Text.In(session.Language)));
+        foreach (var cache in mission.Caches)
+            if (cache.Area is { } about && session.Sim.Caches.Any(c => c.Id == cache.Id && !c.Opened))
+                areas.Add(new MapArea(about, MapAreaKind.Search, fi ? "Kätkö" : "Cache"));
         return areas;
     }
 
-    private static string Label(string zone, string language) => zone switch
-    {
-        "start_zone" => language == "fi" ? "Lähtöalue" : "Start area",
-        "outpost" => language == "fi" ? "Ilmoitettu vihollinen" : "Reported enemy",
-        _ => zone,
-    };
+    private static string Label(string zone, string language) => ObjectiveGuide.ZoneLabel(zone, language);
 
     public static Nmf.Sim.World.MapZone? MarkZone(GameSession session, ObjectiveSpec objective)
     {
         string? name = objective.Type switch
         {
             ObjectiveType.Find => objective.Area,
-            ObjectiveType.ReachZone or ObjectiveType.Rescue => objective.Zone,
-            _ => session.CardUnits.Any(u => u.Items.Any(i => i.Id == objective.Item)) ? null : "outpost",
+            ObjectiveType.ReachZone or ObjectiveType.Rescue or ObjectiveType.Hold => objective.Zone,
+            _ => session.CardUnits.Any(u => u.Items.Any(i => i.Id == objective.Item)) ? null : objective.Area ?? "outpost",
         };
         return name is null || session.Mission is not { } mission ? null : mission.ZoneNamed(session.Sim.Map, name);
     }
@@ -81,11 +83,11 @@ public static class MissionPaper
                 ObjectiveType.Find => Centre(objective.Area),
                 // The way home, once he is with them.
                 ObjectiveType.Rescue => session.OwnUnits.FirstOrDefault(u => u.Name == objective.Unit) is { Stranded: false } ? Centre(objective.Zone) : null,
-                ObjectiveType.ReachZone => Centre(objective.Zone),
+                ObjectiveType.ReachZone or ObjectiveType.Hold => Centre(objective.Zone),
                 // The man who has it (standing or fallen); one still to be found is not shown; else the reported enemy.
                 _ => session.CardUnits.FirstOrDefault(u => u.Items.Any(i => i.Id == objective.Item)) is { } carrier ? carrier.Position
                     : session.OwnUnits.Any(u => u.Stranded && u.Items.Any(i => i.Id == objective.Item)) ? null
-                    : Centre("outpost"),
+                    : Centre(objective.Area ?? "outpost"),
             };
             marks.Add((number, objective, at));
         }
@@ -98,7 +100,10 @@ public static class MissionPaper
         if (tracker.Result is { } success)
             return success ? (fi ? "Tehtävä suoritettu" : "Mission accomplished") : (fi ? "Tehtävä epäonnistui" : "Mission failed");
         var next = tracker.Spec.Objectives.FirstOrDefault(o => tracker.IsVisible(o.Id) && !tracker.IsDone(o.Id));
-        return next is null ? "" : (fi ? "Seuraavaksi: " : "Next: ") + next.Text.In(language);
+        if (next is null)
+            return "";
+        int left = tracker.SecondsLeft(next);
+        return (fi ? "Seuraavaksi: " : "Next: ") + next.Text.In(language) + (left > 0 ? $" · {left / 60}:{left % 60:00}" : "");
     }
 
     public static string RosterLine(Unit unit, Func<WeaponDef, string> weaponName, string language = "en")

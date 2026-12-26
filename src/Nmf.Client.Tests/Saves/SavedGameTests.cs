@@ -88,12 +88,14 @@ public class SavedGameTests
     [InlineData("hylky", 5, 8_000)]
     [InlineData("hylky", 6, 8_000)]
     [InlineData("iskuosasto", 8, 3_000)]
+    [InlineData("vastaisku", 2, 5_000)]
+    [InlineData("latu", 1, 7_000)]
     [InlineData("iskuosasto", 6, 3_000)]
     [InlineData("iskuosasto", 7, 3_000)]
     public void AMissionGoesOn_AsIfItHadNeverStopped(string id, ulong seed, int ticks)
     {
         var played = Session(id, seed);
-        var wreck = id == "hylky" ? new Vec2(89_050, 60_050) : new Vec2(46_550, 54_950);
+        var wreck = id switch { "hylky" => new Vec2(89_050, 60_050), "latu" => new Vec2(53_650, 49_050), _ => new Vec2(46_550, 54_950) };
         played.OrderMove(wreck, MoveMode.Run);
         Run(played, 2_000);
         played.OrderMove(wreck + new Vec2(500, 300), MoveMode.Auto);

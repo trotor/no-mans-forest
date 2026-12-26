@@ -91,6 +91,26 @@ public static class Alerts
         };
     }
 
+    /// <summary>What was in the cache our men have found (spec 2026-12-26-surprises-design §1); null for the other side's.</summary>
+    public static string? Cache(Nmf.Sim.Events.CacheOpened opened, Side player, string language)
+    {
+        if (opened.Side != player)
+            return null;
+        bool fi = language == "fi";
+        var gives = new List<string>();
+        if (opened.Magazines > 0)
+            gives.Add(fi ? "lippaita" : "magazines");
+        if (opened.Grenades > 0)
+            gives.Add(fi ? "käsikranaatteja" : "hand grenades");
+        if (opened.Shells > 0)
+            gives.Add(fi ? $"{opened.Shells} kranaattia heittimelle" : $"{opened.Shells} rounds for the mortar");
+        string text = gives.Count == 0 ? "" : (fi ? "Kätkö löytyi: " : "Cache found: ") + string.Join(", ", gives)
+            + (opened.Magazines + opened.Grenades > 0 ? fi ? ". Jokainen ottaa osansa, kun käy sen luona." : ". Each man takes his share as he comes by." : ".");
+        if (opened.Marked > 0)
+            text += (text.Length > 0 ? " " : "") + (fi ? "Löytyi vihollisen luonnos: asemat on merkitty karttaan." : "An enemy sketch: their positions are marked on the map.");
+        return text.Length > 0 ? text : fi ? "Täällä ei ole enää mitään." : "Nothing left here.";
+    }
+
     /// <summary>A stranded man reached by his side (spec 2026-10-10-events-design §6).</summary>
     public static string Found(Nmf.Sim.Events.StrandedFound found, GameSession session) =>
         (session.Language == "fi" ? "Löytyi: " : "Found: ") + (session.Sim.FindUnit(found.Unit)?.Name ?? "");

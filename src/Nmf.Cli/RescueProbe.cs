@@ -93,7 +93,8 @@ public static class RescueProbe
                 }
                 if (seed == traceSeed && sim.Tick % (30 * TicksPerSecond) == 0)
                     output.WriteLine($"  {Clock(sim.Tick)} " + string.Join(" | ", sim.Units.Where(u => !u.IsOutOfAction).Select(u =>
-                        $"{u.Name?.Split(' ')[^1]} {u.Position.X / 100},{u.Position.Y / 100} {u.Alertness}{(u.MoveTarget is { } m ? $"→{m.X / 100},{m.Y / 100}" : "")}{(u.Carrying is not null ? " carrying" : "")}")));
+                        $"{u.Name?.Split(' ')[^1]} {u.Position.X / 100},{u.Position.Y / 100} {u.Alertness}{(u.MoveTarget is { } m ? $"→{m.X / 100},{m.Y / 100}" : "")}{(u.Carrying is { } on ? " carrying " + sim.FindUnit(on)?.Name : "")}"))
+                        + string.Concat(sim.Units.Where(u => u.Items.Count > 0).Select(u => $" | {string.Join("+", u.Items.Select(i => i.Id))}: {u.Name} {u.Wound} {u.Position.X / 100},{u.Position.Y / 100}")));
                 scenario.Tick();
                 foreach (var e in sim.Step().Concat(tracker.Update(sim)).Concat(script.Tick(sim)))
                 {

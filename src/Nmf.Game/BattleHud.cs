@@ -105,6 +105,8 @@ public abstract partial class BattleHud : CanvasLayer
             else if (e is Nmf.Sim.Events.PlannedAttackEnded ended && ended.Side == Session.PlayerSide
                      && Nmf.Client.Mission.Alerts.Ended(ended, Session.Language) is { } over)
                 ShowToast(over);
+            else if (e is Nmf.Sim.Events.CacheOpened cache && Nmf.Client.Mission.Alerts.Cache(cache, Session.PlayerSide, Session.Language) is { } stores)
+                ShowToast(stores, seconds: 7);
             else if (e is Nmf.Sim.Events.UnitBandaged bound && Nmf.Client.Mission.Alerts.Bandaged(bound, Session.Sim, Session.PlayerSide, Session.Language) is { } aid)
                 ShowToast(aid, seconds: 4);
             else if (Nmf.Client.Mission.Alerts.Mortar(e, Session.Language, Session.PlayerSide) is { } mortar)

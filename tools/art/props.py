@@ -229,11 +229,79 @@ def barrels(s, rng):
     s.limb((-0.95, -0.85, 0.3), (-0.3, -1.1, 0.3), 0.3, 0.3, (132, 84, 54))
 
 
+BARK = [(92, 78, 64), (110, 92, 74), (124, 104, 82)]
+NEEDLES = [(58, 76, 42), (72, 90, 50), (86, 100, 56), (104, 98, 58)]
+STONE = [(124, 124, 118), (140, 138, 130), (108, 110, 106)]
+
+
+def cache(s, rng):
+    """Boxes hidden under spruce branches and a tarpaulin, a corner left showing."""
+    for x, y, z, turn in ((-0.32, 0.1, 0, 6), (0.36, 0.14, 0, -9), (0.02, 0.08, 0.4, 12)):
+        s.box((x, y, z), (0.6, 1.0, 0.38), _tint(rng, ARMY, 14), turn, top=_tint(rng, (108, 114, 74), 10))
+    s.face([(-0.75, 0.75, 0.12), (0.5, 0.85, 0.1), (0.42, -0.05, 0.86), (-0.55, -0.02, 0.86)], CANVAS[1])
+    for i in range(4):
+        a = 0.6 + i * 0.75 + rng.uniform(-0.2, 0.2)
+        x, y = 0.85 * math.cos(a), 0.8 * math.sin(a)
+        top = (x * 0.25 + rng.normal(0, 0.1), y * 0.25, 0.92)
+        s.limb((x, y, 0.06), top, 0.03, 0.02, BARK[1])
+        for k in range(26):
+            t = k / 26
+            p = [x + (top[0] - x) * t, y + (top[1] - y) * t, 0.08 + (top[2] - 0.06) * t]
+            s.leaf((p[0] + rng.normal(0, 0.09), p[1] + rng.normal(0, 0.09), p[2] + 0.03), 0.05, _tint(rng, NEEDLES[rng.integers(3)], 12), tuple(rng.normal(0, 0.4, 2)), 3.0, a + rng.normal(0, 0.7))
+
+
+def windfall(s, rng):
+    """Two spruces blown over, one across the other: root plates torn up at the south end, dry branches."""
+    for x0, y0, x1, y1, z in ((-0.75, -2.7, 0.35, 2.9, 0.42), (1.35, -2.2, -0.7, 2.6, 0.72)):
+        s.limb((x0, y0, z), (x1, y1, z * 0.55), 0.24, 0.09, _tint(rng, BARK[1]))
+        for _ in range(130):  # the root plate, on its edge
+            a, u = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1))
+            s.leaf((x0 + 0.72 * u * math.cos(a), y0 - 0.12 + rng.normal(0, 0.07), 0.6 + 0.6 * u * math.sin(a)), rng.uniform(0.07, 0.14), _tint(rng, EARTH[rng.integers(3)], 14), tuple(rng.normal(0, 0.4, 2)), 1.4, rng.uniform(0, 3))
+        for i in range(7):
+            a = i / 7 * 2 * math.pi
+            s.limb((x0, y0 - 0.1, 0.6), (x0 + 0.95 * math.cos(a), y0 - 0.25, max(0.05, 0.6 + 0.7 * math.sin(a))), 0.06, 0.02, BARK[0])
+        for i in range(26):
+            t = 0.25 + 0.72 * i / 26
+            x, y, h = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z * (1 - 0.45 * t)
+            side = -1 if i % 2 else 1
+            long = (1.25 - 0.95 * t) * rng.uniform(0.75, 1.1)
+            tip = (x + side * long, y + long * 0.45, h + rng.uniform(-0.25, 0.4))
+            s.limb((x, y, h), tip, 0.03, 0.012, BARK[2])
+            for k in range(20):
+                u = 0.25 + 0.75 * k / 20
+                s.leaf((x + (tip[0] - x) * u + rng.normal(0, 0.07), y + (tip[1] - y) * u + rng.normal(0, 0.07), h + (tip[2] - h) * u + 0.03),
+                       0.05, _tint(rng, NEEDLES[rng.integers(4)], 14), tuple(rng.normal(0, 0.4, 2)), 2.8, rng.uniform(0, 3))
+
+
+def boulders(s, rng):
+    """Boulders the ice left, moss on them."""
+    for x, y, r in ((-0.7, 0.25, 0.85), (0.72, 0.5, 0.68), (0.25, -0.75, 0.6), (-0.95, -0.85, 0.36), (1.25, -0.55, 0.32), (-0.1, 1.2, 0.3)):
+        colour = _tint(rng, STONE[rng.integers(3)], 10)
+        for _ in range(9):  # not a ball: a heap of rounded faces
+            a = rng.uniform(0, 2 * math.pi)
+            s.ball((x + 0.3 * r * math.cos(a), y + 0.3 * r * math.sin(a), r * rng.uniform(0.3, 0.55)), r * rng.uniform(0.6, 0.78), tuple(np.array(colour) * rng.uniform(0.92, 1.06)))
+        for _ in range(int(150 * r)):
+            a, u = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * 0.6
+            s.leaf((x - 0.12 + r * u * math.cos(a), y + 0.1 + r * u * math.sin(a), r * 1.28 - 0.35 * r * u), rng.uniform(0.04, 0.08), _tint(rng, (98, 112, 58), 14), tuple(rng.normal(0, 0.3, 2)), 1.4, rng.uniform(0, 3))
+
+
+def crater(s, rng):
+    """An old shell hole: a ring of thrown earth, dark at the bottom."""
+    s.plate([(1.25 * math.cos(a), 1.2 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 26)[:-1]], 0.01, (44, 36, 28))
+    s.plate([(0.7 * math.cos(a) + 0.08, 0.66 * math.sin(a) + 0.08) for a in np.linspace(0, 2 * math.pi, 20)[:-1]], 0.015, (28, 24, 20))
+    for _ in range(1300):
+        a = rng.uniform(0, 2 * math.pi)
+        r = 1.42 + rng.normal(0, 0.2)
+        z = 0.34 * math.exp(-((r - 1.42) / 0.26) ** 2)
+        s.leaf((r * math.cos(a), r * math.sin(a), z + 0.02), rng.uniform(0.05, 0.12), _tint(rng, EARTH[rng.integers(4)], 14),
+               ((r - 1.42) * 1.6 * math.cos(a) + rng.normal(0, 0.25), (r - 1.42) * 1.6 * math.sin(a) + rng.normal(0, 0.25)), 1.4, rng.uniform(0, 3))
+
+
 # name: (side of the picture in pixels, how it is made)
 PROPS = {
     "cabin": (384, cabin), "tent": (216, tent), "dugout": (224, dugout), "crates": (144, crates), "sandbags": (176, sandbags),
     "wire": (272, wire), "campfire": (184, campfire), "cart": (240, cart), "truck": (272, truck), "haystack": (144, haystack),
-    "fence": (304, fence), "barrels": (152, barrels),
+    "fence": (304, fence), "barrels": (152, barrels), "cache": (144, cache), "windfall": (352, windfall), "boulders": (184, boulders), "crater": (216, crater),
 }
 
 

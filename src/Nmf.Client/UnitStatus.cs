@@ -16,7 +16,7 @@ public static class UnitStatus
         ["Binding a wound"] = "Sitoo haavaa", ["Going to bind"] = "Menossa sitomaan", ["Serious wound, bound"] = "Vakavasti haavoittunut, sidottu",
         ["Reloading"] = "Lataa", ["Area fire"] = "Aluetuli", ["Firing"] = "Ampuu", ["Getting down"] = "Menee maahan",
         ["Getting up"] = "Nousee", ["Out of ammo"] = "Patruunat loppu", ["Bounding"] = "Syöksyy", ["Covering fire"] = "Suojatuli",
-        ["Taking cover"] = "Hakee suojaa", ["Assaulting"] = "Rynnäköi", ["Sneaking"] = "Hiipii", ["Crawling"] = "Ryömii",
+        ["Taking cover"] = "Hakee suojaa", ["Goes on soon"] = "Jatkaa kohta", ["Assaulting"] = "Rynnäköi", ["Sneaking"] = "Hiipii", ["Crawling"] = "Ryömii",
         ["Prone"] = "Maassa", ["Crouching"] = "Kyykyssä", ["Standing"] = "Seisoo", ["Running"] = "Juoksee", ["Walking"] = "Kävelee",
         ["Unhurt"] = "Ehjä", ["Light wound"] = "Lievästi haavoittunut", ["Serious wound"] = "Vakavasti haavoittunut",
         ["Free fire"] = "Vapaa tuli", ["Return fire"] = "Vastatuli", ["Hold fire"] = "Tulenavauskielto", ["Fire at will"] = "Vapaa tuli",
@@ -51,7 +51,7 @@ public static class UnitStatus
         if (unit.Action == CombatAction.Reloading)
             return "Reloading";
         if (unit.AreaTarget is not null && unit.MoveTarget is null && unit.Target is null)
-            return "Area fire";
+            return unit.CoverFireUntil > 0 ? "Covering fire" : "Area fire";
         if (unit.Action is CombatAction.Aiming or CombatAction.Firing)
             return "Firing";
         if (unit.TargetStance is { } target)
@@ -65,6 +65,8 @@ public static class UnitStatus
             return "Bounding";
         if (unit.AttackRole != AttackRole.None)
             return "Covering fire";
+        if (!moving && unit.ResumeTo is not null)
+            return "Goes on soon";
         if (moving && unit.TakingCover)
             return "Taking cover";
         if (moving && unit.AssaultTarget is not null)

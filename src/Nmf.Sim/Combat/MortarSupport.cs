@@ -44,6 +44,7 @@ public sealed class MortarSupport
     public Side Side { get; }
     public UnitId Radio { get; }
     public int Rounds { get; private set; }
+    internal void AddRounds(int more) => Rounds += more;
     public MortarPhase Phase { get; private set; }
     public Vec2 Target { get; private set; }
     /// <summary>When the next thing happens: the call answered, the first round, the next round.</summary>

@@ -1,0 +1,138 @@
+# The ski trail (spec docs/superpowers/specs/2026-12-26-campaign-initiative-design.md §1): an ambush on a courier and his escort
+# in the December forest east of Povenets. He makes for the canal line, and must not get there.
+id: latu
+title: { en: "The Ski Trail", fi: "Latu" }
+date: { en: "East of Povenets, behind the canal, 16 December 1942, 11:30", fi: "Poventsan itäpuoli, kanavan takana, 16.12.1942 klo 11.30" }
+map: povenets
+group: { en: "Winter 1942–43 — behind the canal", fi: "Talvi 1942–43 — kanavan takana" }
+order: 3
+start: "1942-12-16 11:30"
+briefing: { en: briefing.en.md, fi: briefing.fi.md }
+patrols: false
+
+winter: { snow_cm: 40 }
+
+squads:
+  strike:  { en: "Strike squad", fi: "Iskuryhmä" }
+  support: { en: "Support squad", fi: "Tukiryhmä" }
+  courier: { en: "Courier", fi: "Kuriiri" }
+  escort:  { en: "Escort", fi: "Saattue" }
+  reserve: { en: "Pursuit party", fi: "Takaa-ajajat" }
+
+zones:
+  start_zone: { min: [415, 620], max: [470, 670] }
+  trail: { min: [515, 440], max: [590, 505] }        # the clearing the trail crosses
+  canal_line: { min: [195, 440], max: [265, 540] }   # their own men: the courier is safe here
+places:
+  clearing: [548, 472]
+  canal_post: [230, 490]
+
+props:
+  - { kind: cabin, at: [556, 452], heading: 180 }
+  - { kind: fence, at: [546, 458], heading: 0 }
+  - { kind: haystack, at: [538, 463] }
+  - { kind: cart, at: [562, 462], heading: 90 }
+
+forces:
+  player:
+    - { name: "Alik. Korpela", squad: strike, weapon: suomi_kp31, grenade: m32, leader: true, skis: true, nerve: 95, morale: 950, marksmanship: 70, leadership: 90, experience: 90, at: [446, 640] }
+    - { name: "Sotm. Hakala", squad: strike, weapon: suomi_kp31, grenade: m32, skis: true, nerve: 85, morale: 880, marksmanship: 60, experience: 75, at: [450, 643] }
+    - { name: "Sotm. Laine", squad: strike, weapon: mosin_m39, grenade: m32, skis: true, nerve: 90, morale: 900, marksmanship: 60, experience: 75, at: [442, 644] }
+    - { name: "Kpl. Virtanen", squad: support, weapon: lahti_saloranta, grenade: m32, leader: true, skis: true, nerve: 85, morale: 900, marksmanship: 75, leadership: 80, experience: 85, at: [452, 650] }
+    - { name: "Sotm. Mäkinen", squad: support, weapon: mosin_m39, grenade: m32, skis: true, specialty: marksman, nerve: 80, morale: 880, marksmanship: 90, experience: 80, at: [446, 652] }
+    - { name: "Sotm. Nieminen", squad: support, weapon: mosin_m39, grenade: m32, skis: true, nerve: 80, morale: 860, marksmanship: 65, experience: 70, at: [456, 647] }
+    - { name: "Sotm. Vainio", squad: support, weapon: mosin_m39, skis: true, specialty: medic, nerve: 85, morale: 880, marksmanship: 55, experience: 75, at: [450, 656] }
+  enemy:
+    - { name: "Ml. leitn. Vasilev", squad: courier, weapon: ppsh41, leader: true, skis: true, nerve: 80, morale: 860, marksmanship: 45, leadership: 60, experience: 50, items: [satchel], at: [705, 428] }
+    - { name: "Serž. Morozov", squad: escort, weapon: ppsh41, grenade: rgd33, leader: true, skis: true, nerve: 65, morale: 760, marksmanship: 50, leadership: 60, experience: 50, at: [700, 425] }
+    - { name: "Kr-ts Lebedev", squad: escort, weapon: mosin_9130, skis: true, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [698, 430] }
+    - { name: "Kr-ts Kozlov", squad: escort, weapon: mosin_9130, skis: true, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [710, 425] }
+    - { name: "Kr-ts Pavlov", squad: escort, weapon: ppsh41, skis: true, nerve: 55, morale: 720, marksmanship: 50, experience: 45, at: [712, 431] }
+    - { name: "Ml. serž. Petrov", squad: reserve, weapon: ppsh41, grenade: rgd33, leader: true, skis: true, nerve: 65, morale: 760, marksmanship: 50, leadership: 60, experience: 50, at: [700, 300] }
+    - { name: "Kr-ts Sokolov", squad: reserve, weapon: mosin_9130, skis: true, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [704, 304] }
+    - { name: "Kr-ts Popov", squad: reserve, weapon: mosin_9130, skis: true, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [696, 305] }
+    - { name: "Kr-ts Smirnov", squad: reserve, weapon: dp27, skis: true, nerve: 55, morale: 720, marksmanship: 50, experience: 45, at: [701, 296] }
+
+items:
+  satchel: { en: "The courier's satchel", fi: "Kuriirin laukku" }
+
+objectives:
+  - { id: take_satchel, type: pick_up, item: satchel, area: trail, text: { en: "Stop the courier and take his satchel", fi: "Pysäytä kuriiri ja ota hänen laukkunsa" } }
+  - { id: bring_back, type: reach_zone, zone: start_zone, carrying: satchel, requires: [take_satchel], text: { en: "Bring the satchel back to the start area", fi: "Tuo laukku lähtöalueelle" } }
+
+enemy_ai: { counterattack: true, investigate: true, alertness: calm }
+
+plan:
+  - { kind: attack, points: [[448, 636], [490, 575], [532, 502]] }
+  - { kind: withdraw, points: [[542, 502], [506, 578], [456, 640]] }
+
+events:
+  - id: courier_comes
+    when: { after_s: 150 }
+    do:
+      - { message: { en: "Skis on the snow to the east: the courier is coming.", fi: "Idästä kuuluu suksien suhinaa: kuriiri on tulossa." } }
+      - { send: { squad: escort, to: clearing, mode: walk } }
+      - { wait_s: 4 }
+      - { send: { squad: courier, to: clearing, mode: walk } }
+  - id: over_the_clearing
+    when: { zone: { name: trail, side: enemy, squad: courier } }
+    do:
+      - { wait_s: 8 }
+      - { send: { squad: courier, to: canal_post, mode: walk } }
+      - { send: { squad: escort, to: canal_post, mode: walk } }
+  - id: shots
+    when: { losses: { side: enemy, at_least: 1 }, event: courier_comes }
+    do:
+      - { message: { en: "The courier makes a run for the canal. Stop him!", fi: "Kuriiri yrittää karkuun kanavalle. Pysäyttäkää hänet!" } }
+      - { release: escort }
+      - { send: { squad: courier, to: canal_post, mode: run } }
+      - { wait_s: 20 }
+      - { send: { squad: courier, to: canal_post, mode: run } }
+      - { wait_s: 40 }
+      - { send: { squad: courier, to: canal_post, mode: run } }
+      - { wait_s: 60 }
+      - { send: { squad: courier, to: canal_post, mode: run } }
+  - id: got_away
+    when: { zone: { name: canal_line, side: enemy, squad: courier } }
+    do:
+      - { message: { en: "The courier got through to the canal line.", fi: "Kuriiri pääsi kanavan linjalle." } }
+      - { end: failure }
+  - id: pursuit
+    when: { objective: take_satchel }
+    do:
+      - { message: { en: "The satchel is ours. Shouts to the north-east: a ski party is after you.", fi: "Laukku on meillä. Koillisesta kuuluu huutoja: hiihtopartio lähti perään." } }
+      - { send: { squad: reserve, to: clearing, mode: run } }
+      - { wait_s: 70 }
+      - { release: reserve }
+
+variation:
+  skills: 10
+  delays: { courier_comes: [130, 180] }
+  squads:
+    escort: { scatter_m: 3, men: [3, 4] }
+    reserve: { spots: [[700, 300], [740, 350], [650, 290]], scatter_m: 5, men: [3, 4] }
+  # What may be met on the way (spec docs/superpowers/specs/2026-12-26-surprises-design.md).
+  surprises:
+    pick: [1, 2]
+    of:
+      - id: cache
+        spots: [[486, 586], [504, 560], [462, 574], [520, 590]]
+        cache: { magazines: 2, grenades: 2 }
+        message: { en: "Last week's patrol left grenades and ammunition under spruce branches on the way. The rough place is on the map.", fi: "Viime viikon partio jätti matkan varrelle havujen alle käsikranaatteja ja ammuksia. Summittainen paikka on kartalla." }
+      - id: camp
+        spots: [[500, 540], [474, 556], [570, 540], [516, 566]]
+        hidden: true
+        cache: { marks: reserve }
+        props:
+          - { kind: tent, at: [505, 536], heading: 90 }
+          - { kind: crates, at: [496, 545], heading: 45 }
+      - id: broken_sledge
+        spots: [[540, 500], [526, 484], [574, 500]]
+        props:
+          - { kind: cart, at: [540, 500], heading: 45 }
+          - { kind: haystack, at: [534, 506] }
+  ground:
+    min: [400, 430]
+    max: [640, 660]
+    kinds: { windfall: 9, boulders: 7, crater: 3 }
+  fog: 15

@@ -172,6 +172,12 @@ public sealed class Unit
     public int Nerve { get; internal set; } = CombatRules.DefaultNerve;
     /// <summary>One of the player's men in a mission: a hit does him less harm (<see cref="CombatRules.HardyLethalityPct"/>).</summary>
     public bool Hardy { get; internal set; }
+    /// <summary>One of the player's men in a mission: he does more without being told (spec 2026-12-26-campaign-initiative-design §2).</summary>
+    public bool OwnInitiative { get; internal set; }
+    /// <summary>Where he was going when fire broke his move off: he goes on once it is quiet.</summary>
+    public Vec2? ResumeTo { get; internal set; }
+    /// <summary>His area fire is his own idea, to cover a friend, and ends at this tick; 0: it is ordered, or there is none.</summary>
+    public long CoverFireUntil { get; internal set; }
     public bool IsTough => Nerve >= CombatRules.ToughNerve;
     /// <summary>Running for cover after the enemy opened fire on him.</summary>
     public bool TakingCover { get; internal set; }

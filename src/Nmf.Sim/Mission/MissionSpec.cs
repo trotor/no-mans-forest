@@ -47,10 +47,14 @@ public enum ObjectiveType
     Find,
     /// <summary>A named man of ours alive in a zone; his death fails the mission.</summary>
     Rescue,
+    /// <summary>A zone kept for <see cref="ObjectiveSpec.HoldTicks"/>, or until no enemy is left (spec 2026-12-26-campaign-initiative-design §1); the enemy alone in it fails the mission.</summary>
+    Hold,
 }
 
 /// <param name="Place">Find: the place looked for (<see cref="MissionSpec.Places"/>).</param>
-/// <param name="Area">Find: the zone the search is in, shown by the guide (the place itself never is until found).</param>
+/// <param name="Area">Find: the zone the search is in, shown by the guide (the place itself never is until found). Pick-up: where its
+/// carrier is expected, instead of the reported enemy.</param>
+/// <param name="HoldTicks">Hold: how long from the start of the mission.</param>
 /// <param name="Unit">Rescue: the man to bring back, by name.</param>
 /// <param name="Hidden">Not shown and not counted until an event reveals it.</param>
 public sealed record ObjectiveSpec(
@@ -65,7 +69,8 @@ public sealed record ObjectiveSpec(
     string? Area = null,
     string? Unit = null,
     int RadiusCm = 1_500,
-    bool Hidden = false);
+    bool Hidden = false,
+    long HoldTicks = 0);
 
 /// <summary>When an event fires (spec 2026-10-10-events-design §3): every condition given must hold.</summary>
 public sealed record EventCondition(
@@ -77,7 +82,8 @@ public sealed record EventCondition(
     Units.Side? ZoneSide = null,
     Units.Side? LossesSide = null,
     int LossesAtLeast = 0,
-    string? Phone = null);
+    string? Phone = null,
+    string? ZoneSquad = null);
 
 public enum EventActionKind { Wait, Message, Send, Release, Reveal, End, Search }
 
@@ -102,6 +108,11 @@ public sealed record PhoneSpec(string Id, Core.Vec2 At, IReadOnlyList<Core.Vec2>
 
 /// <summary>A thing set on the map (<see cref="PropGround.Kinds"/>): what, where, which way it faces (degrees from north, clockwise).</summary>
 public sealed record PropSpec(string Kind, Core.Vec2 At, int HeadingDeg);
+
+/// <summary>Something left for the player's men (spec 2026-12-26-surprises-design §1), drawn as a thing of the same place.</summary>
+/// <param name="Marks">The enemy squad on a sketch found there.</param>
+/// <param name="Area">Roughly where it is, for the map; null: nobody has told of it.</param>
+public sealed record CacheSpec(string Id, Core.Vec2 At, int Magazines = 0, int Grenades = 0, int Shells = 0, string? Marks = null, World.MapZone? Area = null);
 
 /// <summary>What shows that the player has done what a tip asks (spec 2026-12-26-first-battle-design §3).</summary>
 public enum LessonDone { Selected, Contact, Reached, OrderedMove, OrderedFire, OrderedAttack, Objective }
@@ -151,13 +162,18 @@ public sealed record MissionSpec(
     int Order = 0,
     IReadOnlyList<PropSpec>? PropList = null,
     VariationSpec? Variation = null,
-    IReadOnlyList<LessonSpec>? LessonList = null)
+    IReadOnlyList<LessonSpec>? LessonList = null,
+    IReadOnlyList<CacheSpec>? CacheList = null,
+    bool Fog = false)
 {
     /// <summary>The tips of a guided battle, in order.</summary>
     public IReadOnlyList<LessonSpec> Lessons => LessonList ?? [];
 
     /// <summary>Things set on the map for the look of it (spec 2026-10-10-wreck-mission-design §1: the plane).</summary>
     public IReadOnlyList<PropSpec> Props => PropList ?? [];
+
+    /// <summary>What is left on the way to be found.</summary>
+    public IReadOnlyList<CacheSpec> Caches => CacheList ?? [];
 
     /// <summary>The enemy posts' field telephones.</summary>
     public IReadOnlyList<PhoneSpec> Phones => PhoneList ?? [];

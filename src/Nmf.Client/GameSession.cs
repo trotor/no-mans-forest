@@ -916,6 +916,10 @@ public sealed class GameSession
         return _seenProps.Select(i => mission.Props[i]).ToList();
     }
 
+    /// <summary>Caches our men have seen and nobody has opened yet (spec 2026-12-26-surprises-design §1).</summary>
+    public IEnumerable<SupplyCache> ShownCaches() =>
+        Sim.Caches.Count == 0 ? [] : Sim.Caches.Where(c => c.Side == PlayerSide && !c.Opened && ShownProps().Any(p => p.Kind == "cache" && p.At == c.At));
+
     private void RefreshSeenProps(MissionSpec mission)
     {
         for (int i = 0; i < mission.Props.Count; i++)

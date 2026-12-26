@@ -46,6 +46,7 @@ public partial class WeatherView : Node2D
 
     /// <summary>Banks of mist some tens of metres wide, sliding slowly downwind.</summary>
     private const string MistCode = """
+        uniform float fog = 0.0;
         float soft(vec2 p) {
             vec2 i = floor(p), f = fract(p);
             f = f * f * (3.0 - 2.0 * f);
@@ -55,7 +56,7 @@ public partial class WeatherView : Node2D
             vec2 p = UV * world_size / 32.0;
             float t = TIME * 0.5;
             float bank = soft(p * 0.021 - vec2(t * 0.02, 0.0)) * 0.55 + soft(p * 0.06 - vec2(t * 0.045, -t * 0.01)) * 0.3 + soft(p * 0.17 - vec2(t * 0.08, 0.0)) * 0.15;
-            COLOR = vec4(0.86, 0.88, 0.85, smoothstep(0.42, 0.85, bank) * 0.2);
+            COLOR = vec4(0.86, 0.88, 0.85, mix(smoothstep(0.42, 0.85, bank) * 0.2, 0.2 + smoothstep(0.3, 0.8, bank) * 0.3, fog));
         }
         """;
 
@@ -68,6 +69,7 @@ public partial class WeatherView : Node2D
         }
         _material = new ShaderMaterial { Shader = new Shader { Code = Noise + "\n" + (Weather == Weather.Snowfall ? SnowCode : MistCode) } };
         _material.SetShaderParameter("world_size", WorldSize);
+        _material.SetShaderParameter("fog", Weather == Weather.Fog ? 1f : 0f);
         AddChild(new ColorRect { Size = WorldSize, Material = _material, MouseFilter = Control.MouseFilterEnum.Ignore });
     }
 

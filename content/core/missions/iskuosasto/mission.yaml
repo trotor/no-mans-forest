@@ -13,6 +13,7 @@ squads:
   support: { en: "Support squad", fi: "Tukiryhmä" }
   post:    { en: "Knoll post", fi: "Kumpareen asema" }
   reserve: { en: "Reserve", fi: "Reservi" }
+  strays:  { en: "Stragglers", fi: "Harhautuneet" }
   road:    { en: "Roadblock", fi: "Tiesulku" }
   hunters: { en: "Pursuit party", fi: "Takaa-ajajat" }
 
@@ -117,3 +118,30 @@ variation:
     reserve: { spots: [[492, 512], [500, 530], [522, 548], [508, 488]], scatter_m: 5, men: [3, 4] }
     road: { scatter_m: 2, men: [2, 3] }
     hunters: { spots: [[322, 470], [345, 480]], scatter_m: 4 }
+  # What may be met on the way (spec docs/superpowers/specs/2026-12-26-surprises-design.md).
+  surprises:
+    pick: [1, 2]
+    of:
+      - id: cache
+        spots: [[374, 690], [350, 640], [404, 664], [368, 720], [388, 622]]
+        cache: { magazines: 2, grenades: 2, shells: 4 }
+        message: { en: "A long-range patrol left a cache here in June: ammunition, grenades and word of it to the mortar. Its rough place is on the map.", fi: "Kaukopartio jätti kesäkuussa tänne kätkön: ammuksia, käsikranaatteja ja lisää kranaatteja heittimelle. Summittainen paikka on kartalla." }
+      - id: camp
+        spots: [[398, 640], [420, 656], [380, 664], [410, 606]]
+        hidden: true
+        cache: { marks: post }
+        props:
+          - { kind: tent, at: [403, 636], heading: 45 }
+          - { kind: campfire, at: [395, 644] }
+      - id: strays
+        spots: [[392, 652], [372, 672], [424, 628], [360, 630]]
+        men:
+          - { name: "Kr-ts Titov", squad: strays, weapon: ppsh41, leader: true, nerve: 40, morale: 620, marksmanship: 40, leadership: 30, experience: 25, at: [392, 652] }
+          - { name: "Kr-ts Belkin", squad: strays, weapon: mosin_9130, nerve: 35, morale: 600, marksmanship: 40, experience: 20, at: [395, 654] }
+        props:
+          - { kind: campfire, at: [393, 657] }
+  ground:
+    min: [290, 490]
+    max: [540, 730]
+    kinds: { windfall: 9, boulders: 7, crater: 5 }
+  fog: 20

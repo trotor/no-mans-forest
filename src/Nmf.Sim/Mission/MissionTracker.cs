@@ -71,13 +71,14 @@ public sealed class MissionTracker
         _sim = sim;
         // Those who do the work: the side's men in action, not one still waiting to be found.
         var own = sim.Units.Where(u => u.Side == _player && !u.IsOutOfAction && !u.Stranded).ToList();
-        bool rescueLost = false;
+        bool rescueLost = false, positionLost = false;
+        var foes = sim.Units.Where(u => u.Side != _player && !u.IsOutOfAction).ToList();
 
         // Pick-ups first, so a reach-zone objective can require one in the same step.
         foreach (var objective in _spec.Objectives.OrderBy(o => o.Type == ObjectiveType.PickUp ? 0 : 1))
         {
             // A place once reached or found stays so; a pick-up can be lost again (its carrier falls), a rescue too.
-            if (objective.Type is ObjectiveType.ReachZone or ObjectiveType.Find && _done[objective.Id])
+            if (objective.Type is ObjectiveType.ReachZone or ObjectiveType.Find or ObjectiveType.Hold && _done[objective.Id])
                 continue;
             var rescued = objective.Type == ObjectiveType.Rescue ? sim.Units.FirstOrDefault(u => u.Side == _player && u.Name == objective.Unit) : null;
             if (objective.Type == ObjectiveType.Rescue && rescued is not { IsAlive: true } && _visible.Contains(objective.Id))
@@ -91,8 +92,12 @@ public sealed class MissionTracker
                 ObjectiveType.Find => _spec.Places.TryGetValue(objective.Place!, out var place)
                                       && own.Any(u => (u.Position - place).LengthSquared <= (long)objective.RadiusCm * objective.RadiusCm),
                 ObjectiveType.Rescue => requires && rescued is { IsAlive: true } && Inside(_zones[objective.Zone!], rescued.Position),
+                ObjectiveType.Hold => requires && (sim.Tick >= objective.HoldTicks || foes.Count == 0),
                 _ => false,
             };
+            if (objective.Type == ObjectiveType.Hold && !done && requires && _visible.Contains(objective.Id)
+                && !own.Any(u => Inside(_zones[objective.Zone!], u.Position)) && foes.Any(u => Inside(_zones[objective.Zone!], u.Position)))
+                positionLost = true;
             if (done != _done[objective.Id])
             {
                 _done[objective.Id] = done;
@@ -100,8 +105,8 @@ public sealed class MissionTracker
             }
         }
 
-        if (rescueLost)
-            Result = false; // the man to bring back is dead: nothing left to do here
+        if (rescueLost || positionLost)
+            Result = false; // the man to bring back is dead, or the position is the enemy's: nothing left to do here
         else if (_visible.All(id => _done[id]))
             Result = true;
         else if (own.Count == 0 && sim.Units.Any(u => u.Side == _player))
@@ -110,6 +115,10 @@ public sealed class MissionTracker
             events.Add(new MissionEnded(sim.Tick, success));
         return events;
     }
+
+    /// <summary>How long a position is still to be held, for the player; 0 for other objectives.</summary>
+    public int SecondsLeft(ObjectiveSpec objective) =>
+        objective.Type == ObjectiveType.Hold ? (int)(Math.Max(0, objective.HoldTicks - (_sim?.Tick ?? 0)) + SimConstants.TicksPerSecond - 1) / SimConstants.TicksPerSecond : 0;
 
     private bool Carries(Unit unit, string? item) =>
         item is not null && (unit.Items.Any(i => i.Id == item)

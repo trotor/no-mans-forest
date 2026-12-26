@@ -1,5 +1,6 @@
 import pathlib
 import unittest
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image
@@ -96,10 +97,12 @@ class ObjectTests(unittest.TestCase):
 
 class PropTests(unittest.TestCase):
     def test_every_kind_faces_eight_ways_inside_its_cell_in_summer_and_snow(self):
-        for name, (size, _) in props.PROPS.items():
-            for snow in (False, True):
+        kinds = [(name, snow) for name in props.PROPS for snow in (False, True)]
+        with ProcessPoolExecutor(4) as pool:
+            for (name, snow), strip in zip(kinds, pool.map(props.strip, *zip(*kinds))):
+                size = props.PROPS[name][0]
                 with self.subTest(name=name, snow=snow):
-                    arr = np.array(props.strip(name, snow))
+                    arr = np.array(strip)
                     self.assertEqual(arr.shape, (size, size * props.HEADINGS, 4))
                     for i in range(props.HEADINGS):
                         cell = arr[:, i * size:(i + 1) * size, 3]

@@ -115,6 +115,9 @@ public sealed class Simulation
         FirstAidSystem.Update(this, Tick, events);
         CarrySystem.Update(this, Tick, events);
         PhoneSystem.Update(this, Tick, events);
+        if (Tick % VisionRules.IntervalTicks == 0)
+            foreach (var cache in _caches)
+                cache.Update(this, Tick, events);
 
         foreach (var unit in _units)
         {
@@ -151,6 +154,12 @@ public sealed class Simulation
 
     public void SetLight(LightLevel light) => Light = light;
 
+    /// <summary>Fog: everybody makes everybody out this much slower, by day and by night (spec 2026-12-26-surprises-design §3).</summary>
+    public const int FogPct = 60;
+    public bool Fog { get; private set; }
+
+    public void SetFog(bool fog) => Fog = fog;
+
     /// <summary>Light in per cent: day 100, dusk 55, night 25; snow on the ground brightens dusk and night.</summary>
     public int LightPct => Light switch
     {
@@ -170,12 +179,13 @@ public sealed class Simulation
     /// <summary>How light it is where <paramref name="p"/> is: a burning flare lights 200 m round it as day.</summary>
     public int LightAt(Vec2 p)
     {
+        int fog = Fog ? FogPct : 100;
         int light = LightPct;
         if (light < 100)
             foreach (var (at, until) in _flareLights)
                 if (until > Tick && (at - p).LengthSquared <= (long)FlareLightCm * FlareLightCm)
-                    return 100;
-        return light;
+                    return fog;
+        return light * fog / 100;
     }
 
     private static readonly Dictionary<int, Track> NoTracks = [];
@@ -252,6 +262,17 @@ public sealed class Simulation
             throw new ArgumentException("A telephone wire needs two points at least.", nameof(phone));
         _phones.Add(phone);
         return phone;
+    }
+
+    private readonly List<SupplyCache> _caches = [];
+
+    /// <summary>What has been left on the map for a side to find (spec 2026-12-26-surprises-design §1).</summary>
+    public IReadOnlyList<SupplyCache> Caches => _caches;
+
+    public SupplyCache AddCache(SupplyCache cache)
+    {
+        _caches.Add(cache);
+        return cache;
     }
 
     private readonly List<MortarSupport> _mortars = [];
@@ -544,6 +565,8 @@ public sealed class Simulation
                 }
                 LeaveAttack(unit);
                 unit.AreaTarget = null;
+                unit.CoverFireUntil = 0;
+                unit.ResumeTo = null; // told to fire: he stays and does
                 unit.OrderedTarget = fireTarget.Id;
                 if (unit.Target != fireTarget.Id)
                     Firing.Cancel(unit);
@@ -577,6 +600,11 @@ public sealed class Simulation
                 if (unit.PlannedAttackId is { } attackId && _plannedAttacks.FirstOrDefault(a => a.Id == attackId) is { } creeping)
                     creeping.PolicyBefore.Remove(unit.Id);
                 unit.FirePolicy = policy.Policy;
+                if (policy.Policy != FirePolicy.FireAtWill && unit.CoverFireUntil > 0)
+                {
+                    unit.AreaTarget = null; // the covering fire was his own idea
+                    unit.CoverFireUntil = 0;
+                }
                 if (policy.Policy == FirePolicy.HoldFire)
                     Firing.Cancel(unit);
                 break;

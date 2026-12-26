@@ -208,6 +208,17 @@ public class MissionEventsTests
         Assert.Equal(FirePolicy.FireAtWill, run.Pilot.FirePolicy);
     }
 
+    [Theory]
+    [InlineData("reserve", false)]
+    [InlineData("post", true)]
+    public void Zone_OfOneSquad_IsNotMetByAnother(string squad, bool met)
+    {
+        var run = Start([new EventSpec("through", new EventCondition(ZoneName: "home", ZoneSide: Side.Red, ZoneSquad: squad), [new EventAction(EventActionKind.End, Success: false)])]);
+        run.Scenario.Sim.Units.Single(u => u.Name == "Serzhant Belov").Position = new Vec2(900, 3100);
+        run.Steps(20);
+        Assert.Equal(met ? false : null, run.Tracker.Result);
+    }
+
     [Fact]
     public void UnknownSendPlace_Throws()
     {

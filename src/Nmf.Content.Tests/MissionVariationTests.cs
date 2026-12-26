@@ -132,6 +132,11 @@ public class MissionVariationTests
     [InlineData("variation: { places: { nowhere: [[1, 1]] } }", "nowhere")]
     [InlineData("variation: { delays: { never: [1, 2] } }", "never")]
     [InlineData("variation: { skills: 90 }", "skills")]
+    [InlineData("variation: { fog: 101 }", "fog")]
+    [InlineData("variation: { ground: { min: [0, 0], max: [50, 50], kinds: { volcano: 3 } } }", "volcano")]
+    [InlineData("variation: { surprises: { pick: [1, 2], of: [{ id: a, spots: [[5, 5]], cache: { magazines: 1 } }] } }", "pick")]
+    [InlineData("variation: { surprises: { pick: [0, 1], of: [{ id: a, spots: [[5, 5]] }] } }", "men, props or a cache")]
+    [InlineData("variation: { surprises: { pick: [0, 1], of: [{ id: a, spots: [[5, 5]], cache: { marks: nobody } }] } }", "nobody")]
     [InlineData("variation: { squads: { post: { men: [4, 2] } } }", "men")]
     public void AMistake_IsNamed(string yaml, string expected)
     {

@@ -32,6 +32,21 @@ public class UnitStatusTests
         Assert.Equal("Getting up", UnitStatus.Describe(u));
     }
 
+    /// <summary>Spec 2026-12-26-campaign-initiative-design §2.</summary>
+    [Fact]
+    public void What_he_does_of_his_own_accord_shows_on_the_card()
+    {
+        var sim = new Simulation(new GridMap(60, 60, ["none"]), 1);
+        var u = sim.SpawnUnit(Side.Blue, new Vec2(1000, 1000), 7);
+        u.ResumeTo = new Vec2(3000, 1000);
+        Assert.Equal(("Goes on soon", "Jatkaa kohta"), (UnitStatus.Describe(u), UnitStatus.Describe(u, "fi")));
+        u.ResumeTo = null;
+        u.AreaTarget = new Vec2(5000, 1000);
+        Assert.Equal("Area fire", UnitStatus.Describe(u));
+        u.CoverFireUntil = 100;
+        Assert.Equal(("Covering fire", "Suojatuli"), (UnitStatus.Describe(u), UnitStatus.Describe(u, "fi")));
+    }
+
     [Fact]
     public void Describe_CombatStatesTakePriority()
     {

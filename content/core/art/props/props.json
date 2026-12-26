@@ -48,6 +48,22 @@
     "barrels": {
       "size": 152,
       "count": 8
+    },
+    "cache": {
+      "size": 144,
+      "count": 8
+    },
+    "windfall": {
+      "size": 352,
+      "count": 8
+    },
+    "boulders": {
+      "size": 184,
+      "count": 8
+    },
+    "crater": {
+      "size": 216,
+      "count": 8
     }
   }
 }

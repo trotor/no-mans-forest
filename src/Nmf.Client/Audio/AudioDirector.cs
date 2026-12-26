@@ -89,6 +89,9 @@ public sealed class AudioDirector(AudioCatalog catalog, int seed = 1)
                     Hear(HeardKind.Melee, e.Tick, a.Position);
                     Queue(e.Tick, a.Position, "melee.scuffle");
                     break;
+                case CacheOpened cache when sim.FindUnit(cache.Finder) is { } finder && Heard(finder):
+                    Queue(e.Tick, finder.Position, "loot.rustle");
+                    break;
                 case UnitLooted loot when sim.FindUnit(loot.Looter) is { } looter && Heard(looter):
                     Queue(e.Tick, looter.Position, "loot.rustle");
                     break;

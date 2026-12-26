@@ -14,7 +14,22 @@ public sealed record VariationSpec(
     string? FoxholeSquad,
     IReadOnlyDictionary<string, SquadVariation> Squads,
     IReadOnlyDictionary<string, IReadOnlyList<Vec2>> Places,
-    IReadOnlyDictionary<string, (int MinS, int MaxS)> Delays);
+    IReadOnlyDictionary<string, (int MinS, int MaxS)> Delays,
+    SurprisesSpec? Surprises = null,
+    GroundVariation? Ground = null,
+    int FogPct = 0);
+
+/// <summary>Things that may be met on the way (spec 2026-12-26-surprises-design §1): so many of them in one game.</summary>
+public sealed record SurprisesSpec(int Min, int Max, IReadOnlyList<SurpriseSpec> Of);
+
+/// <summary>One of them, laid out as at the first of its spots.</summary>
+/// <param name="Known">The rough place of the cache is on the map.</param>
+/// <param name="Message">Told at the start of the mission.</param>
+public sealed record SurpriseSpec(string Id, IReadOnlyList<Vec2> Spots, IReadOnlyList<SoldierSpec> Men, IReadOnlyList<PropSpec> Props,
+    CacheSpec? Cache = null, bool Known = true, Localized? Message = null);
+
+/// <summary>Fallen trees, boulders and craters strewn over a part of the map (spec 2026-12-26-surprises-design §2): kind and how many.</summary>
+public sealed record GroundVariation(Vec2 Min, Vec2 Max, IReadOnlyDictionary<string, int> Kinds);
 
 /// <summary>Rolls a mission's variation before it starts: an ordinary <see cref="MissionSpec"/>, always the same for the same seed.</summary>
 public static class MissionVariation
@@ -34,14 +49,107 @@ public static class MissionVariation
             : map.Features.Points.FirstOrDefault(p => p.Type == Scenarios.SkirmishScenario.BluePointType)?.Position ?? Vec2.Zero;
         var reach = Pathfinder.ReachableFrom(map, start);
         spec = MovePlaces(spec, vary, map, rng, taken, reach);
-        return spec with
+        spec = spec with
         {
             Enemy = Enemies(spec, vary, map, rng, taken, reach),
             EventList = spec.Events.Select(e => vary.Delays.TryGetValue(e.Id, out var d) && e.When.AfterTicks is not null
                 ? e with { When = e.When with { AfterTicks = rng.NextInt(d.MinS, d.MaxS + 1) * (long)SimConstants.TicksPerSecond } }
                 : e).ToList(),
         };
+        // Last, so that what a seed gave before these were thought of is still what it gives.
+        if (vary.Surprises is { } surprises)
+            spec = Surprise(spec, surprises, vary.Skills, map, rng, taken, reach);
+        if (vary.Ground is { } ground)
+            spec = Strew(spec, ground, map, rng);
+        if (vary.FogPct > 0 && rng.NextInt(100) < vary.FogPct)
+            spec = Told(spec with { Fog = true }, "fog", new Localized("Fog has come down: men are harder to make out, yours and theirs.", "Sumu on laskeutunut: miehiä on vaikeampi huomata, sekä omia että vihollisia."));
+        return spec;
     }
+
+    private const int CacheAreaCm = 3_000, CacheOffCm = 1_800;
+
+    private static MissionSpec Surprise(MissionSpec spec, SurprisesSpec surprises, int skills, GridMap map, Rng rng, HashSet<CellCoord> taken, Func<Vec2, bool> reach)
+    {
+        var left = surprises.Of.ToList();
+        for (int n = rng.NextInt(surprises.Min, surprises.Max + 1); n > 0 && left.Count > 0; n--)
+        {
+            int pick = rng.NextInt(left.Count);
+            var one = left[pick];
+            left.RemoveAt(pick);
+            var shift = one.Spots[rng.NextInt(one.Spots.Count)] - one.Spots[0];
+            Vec2 Moved(Vec2 at) => Free(map, (at + shift).ToCell(), taken, reach).CenterCm;
+            var props = one.Props.Select(p => p with { At = p.At + shift }).ToList();
+            var men = one.Men.Select(m =>
+            {
+                var cell = Moved(new CellCoord(m.At!.Value.X, m.At.Value.Y).CenterCm).ToCell();
+                return Varied(m, skills, rng) with { At = (cell.X, cell.Y) };
+            }).ToList();
+            var caches = spec.Caches.ToList();
+            if (one.Cache is { } cache)
+            {
+                var at = Moved(cache.At);
+                // Told of, but not to the metre: somewhere in a square that is not centred on it.
+                var middle = at + new Vec2(rng.NextInt(-CacheOffCm, CacheOffCm + 1), rng.NextInt(-CacheOffCm, CacheOffCm + 1));
+                var reachCm = new Vec2(CacheAreaCm, CacheAreaCm);
+                caches.Add(cache with { At = at, Area = one.Known ? new MapZone("cache", "mission", middle - reachCm, middle + reachCm) : null });
+                props.Add(new PropSpec("cache", at, 45 * rng.NextInt(8)));
+            }
+            spec = spec with { Enemy = [.. spec.Enemy, .. men], PropList = [.. spec.Props, .. props], CacheList = caches };
+            if (one.Message is { } message)
+                spec = Told(spec, one.Id, message);
+        }
+        return spec;
+    }
+
+    /// <summary>The first message comes a few seconds into the mission, each further one once the one before has been read.</summary>
+    private const int FirstToldS = 4, NextToldS = 9;
+
+    private static MissionSpec Told(MissionSpec spec, string id, Localized text) => spec with
+    {
+        EventList = [.. spec.Events, new EventSpec("surprise_" + id, new EventCondition(AfterTicks: (FirstToldS + NextToldS * spec.Events.Count(e => e.Id.StartsWith("surprise_", StringComparison.Ordinal))) * SimConstants.TicksPerSecond), [new EventAction(EventActionKind.Message, Text: text)])],
+    };
+
+    /// <summary>Clear of the men's places, the things set by the mission and the foxholes.</summary>
+    private const int StrewnApartCm = 1_200, StrewTries = 30;
+
+    private static MissionSpec Strew(MissionSpec spec, GroundVariation ground, GridMap map, Rng rng)
+    {
+        var names = map.TerrainNames.ToList();
+        int[] bare = [names.IndexOf("road"), names.IndexOf("water")];
+        var keep = spec.Player.Concat(spec.Enemy).Where(m => m.At is not null).Select(m => new CellCoord(m.At!.Value.X, m.At.Value.Y).CenterCm)
+            .Concat(spec.Props.Select(p => p.At)).Concat(spec.Places.Values).Concat(map.Features.Points.Select(p => p.Position)).ToList();
+        var strewn = new List<PropSpec>();
+        foreach (var kind in ground.Kinds.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            for (int n = ground.Kinds[kind]; n > 0; n--)
+                for (int attempt = 0; attempt < StrewTries; attempt++)
+                {
+                    var at = new Vec2(rng.NextInt(ground.Min.X, ground.Max.X), rng.NextInt(ground.Min.Y, ground.Max.Y)).ToCell().CenterCm;
+                    if (!map.InBounds(at.ToCell()) || keep.Any(k => (k - at).LengthSquared < (long)StrewnApartCm * StrewnApartCm) || !Natural(map, at.ToCell(), bare))
+                        continue;
+                    strewn.Add(new PropSpec(kind, at, 45 * rng.NextInt(8)));
+                    keep.Add(at);
+                    break;
+                }
+        return spec with { PropList = [.. spec.Props, .. strewn] };
+    }
+
+    /// <summary>Neither a road nor water within four metres.</summary>
+    private static bool Natural(GridMap map, CellCoord middle, int[] bare)
+    {
+        for (int y = middle.Y - 4; y <= middle.Y + 4; y++)
+            for (int x = middle.X - 4; x <= middle.X + 4; x++)
+                if (new CellCoord(x, y) is var cell && (!map.InBounds(cell) || bare.Contains(map[cell].TerrainId)))
+                    return false;
+        return true;
+    }
+
+    private static SoldierSpec Varied(SoldierSpec man, int skills, Rng rng) => man with
+    {
+        Nerve = Vary(man.Nerve, skills, 100, rng),
+        Marksmanship = Vary(man.Marksmanship, skills, 100, rng),
+        Experience = Vary(man.Experience, skills, 100, rng),
+        Morale = man.Morale is { } morale ? Vary(morale, skills * 5, 1000, rng) : null,
+    };
 
     /// <summary>Each varied place at one of its points; the things set there and the stranded men by them go along.</summary>
     private static MissionSpec MovePlaces(MissionSpec spec, VariationSpec vary, GridMap map, Rng rng, HashSet<CellCoord> taken, Func<Vec2, bool> reach)
@@ -127,14 +235,7 @@ public static class MissionVariation
                     cell = new CellCoord(cell.X + rng.NextInt(-v.ScatterM, v.ScatterM + 1), cell.Y + rng.NextInt(-v.ScatterM, v.ScatterM + 1));
             }
             cell = Free(map, cell, taken, reach);
-            result.Add(man with
-            {
-                At = (cell.X, cell.Y),
-                Nerve = Vary(man.Nerve, vary.Skills, 100, rng),
-                Marksmanship = Vary(man.Marksmanship, vary.Skills, 100, rng),
-                Experience = Vary(man.Experience, vary.Skills, 100, rng),
-                Morale = man.Morale is { } morale ? Vary(morale, vary.Skills * 5, 1000, rng) : null,
-            });
+            result.Add(Varied(man, vary.Skills, rng) with { At = (cell.X, cell.Y) });
         }
         return result;
     }

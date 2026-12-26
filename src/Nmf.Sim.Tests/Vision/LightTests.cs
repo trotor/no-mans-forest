@@ -35,6 +35,14 @@ public class LightTests
         return long.MaxValue;
     }
 
+    /// <summary>Spec 2026-12-26-surprises-design §3: by day and by night.</summary>
+    [Fact]
+    public void Fog_HidesAManLonger()
+    {
+        Assert.InRange(Spotted(null, setup: (sim, _, _) => sim.SetFog(true)), Spotted(null) + 1, 600 * Second);
+        Assert.True(Spotted(LightLevel.Dusk, setup: (sim, _, _) => sim.SetFog(true)) > Spotted(LightLevel.Dusk));
+    }
+
     [Fact]
     public void Levels()
     {

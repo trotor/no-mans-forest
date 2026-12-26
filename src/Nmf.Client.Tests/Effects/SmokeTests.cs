@@ -67,6 +67,10 @@ public class SmokeTests
         Assert.Equal(expected, WeatherChoice.For(start is null ? null : DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture), winter));
 
     [Fact]
+    public void Fog_IsDrawnInAnySeason() =>
+        Assert.All([true, false], winter => Assert.Equal(Weather.Fog, WeatherChoice.For(new DateTime(1942, 7, 14, 3, 10, 0), winter, fog: true)));
+
+    [Fact]
     public void WeatherAndWind_AreOnUnlessTurnedOff()
     {
         Assert.True(GameSettings.FromJson("{}").Weather);

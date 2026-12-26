@@ -62,6 +62,12 @@ internal static class SoldierBrain
             AdjustPace(sim, unit);
 
         bool idle = unit.MoveTarget is null && unit.TargetStance is null;
+        if (unit.CoverFireUntil > 0 && (unit.PlannedAttackId is not null || unit.MoveTarget is not null || tick >= unit.CoverFireUntil))
+        {
+            if (unit.PlannedAttackId is null)
+                unit.AreaTarget = null; // the plan's fire is the plan's
+            unit.CoverFireUntil = 0;
+        }
         bool inPit = CoverFinder.InPit(sim.Map, unit.Position);
         // In a foxhole he keeps firing over the rim under fire; only pinned does he duck to the bottom.
         if (idle && unit.Suppression >= MoraleSystem.GoProneAt(unit) && unit.Stance != Stance.Prone
@@ -98,6 +104,20 @@ internal static class SoldierBrain
             FirstAidSystem.Approach(sim, unit);
             return;
         }
+        if (idle && unit.ResumeTo is { } on && unit.Action == CombatAction.None && unit.MoraleState == MoraleState.Steady && unit.PlannedAttackId is null
+            && unit.Suppression < CombatRules.CalmSuppression && tick - unit.LastSuppressedTick >= CombatRules.ResumeQuietTicks
+            && !EnemyInSightWithin(sim, unit, CombatRules.AutoCrouchRangeCm))
+        {
+            // Quiet again: on to where he was told to go, at his own pace now.
+            ForgetCover(unit);
+            unit.AreaTarget = null;
+            if (Pathfinder.FindPath(sim.Map, unit.Position, on) is { } onward)
+            {
+                unit.AutoPace = true;
+                Movement.StartPath(unit, on, ChoosePace(sim, unit), onward);
+                return;
+            }
+        }
         if (idle && unit.Action == CombatAction.None && ChooseLootTarget(sim, unit, tick) is { } body
             && Pathfinder.FindPath(sim.Map, unit.Position, body.Position) is { } lootPath)
         {
@@ -126,6 +146,39 @@ internal static class SoldierBrain
         var target = ChooseTarget(sim, unit, tick);
         if (target is not null)
             Firing.StartAiming(unit, target);
+        else if (idle && ChooseCoverFire(sim, unit, tick) is { } place)
+        {
+            unit.AreaTarget = place;
+            unit.CoverFireUntil = tick + CombatRules.CoverFireTicks;
+            AreaFire(sim, unit, place, tick);
+        }
+    }
+
+    /// <summary>
+    /// A machine gunner with nobody to shoot at, while friends go forward (spec 2026-12-26-campaign-initiative-design §2): the nearest
+    /// place an enemy was firing from a moment ago. Not when the friends were told to sneak: that is meant to be quiet.
+    /// </summary>
+    internal static Vec2? ChooseCoverFire(Simulation sim, Unit unit, long tick)
+    {
+        if (!unit.OwnInitiative || unit.PlannedAttackId is not null || unit.FirePolicy != FirePolicy.FireAtWill || unit.MoraleState != MoraleState.Steady
+            || unit.Weapon is not { Class: WeaponClass.Lmg } gun || unit.Magazines < CombatRules.CoverFireMagazines)
+            return null;
+        Vec2? best = null;
+        long bestSq = (long)gun.RangeCm * gun.RangeCm;
+        foreach (var contact in sim.Knowledge(unit.Side).Contacts) // in the order of their ids
+        {
+            long sq = (contact.Position - unit.Position).LengthSquared;
+            if (contact.Level != ContactLevel.LastKnown || tick - contact.LastFireTick > CombatRules.CoverFireMemoryTicks
+                || sq > bestSq || (best is not null && sq == bestSq)
+                || !sim.Units.Any(friend => friend != unit && friend.Side == unit.Side && !friend.IsOutOfAction && friend.MoveTarget is not null && !friend.TakingCover
+                    && (friend.AutoPace || friend.MoveMode is MoveMode.Walk or MoveMode.Run)
+                    && (friend.Position - contact.Position).LengthSquared <= (long)CombatRules.CoverFireFriendCm * CombatRules.CoverFireFriendCm)
+                || Firing.FriendNearAreaFire(sim, unit, contact.Position))
+                continue;
+            best = contact.Position;
+            bestSq = sq;
+        }
+        return best;
     }
 
     /// <summary>
@@ -216,9 +269,12 @@ internal static class SoldierBrain
             return false;
         if (unit.MoveTarget is null && unit.Stance == Stance.Prone && unit.TargetStance is null)
             return true; // already down: that is cover enough, he stays put
+        bool errand = unit.LootTarget is not null || unit.FirstAidTarget is not null;
         LootSystem.Abandon(unit);
-        if (unit.MoveTarget is not null)
+        if (unit.MoveTarget is { } going)
         {
+            if (unit.OwnInitiative && !errand && !unit.TakingCover)
+                unit.ResumeTo = going; // shot at again on his way to cover: still the place he was told to go to
             Movement.ClearPath(unit);
             unit.AutoPace = false;
         }
@@ -279,6 +335,8 @@ internal static class SoldierBrain
         unit.TakingCover = false;
         unit.CoverReactionPending = false;
         unit.CoverThreat = null;
+        unit.ResumeTo = null;
+        unit.CoverFireUntil = 0;
     }
 
     /// <summary>The pace a soldier on an Auto move picks: run under fire, sneak with the enemy in sight nearby, else walk.</summary>
@@ -340,7 +398,7 @@ internal static class SoldierBrain
         return best;
     }
 
-    private static bool EnemyInSightWithin(Simulation sim, Unit unit, int rangeCm)
+    internal static bool EnemyInSightWithin(Simulation sim, Unit unit, int rangeCm)
     {
         long rangeSq = (long)rangeCm * rangeCm;
         var knowledge = sim.Knowledge(unit.Side);

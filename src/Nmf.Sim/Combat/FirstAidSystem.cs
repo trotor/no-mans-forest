@@ -105,7 +105,7 @@ public static class FirstAidSystem
 
     /// <summary>
     /// A medic with nothing else to do and no fire round him for a while sees to the nearest of his own badly wounded
-    /// within 20 m (himself too); a tie goes to the lower id. Nobody another medic already sees to.
+    /// within 20 m (himself too; one of the player's goes further where it is quiet); a tie goes to the lower id. Nobody another medic already sees to.
     /// </summary>
     internal static Unit? ChoosePatient(Simulation sim, Unit medic, long tick)
     {
@@ -121,7 +121,10 @@ public static class FirstAidSystem
             if (!CanTreat(medic, man) || sim.Units.Any(other => other != medic && other.FirstAidTarget == man.Id))
                 continue;
             long sq = (man.Position - medic.Position).LengthSquared;
-            if (sq > (long)CombatRules.AutoFirstAidRangeCm * CombatRules.AutoFirstAidRangeCm)
+            if (sq > (long)CombatRules.AutoFirstAidRangeCm * CombatRules.AutoFirstAidRangeCm
+                && !(medic.OwnInitiative && sq <= (long)CombatRules.InitiativeFirstAidRangeCm * CombatRules.InitiativeFirstAidRangeCm
+                     && tick - man.LastSuppressedTick >= CombatRules.FirstAidQuietTicks
+                     && !AI.SoldierBrain.EnemyInSightWithin(sim, man, CombatRules.AutoCrouchRangeCm)))
                 continue;
             if (sq < bestSq || (sq == bestSq && man.Id.Value < best!.Id.Value))
             {

@@ -28,7 +28,7 @@ public class DailyBattleTests
         Assert.Equal(year[0], DailyBattle.On(Day, Missions.Reverse().ToList()));
         Assert.All(year, d => Assert.InRange(d.Seed, 1ul, ChallengeCode.MaxSeed));
         Assert.Equal(365, year.Select(d => d.Seed).Distinct().Count());
-        Assert.Equal(["hylky", "iskuosasto"], year.Select(d => d.Mission).Distinct().Order()); // not the taught battle, nor a testbed
+        Assert.Equal(["hylky", "iskuosasto", "latu", "vastaisku"], year.Select(d => d.Mission).Distinct().Order()); // not the taught battle, nor a testbed
         Assert.NotEqual(year[0].Mission, year[1].Mission);
         Assert.Null(DailyBattle.On(Day, []));
         // What players have been given stays: a change here is a change of the day's battle for everybody.

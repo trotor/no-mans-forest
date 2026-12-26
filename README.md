@@ -18,11 +18,15 @@ You command a Finnish platoon of two squads — Alik. Korpela's strike squad and
 with its Lahti-Saloranta machine gun — against a Soviet reconnaissance party dug in on a knoll south of
 Karhumäki, on the Lake Onega shore, at dawn in July 1942. Take the Soviet leader's orders and bring them back.
 
-In the second mission, **The Wreck**, Kers. Lehto's ski patrol goes behind the Soviet line east of Povenets at dusk in
+In the last mission, **The Wreck**, Kers. Lehto's ski patrol goes behind the Soviet line east of Povenets at dusk in
 January 1943, through half a metre of snow, to find a downed reconnaissance plane and pull its wounded pilot home on an
 ahkio, while a Soviet search party makes for the wreck too and a post on the lake shore can telephone for its reserve.
 
-**The campaign**, *Lehto's Platoon*, plays the two as chapters with one platoon whose men live on: the fallen stay
+In **Counterattack** the knoll is yours, on a dusky September evening, and the enemy wants it back: Kers. Lehto's men hold it
+from the foxholes against three waves until the reserve comes. In **The Ski Trail** a patrol lies in wait behind the canal
+in December for a courier and his escort, to take his satchel before he reaches his own lines.
+
+**The campaign**, *Lehto's Platoon*, plays the five battles as chapters with one platoon whose men live on: the fallen stay
 fallen, the badly wounded sit the next mission out, and every man earns experience for coming through, his hits and
 the enemies he puts down. A failed chapter is played again with the losses kept. Each mission's own men take their own
 places; when one is gone, the best leader left takes a leader's place and the most experienced man any other.
@@ -35,7 +39,10 @@ he carries: the mission's own and the platoon's spare ones, which grow with the 
 searched. The fallen are replaced from three candidates each, green men to bring up.
 
 You don't micromanage: **click where to go, and the men do their best.** They pick their pace, take cover, fire
-back, drop prone when bullets crack past, get pinned or break, and are rallied by their leaders.
+back, drop prone when bullets crack past, get pinned or break, and are rallied by their leaders. An advance broken off by fire goes
+on by itself once it has been quiet for a while (the card says *Goes on soon*; any new order cancels it), the medic goes to
+the badly wounded up to 60 metres away when nobody is shooting at them, and an idle machine gunner gives covering fire
+while the others advance.
 
 - **Planned attacks.** Double click an enemy: the men plan an attack on his position from what they know. The fire
   team takes a fire base where it sees the position and keeps it down, the strike team goes round off the line of
@@ -70,7 +77,8 @@ back, drop prone when bullets crack past, get pinned or break, and are rallied b
   Ferns, moss, flowers, sedge and cotton grass are scattered in patches, and no two trees are quite alike.
 - **Ballistics, not dice.** Every bullet flies: cover stops it, the ground stops it, a miss close by suppresses.
 - **No two games alike.** Each game draws where the enemy sits, how many and how good they are and when they set out
-  (`variation:` in the mission). `--seed=<n>` plays a certain one again.
+  (`variation:` in the mission). There may be a cache left by an earlier patrol, an abandoned camp with a sketch of the enemy's
+  positions, stragglers by a fire or fog, and the windfalls, boulders and craters lie elsewhere. `--seed=<n>` plays a certain one again.
 - **Save and go on.** F5 or the Esc menu saves the mission; the main menu goes on with it, paused where you left it.
 - **A living forest.** Crowns sway, smoke drifts from the blasts, snow falls and mist lies over a summer dawn
   (looks only; can be turned off in the settings).
@@ -212,6 +220,26 @@ campaign is saved in `user://campaign-<id>.json`.
 and `men: [min, max]`, `places.<place>` (one of these points) and `delays.<event>: [min, max]` seconds. The probes
 measure the mission as written; `--vary` takes the variation along.
 
+What may be met on the way (`docs/superpowers/specs/2026-12-26-surprises-design.md`):
+
+```yaml
+variation:
+  surprises:
+    pick: [1, 2]                     # so many of them in one game
+    of:
+      - id: cache
+        spots: [[374, 690], [350, 640]]   # laid out as at the first; one is drawn
+        cache: { magazines: 2, grenades: 2, shells: 4 }   # for each man who comes by; shells for the mortar; marks: <squad> = a sketch of where it is
+        hidden: false                # true: the cache is not on the map
+        message: { en: "…", fi: "…" }
+      - id: strays
+        spots: [[392, 652]]
+        men: [ … ]                   # as under enemy, each with at and squad
+        props: [ … ]
+  ground: { min: [290, 490], max: [540, 730], kinds: { windfall: 9, boulders: 7, crater: 5 } }   # strewn over this part
+  fog: 20                            # per cent of games: everybody is made out more slowly
+```
+
 **A new mission.** Add a folder `content/core/missions/<id>/` with `mission.yaml` and the orders
 `briefing.en.md` / `briefing.fi.md`, then run with `--mission=<id>`:
 
@@ -258,10 +286,11 @@ forces:
 objectives:
   - { id: find_wreck, type: find, place: wreck, area: search, text: { en: "Find the wreck" } }   # the guide shows the area only
   - { id: bring_back, type: rescue, unit: "Luutn. Saarinen", zone: start_zone, requires: [find_wreck], text: { en: "Bring him back" } }
-  - { id: extra, type: pick_up, item: maps, hidden: true, text: { en: "…" } }                     # shown once revealed
+  - { id: extra, type: pick_up, item: maps, hidden: true, text: { en: "…" } }                     # shown once revealed; area: <zone> where its carrier is expected
+  - { id: hold, type: hold, zone: knoll, hold_s: 480, text: { en: "Hold the knoll" } }              # lost when only the enemy is in the zone
 events:
   - id: wreck_found
-    when: { objective: find_wreck }          # also: after_s, event, contact: enemy|player, zone: { name, side }, losses: { side, at_least }
+    when: { objective: find_wreck }          # also: after_s, event, contact: enemy|player, zone: { name, side, squad }, losses: { side, at_least }
     do:
       - { message: { en: "The wreck!", fi: "Hylky!" } }
       - { reveal: extra }
@@ -275,7 +304,7 @@ Things set on the map (`docs/superpowers/specs/2026-12-26-look-design.md`): cove
 `heading` is degrees clockwise from north in steps of 45.
 
 ```yaml
-props:   # cabin, tent, dugout, crates, sandbags, wire, campfire, cart, truck, haystack, fence, barrels, plane_wreck
+props:   # cabin, tent, dugout, crates, sandbags, wire, campfire, cart, truck, haystack, fence, barrels, windfall, boulders, crater, plane_wreck
   - { kind: sandbags, at: [456, 548], heading: 225 }   # faces south-west
 ```
 
@@ -390,8 +419,10 @@ dotnet run --project src/Nmf.Cli -- map-info content/core/maps/karhumaki.tmx
 
 ### Status and plans
 
-A guided first battle of some five minutes (Ensimmäinen taistelu) and two missions: a summer raid on a dug-in post
-(Iskuosasto) and a winter rescue behind the line (Hylky), on real maps. `nmf probe-attack` and `nmf probe-rescue` play them headless for balancing.
+A guided first battle of some five minutes (Ensimmäinen taistelu) and four missions: a summer raid on a dug-in post
+(Iskuosasto), the defence of the same knoll in the autumn (Vastaisku), an ambush on a ski trail (Latu) and a winter rescue
+behind the line (Hylky), on real maps. `nmf probe-attack`, `nmf probe-rescue` and `nmf probe-mission` (any mission, with the
+plainest orders) play them headless for balancing.
 Gunshots, bullet cracks and grenades are heard as your own men hear them. Later: voices, music, settings, more
 varied missions (docs/superpowers/specs/2026-10-09-roadmap-epics.md), the Jagged Alliance style turn-based
 contact mode.
@@ -419,7 +450,11 @@ selustaan Poventsan itäpuolelle. Lunta on puoli metriä. Partio etsii pudonneen
 haavoittuneen lentäjän ahkiolla kotiin. Samaan aikaan vihollisen etsintäpartio on matkalla hylylle, ja järven rannan
 vartio voi soittaa reservinsä apuun.
 
-**Kampanja**, *Lehdon joukkue*, pelaa tehtävät lukuina samalla joukkueella, jonka miehet säilyvät: kaatuneet pysyvät
+**Vastaiskussa** kumpare on jo teidän, on syyskuun iltahämärä ja vihollinen haluaa sen takaisin: kersantti Lehdon miehet
+pitävät sen poteroista kolmea aaltoa vastaan, kunnes reservi ehtii. **Ladussa** partio väijyy joulukuussa kanavan takana
+kuriiria ja hänen saattuettaan ja ottaa laukun, ennen kuin kuriiri ehtii omiensa luo.
+
+**Kampanja**, *Lehdon joukkue*, pelaa viisi taistelua lukuina samalla joukkueella, jonka miehet säilyvät: kaatuneet pysyvät
 kaatuneina, vakavasti haavoittuneet jäävät pois seuraavasta tehtävästä, ja jokainen saa kokemusta selviämisestä,
 osumistaan ja kaatamistaan vihollisista. Epäonnistunut luku pelataan uudelleen, ja tappiot jäävät. Tehtävän omat
 miehet ovat omilla paikoillaan; jos joku puuttuu, johtajan paikan saa paras jäljellä oleva johtaja ja muun paikan
@@ -435,7 +470,9 @@ Kaatuneiden tilalle valitaan täydennysmies kolmesta ehdokkaasta.
 
 Pelaaja ei ohjaa jokaista liikettä: **klikkaa, minne mennään, ja miehet tekevät parhaansa.** He valitsevat
 tahtinsa, hakeutuvat suojaan, ampuvat takaisin, painuvat maahan luotien viuhuessa, lamautuvat tai murtuvat, ja
-johtaja kokoaa heidät.
+johtaja kokoaa heidät. Tulen keskeyttämä eteneminen jatkuu itsestään, kun on ollut hetken rauhallista (kortissa lukee
+*Jatkaa kohta*; uusi käsky peruu sen). Lääkintämies lähtee itse enintään 60 metrin päässä olevien vakavasti haavoittuneiden
+luo, kun heitä ei ammuta, ja joutilas pikakivääriampuja antaa suojatulta, kun muut etenevät.
 
 - **Suunniteltu hyökkäys:** tuplaklikkaus viholliseen. Miehet suunnittelevat hyökkäyksen hänen asemaansa sen
   perusteella, mitä tietävät. Tuliryhmä ottaa tuliaseman, josta asema näkyy, ja pitää sen maassa. Iskuryhmä kiertää
@@ -457,7 +494,8 @@ johtaja kokoaa heidät.
   yöllä kaikki havaitsevat hitaammin, ja valoraketti valaisee 200 m:n säteellä (talvikoe, `--debug`).
 - **Sodan sumu, oikea maasto ja oikea ballistiikka:** jokainen luoti lentää.
 - **Jokainen peli on erilainen:** vihollisen paikat, vahvuus, taidot ja lähtöajat arvotaan (`variation:` tehtävässä).
-  `--seed=<n>` pelaa tietyn arvonnan uudelleen.
+  Matkalla voi olla aiemman partion kätkö, hylätty leiri ja siellä luonnos vihollisen asemista, harhautuneita nuotiolla tai sumua, ja
+  tuulenkaadot, kivikot ja kranaattikuopat ovat joka kerta eri paikoissa. `--seed=<n>` pelaa tietyn arvonnan uudelleen.
 - **Tallennus:** F5 tai Esc-valikko tallentaa tehtävän, ja päävalikosta sitä voi jatkaa samasta kohdasta tauolta.
 - **Elävä metsä:** latvat huojuvat, räjähdysten savu ajelehtii, talvella sataa lunta ja kesäaamuna on sumua. Ne ovat
   pelkkää ulkoasua, ja ne voi ottaa pois asetuksista.
@@ -555,7 +593,7 @@ Lähes kaikki taistelun sisältö on dataa, ja säännöt ovat pienessä, testat
 - **Uusi tehtävä:** kansio `content/core/missions/<id>/`, jossa on `mission.yaml` (kokoonpano ryhmittäin,
   ominaisuudet, tavoitteet, vihollisen aloitteellisuus, suunnitelmanuolet) ja käskyt `briefing.fi.md` /
   `briefing.en.md`. Katso esimerkki yltä. Kartalle saa esineitä (`props:`): mökki, teltta, korsu, laatikot,
-  hiekkasäkit, piikkilanka, nuotio, kärryt, kuorma-auto, heinäsuova, aita, tynnyrit ja koneen hylky. Ne antavat suojaa,
+  hiekkasäkit, piikkilanka, nuotio, kärryt, kuorma-auto, heinäsuova, aita, tynnyrit, tuulenkaato, kivikko, kranaattikuoppa ja koneen hylky. Ne antavat suojaa,
   peittoa tai hidastavat kulkua.
 - **Uusi ase tai kranaatti:** YAML-tiedosto kansioon `content/core/weapons/` tai `content/core/grenades/`.
 - **Uusi kartta oikeasta maastosta:** alue tiedostoon `tools/mapgen/areas.py`, sitten `fetch` ja `generate`.

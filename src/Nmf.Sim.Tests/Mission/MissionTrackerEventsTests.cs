@@ -43,6 +43,46 @@ public class MissionTrackerEventsTests
         return (sim, tracker, sim.Units[0], sim.Units[1]);
     }
 
+    /// <summary>Spec 2026-12-26-campaign-initiative-design §1.</summary>
+    [Fact]
+    public void Hold_IsDoneWhenTheTimeHasPassed_OrNoEnemyIsLeft()
+    {
+        var hold = new ObjectiveSpec("hold", ObjectiveType.Hold, new Localized("Hold"), Zone: "home", HoldTicks: 50);
+        var (sim, tracker, _, _) = Start(hold);
+        tracker.Update(sim);
+        Assert.Equal(3, tracker.SecondsLeft(hold));
+        for (int i = 0; i < 49; i++)
+            sim.Step();
+        tracker.Update(sim);
+        Assert.Equal((null, 1), (tracker.Result, tracker.SecondsLeft(hold)));
+        sim.Step();
+        tracker.Update(sim);
+        Assert.Equal((true, 0), (tracker.Result, tracker.SecondsLeft(hold)));
+
+        (sim, tracker, _, _) = Start(hold);
+        foreach (var foe in sim.Units.Where(u => u.Side == Side.Red))
+            foe.Wound = WoundLevel.Dead;
+        tracker.Update(sim);
+        Assert.True(tracker.Result);
+    }
+
+    [Fact]
+    public void Hold_IsLostWhenOnlyTheEnemyIsThere()
+    {
+        var (sim, tracker, hero, _) = Start(new ObjectiveSpec("hold", ObjectiveType.Hold, new Localized("Hold"), Zone: "home", HoldTicks: 5000));
+        var foe = sim.Units.First(u => u.Side == Side.Red);
+        foe.Position = new Vec2(800, 3200);
+        tracker.Update(sim);
+        Assert.Null(tracker.Result); // the hero is there as well
+        foe.Position = new Vec2(3500, 500);
+        hero.Position = new Vec2(2000, 2000);
+        tracker.Update(sim);
+        Assert.Null(tracker.Result); // nobody there
+        foe.Position = new Vec2(800, 3200);
+        tracker.Update(sim);
+        Assert.False(tracker.Result);
+    }
+
     [Fact]
     public void Find_WithinRadius_Latches()
     {

@@ -136,6 +136,15 @@ public static class CombatRules
     /// <summary>A medic goes on his own only once there has been no fire round him for this long.</summary>
     public const int FirstAidQuietTicks = 5 * SimConstants.TicksPerSecond;
 
+    /// <summary>The player's men (spec 2026-12-26-campaign-initiative-design §2): the medic goes this far on his own where it is quiet.</summary>
+    public const int InitiativeFirstAidRangeCm = 6_000;
+    /// <summary>A move broken off by fire goes on after this long without any.</summary>
+    public const int ResumeQuietTicks = 8 * SimConstants.TicksPerSecond;
+    /// <summary>A machine gunner covers friends on the move for so long at a time, at a place an enemy fired from this lately, within
+    /// this of the friend, while he has this many magazines to spare.</summary>
+    public const int CoverFireTicks = 5 * SimConstants.TicksPerSecond, CoverFireMemoryTicks = 15 * SimConstants.TicksPerSecond;
+    public const int CoverFireFriendCm = 15_000, CoverFireMagazines = 3;
+
     /// <summary>A sapper's grenades over the issue, and over the most he can carry (spec 2026-10-11-campaign-design §9b).</summary>
     public const int SapperExtraGrenades = 2;
 

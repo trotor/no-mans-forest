@@ -23,6 +23,10 @@ public static class MissionScenario
         if (spec.SnowCm is { } snow)
             sim.SetWinter(snow);
         sim.SetLight(spec.Light);
+        sim.SetFog(spec.Fog);
+        foreach (var cache in spec.Caches)
+            sim.AddCache(new SupplyCache(cache.Id, Side.Blue, cache.At, cache.Magazines, cache.Grenades, cache.Shells,
+                cache.Marks is null ? [] : sim.Units.Where(u => u.Side == Side.Red && SquadName(spec, sim, u) == cache.Marks).Select(u => u.Id).ToList()));
         if (spec.EnemyAi.Calm)
         {
             // Each of his men awake only to what he sees and hears (spec 2026-10-10-alertness-design).
@@ -87,7 +91,7 @@ public static class MissionScenario
             var unit = sim.SpawnUnit(side, position, SkirmishScenario.SoldierWalkSpeedCmPerTick, weapon, man.Leader, grenade);
             unit.Name = man.Name;
             unit.Nerve = man.Nerve;
-            unit.Hardy = side == Side.Blue; // the player's
+            unit.Hardy = unit.OwnInitiative = side == Side.Blue; // the player's
             unit.Marksmanship = man.Marksmanship;
             unit.Experience = man.Experience;
             unit.Squad = spec.SquadIndex(man);

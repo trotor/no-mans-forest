@@ -5,8 +5,8 @@ id: hylky
 title: { en: "The Wreck", fi: "Hylky" }
 date: { en: "East of Povenets, behind the canal, January 1943, dusk", fi: "Poventsan itäpuoli, kanavan takana, tammikuu 1943, iltahämärä" }
 map: povenets
-group: { en: "Winter 1943 — behind the canal", fi: "Talvi 1943 — kanavan takana" }
-order: 2
+group: { en: "Winter 1942–43 — behind the canal", fi: "Talvi 1942–43 — kanavan takana" }
+order: 4
 briefing: { en: briefing.en.md, fi: briefing.fi.md }
 start: "1943-01-27 15:40"
 patrols: false
@@ -21,6 +21,7 @@ squads:
   search:  { en: "Search party", fi: "Etsintäpartio" }
   reserve: { en: "Reserve", fi: "Reservi" }
   picket:  { en: "Supply guard", fi: "Huoltovartio" }
+  strays:  { en: "Sledge men", fi: "Rekimiehet" }
 
 places:
   wreck: [935, 615]
@@ -126,3 +127,31 @@ variation:
     post: { scatter_m: 4 }
     search: { spots: [[985, 970], [950, 985], [975, 900]], scatter_m: 5 }
     reserve: { spots: [[960, 120], [900, 90], [980, 200]], scatter_m: 6, men: [4, 5] }
+  # What may be met on the way (spec docs/superpowers/specs/2026-12-26-surprises-design.md).
+  surprises:
+    pick: [1, 2]
+    of:
+      - id: cache
+        spots: [[716, 790], [744, 762], [700, 744], [736, 810]]
+        cache: { magazines: 2, grenades: 2 }
+        message: { en: "A patrol left a cache on the way in December: ammunition and grenades. Its rough place is on the map.", fi: "Partio jätti joulukuussa matkan varrelle kätkön: ammuksia ja käsikranaatteja. Summittainen paikka on kartalla." }
+      - id: camp
+        spots: [[822, 700], [800, 668], [846, 720]]
+        hidden: true
+        cache: { marks: post }
+        props:
+          - { kind: tent, at: [827, 696], heading: 45 }
+          - { kind: crates, at: [818, 706], heading: 0 }
+      - id: strays
+        spots: [[846, 682], [820, 650], [800, 760]]
+        men:
+          - { name: "Kr-ts Titov", squad: strays, weapon: mosin_9130, leader: true, nerve: 40, morale: 620, marksmanship: 40, leadership: 30, experience: 25, at: [846, 682] }
+          - { name: "Kr-ts Belkin", squad: strays, weapon: mosin_9130, nerve: 35, morale: 600, marksmanship: 40, experience: 20, at: [849, 684] }
+        props:
+          - { kind: cart, at: [843, 686], heading: 90 }
+          - { kind: campfire, at: [849, 688] }
+  ground:
+    min: [640, 560]
+    max: [960, 830]
+    kinds: { windfall: 12, boulders: 9, crater: 4 }
+  fog: 15

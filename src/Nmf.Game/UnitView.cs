@@ -129,6 +129,8 @@ public partial class UnitView : Node2D
                 DrawPlaneWreck(Coords.ToPixels(prop.At), Mathf.DegToRad(prop.HeadingDeg));
             else if (Art.HasProp(prop.Kind))
                 DrawProp(prop);
+        foreach (var cache in Session.ShownCaches())
+            DrawBag(Coords.ToPixels(cache.At) + new Vector2(0, -1.3f * Coords.PixelsPerCell));
 
         foreach (var contact in Session.Knowledge.Contacts)
         {
@@ -425,7 +427,7 @@ public partial class UnitView : Node2D
     {
         var at = Coords.ToPixels(prop.At);
         var (strip, part, world) = Art.Prop(prop.Kind, prop.HeadingDeg, Session.Sim.Winter is not null);
-        bool flat = prop.Kind is "wire" or "fence" or "campfire";
+        bool flat = prop.Kind is "wire" or "fence" or "campfire" or "crater";
         if (!flat)
             DrawTextureRect(Art.Shadow, new Rect2(at - new Vector2(world, world) * 0.5f + new Vector2(0.09f, 0.1f) * world, new Vector2(world, world)), false, new Color(1, 1, 1, 0.9f));
         if (prop.Kind == "campfire")

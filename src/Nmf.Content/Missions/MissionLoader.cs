@@ -116,7 +116,7 @@ public static class MissionLoader
             y.Group is null ? null : Text(y.Group, "group"),
             y.Order ?? 0,
             Props(y.Props ?? [], places),
-            Variation(y.Variation, squads, places, events),
+            Variation(y.Variation, squads, places, events, items),
             (y.Lessons ?? []).Select((l, i) => Lesson(NotEmpty(l, $"lessons[{i}]"), $"lessons[{i}]", player, places, objectives)).ToList());
     }
 
@@ -259,7 +259,7 @@ public static class MissionLoader
 
     /// <summary>What the mission leaves to chance (spec 2026-12-24-variation-design §3), every name it uses checked.</summary>
     private static VariationSpec? Variation(VariationYaml? v, IReadOnlyDictionary<string, Localized> squads,
-        IReadOnlyDictionary<string, Nmf.Sim.Core.Vec2> places, IReadOnlyList<EventSpec> events)
+        IReadOnlyDictionary<string, Nmf.Sim.Core.Vec2> places, IReadOnlyList<EventSpec> events, IReadOnlyDictionary<string, Localized> items)
     {
         if (v is null)
             return null;
@@ -291,7 +291,54 @@ public static class MissionLoader
             delays[name] = d is [var min, var max] && min >= 0 && max >= min ? (min, max)
                 : throw new ArgumentException($"variation.delays.{name} must be [min, max] seconds, max at least min");
         }
-        return new VariationSpec(Range(v.Skills ?? 0, 0, 50, "variation.skills"), v.Foxholes is null ? null : Squad(v.Foxholes), bySquad, byPlace, delays);
+        return new VariationSpec(Range(v.Skills ?? 0, 0, 50, "variation.skills"), v.Foxholes is null ? null : Squad(v.Foxholes), bySquad, byPlace, delays,
+            Surprises(v.Surprises, squads, places, items), Ground(v.Ground), Range(v.Fog ?? 0, 0, 100, "variation.fog"));
+    }
+
+    /// <summary>What may be met on the way (spec 2026-12-26-surprises-design §1).</summary>
+    private static SurprisesSpec? Surprises(SurprisesYaml? y, IReadOnlyDictionary<string, Localized> squads,
+        IReadOnlyDictionary<string, Nmf.Sim.Core.Vec2> places, IReadOnlyDictionary<string, Localized> items)
+    {
+        if (y is null)
+            return null;
+        var of = new List<SurpriseSpec>();
+        foreach (var (s, i) in (y.Of ?? []).Select((s, i) => (s, i)))
+        {
+            string id = Required(s?.Id, $"variation.surprises.of[{i}].id"), where = $"variation.surprises '{id}'";
+            if (of.Any(o => o.Id == id))
+                throw new ArgumentException($"{where}: declared twice");
+            var spots = (s!.Spots ?? []).Select(p => Point(p, $"{where}.spots")).ToList();
+            if (spots.Count == 0)
+                throw new ArgumentException($"{where} needs at least one [x, y] in spots");
+            var men = (s.Men ?? []).Select((m, n) => Soldier(NotEmpty(m, $"{where}.men[{n}]"), $"{where}.men[{n}]", items, squads)).ToList();
+            if (men.Any(m => m.At is null || m.Squad is null))
+                throw new ArgumentException($"{where}: each man needs 'at' and 'squad'");
+            CacheSpec? cache = null;
+            if (s.Cache is { } c)
+            {
+                if (c.Marks is { } marks && !squads.ContainsKey(marks))
+                    throw new ArgumentException($"{where}.cache.marks: squad '{marks}' is not declared under 'squads'");
+                cache = new CacheSpec(id, spots[0], Range(c.Magazines ?? 0, 0, 9, $"{where}.cache.magazines"), Range(c.Grenades ?? 0, 0, 9, $"{where}.cache.grenades"),
+                    Range(c.Shells ?? 0, 0, 30, $"{where}.cache.shells"), c.Marks);
+            }
+            if (men.Count == 0 && cache is null && s.Props is not { Count: > 0 })
+                throw new ArgumentException($"{where} needs men, props or a cache");
+            of.Add(new SurpriseSpec(id, spots, men, Props(s.Props ?? [], places), cache, !(s.Hidden ?? false), s.Message is null ? null : Text(s.Message, $"{where}.message")));
+        }
+        if (y.Pick is not [var min, var max] || min < 0 || max < min || max > of.Count)
+            throw new ArgumentException("variation.surprises.pick must be [min, max], at most as many as there are");
+        return new SurprisesSpec(min, max, of);
+    }
+
+    private static GroundVariation? Ground(GroundYaml? y)
+    {
+        if (y is null)
+            return null;
+        var area = Zone("variation.ground", new ZoneYaml { Min = y.Min, Max = y.Max });
+        foreach (var kind in (y.Kinds ?? []).Keys)
+            if (!Nmf.Sim.Mission.PropGround.Kinds.ContainsKey(kind))
+                throw new ArgumentException($"variation.ground.kinds: there is no '{kind}'");
+        return new GroundVariation(area.Min, area.Max, (y.Kinds ?? []).ToDictionary(kv => kv.Key, kv => Range(kv.Value, 0, 60, $"variation.ground.kinds.{kv.Key}")));
     }
 
     private static SupportSpec? Support(SupportYaml? y, IReadOnlyList<SoldierSpec> player)
@@ -338,7 +385,8 @@ public static class MissionLoader
                 w.Zone is null ? null : Side(w.Zone.Side, $"{where} when.zone.side"),
                 w.Losses is null ? null : Side(w.Losses.Side, $"{where} when.losses.side"),
                 w.Losses?.AtLeast ?? 0,
-                w.Phone is null ? null : phones.Any(p => p.Id == w.Phone) ? w.Phone : throw new ArgumentException($"{where} when: phone '{w.Phone}' is not declared under 'phones'"));
+                w.Phone is null ? null : phones.Any(p => p.Id == w.Phone) ? w.Phone : throw new ArgumentException($"{where} when: phone '{w.Phone}' is not declared under 'phones'"),
+                w.Zone?.Squad is null ? null : Squad(w.Zone.Squad, $"{where} when.zone.squad"));
             if (when == new EventCondition())
                 throw new ArgumentException($"{where}: 'when' needs at least one condition");
             var actions = new List<EventAction>();
@@ -383,7 +431,8 @@ public static class MissionLoader
             "reach_zone" => ObjectiveType.ReachZone,
             "find" => ObjectiveType.Find,
             "rescue" => ObjectiveType.Rescue,
-            _ => throw new ArgumentException($"objective '{id}': type must be pick_up, reach_zone, find or rescue, was '{o.Type}'"),
+            "hold" => ObjectiveType.Hold,
+            _ => throw new ArgumentException($"objective '{id}': type must be pick_up, reach_zone, find, rescue or hold, was '{o.Type}'"),
         };
         if (type == ObjectiveType.Find && (string.IsNullOrWhiteSpace(o.Place) || !places.ContainsKey(o.Place)))
             throw new ArgumentException($"objective '{id}': find needs a place declared under 'places', was place '{o.Place}'");
@@ -393,12 +442,15 @@ public static class MissionLoader
             throw new ArgumentException($"objective '{id}': pick_up needs an item");
         if (type == ObjectiveType.ReachZone && string.IsNullOrWhiteSpace(o.Zone))
             throw new ArgumentException($"objective '{id}': reach_zone needs a zone");
+        if (type == ObjectiveType.Hold && (string.IsNullOrWhiteSpace(o.Zone) || o.HoldS is null))
+            throw new ArgumentException($"objective '{id}': hold needs a zone and hold_s");
         foreach (var item in new[] { o.Item, o.Carrying })
             if (!string.IsNullOrWhiteSpace(item) && !items.ContainsKey(item))
                 throw new ArgumentException($"objective '{id}': item '{item}' is not declared under 'items'");
         return new ObjectiveSpec(id, type, Text(o.Text, $"objective '{id}' text"), NullIfEmpty(o.Item), NullIfEmpty(o.Zone),
             NullIfEmpty(o.Carrying), o.Requires ?? [], NullIfEmpty(o.Place), NullIfEmpty(o.Area), NullIfEmpty(o.Unit),
-            Range(o.RadiusM ?? 15, 1, 100, $"objective '{id}' radius_m") * 100, o.Hidden ?? false);
+            Range(o.RadiusM ?? 15, 1, 100, $"objective '{id}' radius_m") * 100, o.Hidden ?? false,
+            o.HoldS is { } hold ? Range(hold, 10, 7200, $"objective '{id}' hold_s") * (long)Nmf.Sim.SimConstants.TicksPerSecond : 0);
     }
 
     /// <summary>Every required objective exists, and nothing requires itself round a loop.</summary>
@@ -508,6 +560,41 @@ public static class MissionLoader
         public Dictionary<string, SquadVariationYaml>? Squads { get; set; }
         public Dictionary<string, List<List<int>>>? Places { get; set; }
         public Dictionary<string, List<int>>? Delays { get; set; }
+        public SurprisesYaml? Surprises { get; set; }
+        public GroundYaml? Ground { get; set; }
+        public int? Fog { get; set; }
+    }
+
+    internal sealed class SurprisesYaml
+    {
+        public List<int>? Pick { get; set; }
+        public List<SurpriseYaml>? Of { get; set; }
+    }
+
+    internal sealed class SurpriseYaml
+    {
+        public string? Id { get; set; }
+        public List<List<int>>? Spots { get; set; }
+        public List<SoldierYaml>? Men { get; set; }
+        public List<PropYaml>? Props { get; set; }
+        public CacheYaml? Cache { get; set; }
+        public bool? Hidden { get; set; }
+        public Dictionary<string, string>? Message { get; set; }
+    }
+
+    internal sealed class CacheYaml
+    {
+        public int? Magazines { get; set; }
+        public int? Grenades { get; set; }
+        public int? Shells { get; set; }
+        public string? Marks { get; set; }
+    }
+
+    internal sealed class GroundYaml
+    {
+        public List<int>? Min { get; set; }
+        public List<int>? Max { get; set; }
+        public Dictionary<string, int>? Kinds { get; set; }
     }
 
     internal sealed class SquadVariationYaml
@@ -570,6 +657,7 @@ public static class MissionLoader
         public string? Area { get; set; }
         public string? Unit { get; set; }
         public int? RadiusM { get; set; }
+        public int? HoldS { get; set; }
         public bool? Hidden { get; set; }
         public string? Id { get; set; }
         public string? Type { get; set; }
@@ -626,6 +714,7 @@ public static class MissionLoader
 
     internal sealed class WhenZoneYaml
     {
+        public string? Squad { get; set; }
         public string? Name { get; set; }
         public string? Side { get; set; }
     }

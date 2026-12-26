@@ -43,7 +43,7 @@ public partial class GameRoot : Node2D
     private void ShowWeather()
     {
         if (_weather is not null)
-            _weather.Visible = Settings.Weather;
+            _weather.Visible = Settings.Weather || _weather.Weather == Weather.Fog; // the fog hides men: always shown
         DecorationView.SetWind(Settings.Weather);
     }
 
@@ -237,7 +237,7 @@ public partial class GameRoot : Node2D
         _fog = new FogView { Session = session };
         AddChild(_fog);
         AddChild(new NightView { Session = session, WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell });
-        _weather = new WeatherView { Weather = WeatherChoice.For(session.Mission?.Start, winter), WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell };
+        _weather = new WeatherView { Weather = WeatherChoice.For(session.Mission?.Start, winter, session.Sim.Fog), WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell };
         AddChild(_weather);
         ShowWeather();
         _camera = new CameraController { WorldSize = new Vector2(map.Width, map.Height) * Coords.PixelsPerCell, BottomOverscroll = CardSizes.Layout(Hud.CardSizeChoice).BarHeightPx };

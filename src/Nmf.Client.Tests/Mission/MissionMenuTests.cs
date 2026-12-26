@@ -40,7 +40,8 @@ public class MissionMenuTests
         var groups = MissionMenu.Groups(MissionLoader.LoadAll(root), debug: false, "fi");
         Assert.DoesNotContain(groups, g => g.Heading is "Muut tehtävät" or "Tehtävät"); // every real mission has its group
         Assert.Equal(["ensitaistelu", "iskuosasto"], groups[0].Missions.Select(m => m.Id));
-        Assert.Equal(["hylky"], groups[1].Missions.Select(m => m.Id));
+        Assert.Equal(["vastaisku"], groups[1].Missions.Select(m => m.Id));
+        Assert.Equal(["latu", "hylky"], groups[2].Missions.Select(m => m.Id));
         Assert.DoesNotContain(groups.SelectMany(g => g.Missions), m => m.Id is "testikentta" or "talvikoe" or "vartiokoe" or "tapahtumakoe");
     }
 }

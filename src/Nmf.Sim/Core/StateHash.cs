@@ -74,6 +74,10 @@ public static class StateHash
             h.Add(unit.LeaderQualityPct);
             h.Add((int)unit.Wound);
             h.Add(unit.Hardy ? 1 : 0);
+            h.Add(unit.OwnInitiative ? 1 : 0);
+            h.Add(unit.ResumeTo is { } resume ? resume.X + 1 : 0);
+            h.Add(unit.ResumeTo?.Y ?? 0);
+            h.Add((ulong)unit.CoverFireUntil);
             h.Add((ulong)unit.WoundTick);
             h.Add(unit.Suppression);
             h.Add(unit.Morale);
@@ -136,6 +140,14 @@ public static class StateHash
         }
         h.Add(sim.Winter?.SnowCm ?? -1);
         h.Add((int)sim.Light);
+        h.Add(sim.Fog ? 1 : 0);
+        foreach (var cache in sim.Caches)
+        {
+            h.Add(Text(cache.Id));
+            h.Add(cache.Served.Count);
+            foreach (int man in cache.Served)
+                h.Add(man);
+        }
         foreach (var (at, until) in sim.FlareLights)
         {
             h.Add(at.X);

@@ -23,7 +23,9 @@ public class MissionEventsClientTests
     /// <summary>100 m map: the hero at (5, 95) m, the pilot stranded at the wreck (60, 30) m, the search zone round it.</summary>
     private static GameSession Session(params EventSpec[] events) => Session(null, events);
 
-    private static GameSession Session(Action<GridMap>? terrain, params EventSpec[] events)
+    private static GameSession Session(Action<GridMap>? terrain, params EventSpec[] events) => Session(terrain, spec => spec, events);
+
+    private static GameSession Session(Action<GridMap>? terrain, Func<MissionSpec, MissionSpec> change, params EventSpec[] events)
     {
         var spec = new MissionSpec("rescue", new Localized("Rescue"), new Localized("Today"), "map", new Localized("Go."),
             [new SoldierSpec("Alik. Hero", "rifle", null, Leader: true, At: (5, 95)),
@@ -37,6 +39,7 @@ public class MissionEventsClientTests
             ZoneList: [new MapZone("home", "mission", new Vec2(0, 9000), new Vec2(1000, 10000)),
                        new MapZone("search", "mission", new Vec2(4000, 1000), new Vec2(8000, 5000))],
             EventList: events);
+        spec = change(spec);
         var weapons = new Dictionary<string, WeaponDef> { ["rifle"] = Rifle };
         var map = new GridMap(100, 100, ["none"]);
         terrain?.Invoke(map);
@@ -76,6 +79,36 @@ public class MissionEventsClientTests
         Assert.Equal(["Radio!"], s.Messages.Select(m => m.Text.In("fi")));
         var revealed = Assert.Single(events.OfType<ObjectiveRevealed>());
         Assert.Equal("Uusi tavoite: Ota kartat", Alerts.Revealed(revealed, s));
+    }
+
+    /// <summary>Spec 2026-12-26-surprises-design §1.</summary>
+    [Fact]
+    public void Cache_IsToldInWords()
+    {
+        var full = new CacheOpened(1, Side.Blue, "cache", new UnitId(1), 2, 2, 4, 0);
+        Assert.Equal("Kätkö löytyi: lippaita, käsikranaatteja, 4 kranaattia heittimelle. Jokainen ottaa osansa, kun käy sen luona.", Alerts.Cache(full, Side.Blue, "fi"));
+        Assert.Equal("Cache found: 4 rounds for the mortar.", Alerts.Cache(full with { Magazines = 0, Grenades = 0 }, Side.Blue, "en"));
+        Assert.Equal("Löytyi vihollisen luonnos: asemat on merkitty karttaan.", Alerts.Cache(full with { Magazines = 0, Grenades = 0, Shells = 0, Marked = 3 }, Side.Blue, "fi"));
+        Assert.Null(Alerts.Cache(full, Side.Red, "fi"));
+    }
+
+    [Fact]
+    public void Cache_IsOnTheMapRoughly_AndMarkedOnceSeen_UntilOpened()
+    {
+        var at = new Vec2(3050, 9550);
+        var s = Session(_ => { }, spec => spec with
+        {
+            PropList = [new PropSpec("cache", at, 0)],
+            CacheList = [new CacheSpec("cache", at, Magazines: 1, Area: new MapZone("cache", "mission", new Vec2(1000, 7000), new Vec2(7000, 10000)))],
+        });
+        Assert.Contains(MissionPaper.Areas(s), a => a.Label == "Kätkö");
+        s.StepOnce();
+        Assert.Equal(at, Assert.Single(s.ShownCaches()).At);
+        Hero(s).Position = at;
+        for (int i = 0; i < 10; i++) s.StepOnce();
+        Assert.Single(s.TakeEvents().OfType<CacheOpened>());
+        Assert.Empty(s.ShownCaches());
+        Assert.DoesNotContain(MissionPaper.Areas(s), a => a.Label == "Kätkö");
     }
 
     [Fact]

@@ -188,6 +188,30 @@ public class CampaignTests
         Assert.All(state.Men, m => Assert.Equal((ManStatus.Fit, 0), (m.Status, m.Xp)));
     }
 
+    /// <summary>The game got chapters between and a man since the campaign was begun (spec 2026-12-26-campaign-initiative-design §1).</summary>
+    [Theory]
+    [InlineData("""[{"Mission":"m","Success":true,"Seconds":9}]""", 1, false, 2)] // m won: on to what now comes after it
+    [InlineData("""[{"Mission":"m","Success":true,"Seconds":9},{"Mission":"n","Success":false,"Seconds":9}]""", 1, false, 3)] // n again
+    [InlineData("""[{"Mission":"m","Success":true,"Seconds":9},{"Mission":"n","Success":true,"Seconds":9}]""", 1, true, 3)] // over is over
+    [InlineData("""[{"Mission":"gone","Success":true,"Seconds":9}]""", 1, false, 1)]
+    [InlineData("[]", 0, false, 0)]
+    public void Json_FromBeforeTheNewChapters_GoesOnFromTheSameMission(string history, int chapter, bool completed, int expected)
+    {
+        CampaignChapter Chapter(string mission) => new(mission, new Localized("b"), new Localized("a"));
+        var spec = Spec(Platoon()) with { Chapters = [Chapter("first"), Chapter("m"), Chapter("between"), Chapter("n")] };
+        var old = CampaignState.New(spec);
+        old.Men.RemoveAll(m => m.Name == "Sotm. Hakala");
+        Set(old, "Sotm. Aho", ManStatus.Fallen);
+        old.Lineup.Add(new SlotPick { Slot = 0, Empty = true });
+        string json = old.ToJson().Replace("\"History\": []", $"\"History\": {history}").Replace("\"Chapter\": 0", $"\"Chapter\": {chapter}")
+            .Replace("\"Completed\": false", $"\"Completed\": {(completed ? "true" : "false")}");
+        var state = CampaignState.Load(json, spec);
+        Assert.Equal((expected, completed), (state.Chapter, state.Completed));
+        Assert.Equal(spec.Roster.Select(m => m.Name).Order(), state.Men.Select(m => m.Name).Order());
+        Assert.Equal(ManStatus.Fallen, state.Men.Single(m => m.Name == "Sotm. Aho").Status);
+        Assert.Equal(!completed && expected != chapter, state.Lineup.Count == 0);
+    }
+
     private static CampaignSpec Spec(CampaignState state) =>
         new("c", new Localized("C"), new Localized("intro"), state.Men.Select(m => Man(m.Name)).ToList(),
             [new CampaignChapter("m", new Localized("b"), new Localized("a")), new CampaignChapter("n", new Localized("b2"), new Localized("a2"))]);
@@ -211,7 +235,7 @@ public class CampaignContentTests
     [Fact]
     public void FreshPlatoon_PlaysEachMissionAsWritten()
     {
-        foreach (var id in new[] { "iskuosasto", "hylky" })
+        foreach (var id in new[] { "ensitaistelu", "iskuosasto", "vastaisku", "latu", "hylky" })
         {
             var (campaign, mission) = Load(id);
             var applied = CampaignMission.Apply(mission, CampaignState.New(campaign));

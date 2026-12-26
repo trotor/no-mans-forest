@@ -96,6 +96,19 @@ public sealed class CampaignState
             state.History = (state.History ?? []).Where(h => h is not null).ToList();
             state.Lineup = (state.Lineup ?? []).Where(p => p is not null).ToList();
             state.Armoury ??= [];
+            // The chapters may have changed since (spec 2026-12-26-campaign-initiative-design §1): on from the last mission played, by its name.
+            if (!state.Completed && state.History.LastOrDefault() is { } last
+                && spec.Chapters.ToList().FindIndex(c => c.Mission == last.Mission) is >= 0 and var played)
+            {
+                int next = Math.Min(played + (last.Success ? 1 : 0), spec.Chapters.Count - 1);
+                if (next != state.Chapter)
+                    state.Lineup.Clear(); // picked for another mission's slots
+                state.Chapter = next;
+            }
+            if (state.Completed)
+                state.Chapter = spec.Chapters.Count - 1;
+            // Men who joined the platoon in a later version of the game.
+            state.Men.AddRange(New(spec).Men.Where(m => state.Men.All(old => old.Name != m.Name)));
             return state;
         }
         catch (JsonException)

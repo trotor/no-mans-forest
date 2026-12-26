@@ -105,6 +105,7 @@ public sealed class MissionEvents
         {
             var zone = _spec.ZoneNamed(sim.Map, zoneName)!;
             if (!sim.Units.Any(u => u.Side == side && !u.IsOutOfAction && !u.Stranded
+                                    && (when.ZoneSquad is not { } squad || MissionScenario.SquadName(_spec, sim, u) == squad)
                                     && u.Position.X >= zone.Min.X && u.Position.Y >= zone.Min.Y && u.Position.X < zone.Max.X && u.Position.Y < zone.Max.Y))
                 return false;
         }

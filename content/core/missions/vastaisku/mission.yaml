@@ -1,0 +1,151 @@
+# The counterattack (spec docs/superpowers/specs/2026-12-26-campaign-initiative-design.md §1): the knoll taken in July is held
+# from its own foxholes against three waves on a September evening, until the reserve comes.
+id: vastaisku
+title: { en: "Counterattack", fi: "Vastaisku" }
+date: { en: "Lake Onega shore south of Karhumäki, 26 September 1942, 18:40, dusk", fi: "Äänisen ranta Karhumäen eteläpuolella, 26.9.1942 klo 18.40, iltahämärä" }
+map: karhumaki
+group: { en: "Autumn 1942 — Karhumäki", fi: "Syksy 1942 — Karhumäki" }
+order: 2
+start: "1942-09-26 18:40"
+light: dusk
+briefing: { en: briefing.en.md, fi: briefing.fi.md }
+patrols: false
+
+squads:
+  strike:  { en: "Strike squad", fi: "Iskuryhmä" }
+  support: { en: "Support squad", fi: "Tukiryhmä" }
+  first:   { en: "First wave", fi: "Ensimmäinen aalto" }
+  second:  { en: "Second wave", fi: "Toinen aalto" }
+  third:   { en: "Third wave", fi: "Kolmas aalto" }
+
+zones:
+  start_zone: { min: [440, 534], max: [486, 574] }
+  knoll: { min: [430, 515], max: [502, 586] }
+places:
+  top: [464, 550]
+
+# Two months of digging: wire and breastworks towards the forest in the east and south-east, the men's dugout behind.
+props:
+  - { kind: wire, at: [494, 528], heading: 45 }
+  - { kind: wire, at: [500, 536], heading: 90 }
+  - { kind: wire, at: [500, 552], heading: 90 }
+  - { kind: wire, at: [488, 578], heading: 135 }
+  - { kind: sandbags, at: [474, 545], heading: 45 }
+  - { kind: sandbags, at: [482, 563], heading: 90 }
+  - { kind: sandbags, at: [470, 574], heading: 135 }
+  - { kind: dugout, at: [446, 556], heading: 45 }
+  - { kind: crates, at: [452, 560], heading: 45 }
+  - { kind: barrels, at: [441, 550], heading: 0 }
+  - { kind: campfire, at: [444, 563] }
+
+forces:
+  player:   # each in one of the knoll's foxholes
+    - { name: "Kers. Lehto", squad: strike, weapon: suomi_kp31, grenade: m32, leader: true, nerve: 90, morale: 920, marksmanship: 70, leadership: 85, experience: 85, at: [466, 550] }
+    - { name: "Sotm. Laine", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 90, morale: 900, marksmanship: 60, experience: 75, at: [458, 546] }
+    - { name: "Sotm. Hakala", squad: strike, weapon: suomi_kp31, grenade: m32, nerve: 85, morale: 880, marksmanship: 60, experience: 75, at: [470, 544] }
+    - { name: "Sotm. Kivelä", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 880, marksmanship: 85, experience: 75, at: [452, 544] }
+    - { name: "Kpl. Virtanen", squad: support, weapon: lahti_saloranta, grenade: m32, leader: true, nerve: 85, morale: 900, marksmanship: 75, leadership: 80, experience: 85, at: [474, 562] }
+    - { name: "Sotm. Mäkinen", squad: support, weapon: mosin_m39, grenade: m32, specialty: marksman, nerve: 80, morale: 880, marksmanship: 90, experience: 80, at: [470, 556] }
+    - { name: "Sotm. Rantanen", squad: support, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 860, marksmanship: 70, experience: 70, at: [478, 568] }
+    - { name: "Sotm. Vainio", squad: support, weapon: mosin_m39, specialty: medic, nerve: 85, morale: 880, marksmanship: 55, experience: 75, at: [446, 542] }
+  enemy:
+    - { name: "Serž. Morozov", squad: first, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 65, morale: 760, marksmanship: 50, leadership: 60, experience: 50, at: [620, 500] }
+    - { name: "Kr-ts Lebedev", squad: first, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [624, 505] }
+    - { name: "Kr-ts Popov", squad: first, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [618, 507] }
+    - { name: "Kr-ts Kozlov", squad: first, weapon: mosin_9130, nerve: 45, morale: 680, marksmanship: 45, experience: 30, at: [627, 498] }
+    - { name: "Kr-ts Fedotov", squad: first, weapon: mosin_9130, nerve: 45, morale: 680, marksmanship: 50, experience: 30, at: [615, 502] }
+    - { name: "Serž. Belov", squad: second, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 70, morale: 780, marksmanship: 55, leadership: 65, experience: 55, at: [590, 690] }
+    - { name: "Efr. Kuznetsov", squad: second, weapon: dp27, nerve: 55, morale: 720, marksmanship: 55, experience: 45, at: [595, 694] }
+    - { name: "Kr-ts Gusev", squad: second, weapon: mosin_9130, grenade: rgd33, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [586, 695] }
+    - { name: "Kr-ts Orlov", squad: second, weapon: mosin_9130, nerve: 45, morale: 680, marksmanship: 50, experience: 30, at: [592, 699] }
+    - { name: "Kr-ts Sidorenko", squad: second, weapon: mosin_9130, nerve: 55, morale: 700, marksmanship: 50, experience: 40, at: [598, 688] }
+    - { name: "Kr-ts Pavlov", squad: second, weapon: ppsh41, grenade: rgd33, nerve: 55, morale: 720, marksmanship: 50, experience: 45, at: [584, 689] }
+    - { name: "Ml. serž. Petrov", squad: third, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 70, morale: 780, marksmanship: 55, leadership: 60, experience: 55, at: [400, 730] }
+    - { name: "Kr-ts Smirnov", squad: third, weapon: ppsh41, grenade: rgd33, nerve: 55, morale: 720, marksmanship: 50, experience: 45, at: [405, 734] }
+    - { name: "Kr-ts Volkov", squad: third, weapon: mosin_9130, nerve: 55, morale: 700, marksmanship: 50, experience: 40, at: [396, 735] }
+    - { name: "Kr-ts Ivanov", squad: third, weapon: mosin_9130, nerve: 55, morale: 700, marksmanship: 45, experience: 40, at: [402, 739] }
+    - { name: "Kr-ts Sokolov", squad: third, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [408, 728] }
+    - { name: "Kr-ts Nikitin", squad: third, weapon: ppsh41, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [394, 729] }
+
+objectives:
+  - { id: hold_knoll, type: hold, zone: knoll, hold_s: 480, text: { en: "Hold the knoll until the reserve comes", fi: "Pidä kumpare, kunnes reservi ehtii" } }
+
+enemy_ai: { counterattack: false, investigate: false }   # they come when the script sends them
+
+support:
+  mortar: { he: 12, delay_s: [40, 70], radio: "Kers. Lehto" }
+
+plan:
+  - { kind: withdraw, points: [[600, 510], [540, 530], [506, 542]] }
+  - { kind: withdraw, points: [[575, 670], [525, 615], [492, 582]] }
+
+# Each wave is pushed on again and again: fire stops it for a while only.
+events:
+  - id: first_wave
+    when: { after_s: 40 }
+    do:
+      - { message: { en: "Branches snap in the forest to the east. Here they come.", fi: "Idästä metsästä kuuluu risahduksia. Nyt ne tulevat." } }
+      - { send: { squad: first, to: top, mode: run } }
+      - { wait_s: 45 }
+      - { send: { squad: first, to: top, mode: run } }
+      - { wait_s: 40 }
+      - { send: { squad: first, to: top, mode: run } }
+  - id: second_wave
+    when: { after_s: 170 }
+    do:
+      - { message: { en: "Shouts to the south-east: a second party, with a machine gun.", fi: "Kaakosta kuuluu huutoja: toinen joukko, ja sillä on pikakivääri." } }
+      - { send: { squad: second, to: top, mode: run } }
+      - { wait_s: 50 }
+      - { send: { squad: second, to: top, mode: run } }
+      - { wait_s: 40 }
+      - { send: { squad: second, to: top, mode: run } }
+  - id: third_wave
+    when: { after_s: 300 }
+    do:
+      - { message: { en: "They have gone round: men in the forest to the south-west, behind you!", fi: "Ne ovat kiertäneet: lounaassa metsässä on miehiä, selustassa!" } }
+      - { send: { squad: third, to: top, mode: run } }
+      - { send: { squad: first, to: top, mode: run } }
+      - { wait_s: 50 }
+      - { send: { squad: third, to: top, mode: run } }
+      - { send: { squad: second, to: top, mode: run } }
+      - { wait_s: 40 }
+      - { send: { squad: third, to: top, mode: run } }
+  - id: reserve_near
+    when: { after_s: 420 }
+    do:
+      - { message: { en: "The reserve is on its way up the road. One minute more.", fi: "Reservi on jo tiellä matkalla tänne. Vielä minuutti." } }
+
+variation:
+  skills: 10
+  delays: { first_wave: [30, 60], second_wave: [150, 190], third_wave: [280, 320] }
+  squads:
+    first: { spots: [[620, 500], [600, 450], [625, 545]], scatter_m: 5, men: [4, 5] }
+    second: { spots: [[590, 690], [610, 650]], scatter_m: 5, men: [5, 6] }
+    third: { spots: [[400, 730], [360, 690]], scatter_m: 5, men: [5, 6] }
+  # What may be different this time (spec docs/superpowers/specs/2026-12-26-surprises-design.md).
+  surprises:
+    pick: [1, 2]
+    of:
+      - id: cache
+        spots: [[412, 556], [424, 592], [404, 532], [440, 604]]
+        cache: { magazines: 3, grenades: 3, shells: 6 }
+        message: { en: "The carriers left the ammunition at the edge of the forest to the west when the alarm came. Its rough place is on the map.", fi: "Kantajat jättivät ammukset metsän reunaan länteen, kun hälytys tuli. Summittainen paikka on kartalla." }
+      - id: more_wire
+        spots: [[497, 560]]
+        message: { en: "The pioneers were here yesterday: there is more wire in the south-east and in the south-west.", fi: "Pioneerit kävivät eilen: kaakossa ja lounaassa on lisää piikkilankaa." }
+        props:
+          - { kind: wire, at: [496, 566], heading: 135 }
+          - { kind: wire, at: [478, 590], heading: 180 }
+          - { kind: wire, at: [440, 586], heading: 225 }
+          - { kind: wire, at: [433, 578], heading: 225 }
+      - id: sentry_nest
+        spots: [[486, 548]]
+        message: { en: "The men have had time to build: a new breastwork faces east.", fi: "Miehet ovat ehtineet rakentaa: itään on uusi hiekkasäkkiasema." }
+        props:
+          - { kind: sandbags, at: [488, 548], heading: 90 }
+          - { kind: sandbags, at: [462, 580], heading: 180 }
+  ground:
+    min: [370, 460]
+    max: [620, 690]
+    kinds: { windfall: 8, boulders: 6, crater: 9 }
+  fog: 15

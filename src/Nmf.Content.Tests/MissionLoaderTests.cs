@@ -110,6 +110,17 @@ public class MissionLoaderTests
         Assert.Contains(expected, Fails(Valid.Replace("items: [orders] }", $"items: [orders], {bad} }}")).Message);
     }
 
+    [Fact]
+    public void Hold_NeedsAZoneAndATime()
+    {
+        const string Reach = "type: reach_zone, zone: start_zone, carrying: orders";
+        var hold = MissionLoader.Load(Dir(Valid.Replace(Reach, "type: hold, zone: start_zone, hold_s: 480"))).Objectives[1];
+        Assert.Equal((ObjectiveType.Hold, "start_zone", 9600L), (hold.Type, hold.Zone, hold.HoldTicks));
+        Assert.Contains("hold_s", Fails(Valid.Replace(Reach, "type: hold, zone: start_zone")).Message);
+        Assert.Contains("hold_s", Fails(Valid.Replace(Reach, "type: hold, zone: start_zone, hold_s: 0")).Message);
+        Assert.Contains("zone", Fails(Valid.Replace(Reach, "type: hold, hold_s: 480")).Message);
+    }
+
     [Theory]
     [InlineData("type: pick_up, item: orders", "type: fly", "type")]
     [InlineData("text: { en: \"Take the orders\", fi: \"Ota käskyt\" }", "text: { fi: \"Ota käskyt\" }", "en")]
@@ -189,6 +200,8 @@ public class MissionLoaderTests
     /// <summary>Spec 2026-12-26-first-battle-design §9: a medic and a marksman, the marksman with an ordinary rifle.</summary>
     [Theory]
     [InlineData("iskuosasto")]
+    [InlineData("vastaisku")]
+    [InlineData("latu")]
     [InlineData("hylky")]
     public void TheMissions_HaveAMedicAndAMarksman_AsInTheCampaign(string id)
     {

@@ -32,6 +32,11 @@ public static class PropGround
         ["haystack"] = new(230, 230, 200, 180, 60, 255, 150, Known: true),
         ["fence"] = new(60, 600, 150, 100, 40, 20, 100, Known: true),
         ["barrels"] = new(180, 180, 150, 90, 90, 120, 120),
+        ["cache"] = new(160, 160, 100, 60, 120, 120, 80),
+        // The ground itself (spec 2026-12-26-surprises-design §2): on the map from the start.
+        ["windfall"] = new(700, 420, 150, 110, 150, 150, 200, Known: true),
+        ["boulders"] = new(420, 360, 60, 120, 245, 220, 200, Known: true),
+        ["crater"] = new(400, 400, 120, 70, 220, 120, 80, Known: true),
     };
 
     /// <summary>The map with the mission's things on it; the map itself is left alone, as it may serve another mission.</summary>

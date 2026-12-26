@@ -165,7 +165,7 @@ public class CampaignLoaderTests
     {
         string content = Path.Combine(CoreContentTests.RepoRoot(), "content", "core");
         var campaign = CampaignLoader.Load(Path.Combine(content, "campaigns", "jatkosota"));
-        Assert.Equal(["iskuosasto", "hylky"], campaign.Chapters.Select(c => c.Mission));
+        Assert.Equal(["ensitaistelu", "iskuosasto", "vastaisku", "latu", "hylky"], campaign.Chapters.Select(c => c.Mission));
         var first = MissionLoader.Load(Path.Combine(content, "missions", "iskuosasto")).Player.Select(s => s.Name);
         var second = MissionLoader.Load(Path.Combine(content, "missions", "hylky")).Player.Select(s => s.Name);
         Assert.True(first.Intersect(second).Count() >= 3);

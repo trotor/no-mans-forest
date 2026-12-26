@@ -40,6 +40,19 @@ recruits:
   leadership: [15, 50]
   experience: [30, 55]
 chapters:
+  - mission: ensitaistelu
+    before:
+      en: >
+        A quiet morning in the forests south of Karhumäki. Two enemy men are guarding stores at a cabin, and one of them has
+        papers battalion would like to read. Korpela takes six men: a short job, and a good one to start with.
+      fi: >
+        Hiljainen aamu Karhumäen eteläpuolen metsissä. Kaksi vihollista vartioi varastoa mökin luona, ja toisella on papereita,
+        jotka kiinnostavat pataljoonaa. Korpela lähtee kuuden miehen kanssa: lyhyt keikka, hyvä aloitukseksi.
+    after:
+      en: >
+        The papers tell of a reconnaissance party that has crossed Lake Onega by boat. By evening the villagers have seen it.
+      fi: >
+        Papereissa puhutaan tiedustelupartiosta, joka on tullut veneillä Äänisen yli. Illalla kyläläiset ovat jo nähneet sen.
   - mission: iskuosasto
     before:
       en: >
@@ -51,11 +64,41 @@ chapters:
         iskuryhmän ja Virtasen pikakiväärin viemään sen yöttömän yön valossa; muu joukkue jää linjaan.
     after:
       en: >
-        The knoll is ours and the party's orders are at battalion. Autumn comes, then the frost. In December the
-        platoon is moved north to Povenets, where the White Sea Canal is the front line.
+        The knoll is ours and the party's orders are at battalion. The platoon digs in on it for the summer. In September the
+        nights grow dark, and there is movement in the forest again.
       fi: >
-        Kumpare on meidän ja partion käskyt pataljoonassa. Tulee syksy ja sitten pakkaset. Joulukuussa joukkue
-        siirretään pohjoiseen Poventsaan, jossa Vienan kanava on etulinja.
+        Kumpare on meidän ja partion käskyt pataljoonassa. Joukkue kaivautuu kumpareelle kesäksi. Syyskuussa yöt pimenevät,
+        ja metsässä liikutaan taas.
+  - mission: vastaisku
+    before:
+      en: >
+        26 September 1942. The enemy wants the knoll back. Lehto himself is on it with seven men. The reserve has set out at a run,
+        but it has a way to go.
+      fi: >
+        26. syyskuuta 1942. Vihollinen haluaa kumpareen takaisin. Lehto on siellä itse, seitsemän miestä mukanaan. Reservi on
+        jo lähtenyt juoksuun, mutta matkaa on.
+    after:
+      en: >
+        The knoll held. Then came the frost, and in December the platoon is moved north to Povenets, where the White Sea Canal
+        is the front line.
+      fi: >
+        Kumpare piti. Sitten tulivat pakkaset, ja joulukuussa joukkue siirretään pohjoiseen Poventsaan, jossa Vienan kanava on
+        etulinja.
+  - mission: latu
+    before:
+      en: >
+        A courier skis the same trail behind the canal every day, with the sector's orders in his satchel. Korpela has watched
+        him twice. The third time he will not be alone.
+      fi: >
+        Kanavan takana hiihtää joka päivä samaa latua kuriiri, laukussaan koko lohkon käskyt. Korpela on katsellut häntä jo
+        kahdesti. Kolmannella kerralla Korpela ei ole yksin.
+    after:
+      en: >
+        The satchel is at division before dark. For the next weeks the enemy's skiers go in twos and threes, and look behind
+        them.
+      fi: >
+        Laukku on divisioonassa ennen pimeää. Seuraavat viikot vihollisen hiihtäjät kulkevat isommissa porukoissa ja vilkuilevat
+        taakseen.
   - mission: hylky
     before:
       en: >

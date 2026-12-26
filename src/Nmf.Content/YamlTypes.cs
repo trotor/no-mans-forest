@@ -34,6 +34,7 @@ internal static class YamlTypes
         [typeof(List<PlanYaml>)] = () => new List<PlanYaml>(),
         [typeof(List<PropYaml>)] = () => new List<PropYaml>(),
         [typeof(List<SoldierYaml>)] = () => new List<SoldierYaml>(),
+        [typeof(List<SurpriseYaml>)] = () => new List<SurpriseYaml>(),
         [typeof(List<string>)] = () => new List<string>(),
     };
 
