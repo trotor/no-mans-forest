@@ -2,24 +2,47 @@
 # Builds the iPhone and iPad app, signed for the App Store: build/iphone/Nmf.ipa (spec 2026-12-25-touch-ui-tips-design §8).
 #   tools/iphone.sh --build 6 [--version 1.0]        builds and checks
 #   tools/iphone.sh --build 6 --upload               sends it to TestFlight as well
+#   tools/iphone.sh --build 6 --phone                a second package, build/iphone/phone/Nmf.ipa, straight to the paired phone: for quick
+#                                                    trials. It takes the place of the TestFlight one, and the store's tips do not work in it.
+#   tools/iphone.sh --install                        only puts the package made last with --phone on the phone
 # The version goes up with the build (build 6 is 0.6), so that trial versions can be told apart; --version gives another.
 # Needs a Mac with Xcode, Godot's iOS export templates, and the certificate and the profile named in the preset "iPhone".
 # --upload reads ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH from ~/code/appstoreconnect.env (or $ASC_ENV): never from this repo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot-mono}"
-VERSION="" BUILD="" UPLOAD=""
+VERSION="" BUILD="" UPLOAD="" PHONE="" INSTALL=""
 while [ $# -gt 0 ]; do
   case $1 in
     --build) BUILD=$2; shift 2 ;;
     --version) VERSION=$2; shift 2 ;;
     --upload) UPLOAD=1; shift ;;
+    --phone) PHONE=1; shift ;;
+    --install) INSTALL=1; shift ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
+OUT=build/iphone
+# The phone is paired with this Mac: awake, unlocked, and in the same network or on the cable.
+install_on_phone() {
+  local json phone
+  json=$(mktemp)
+  xcrun devicectl list devices --json-output "$json" > /dev/null
+  phone=$(python3 -c '
+import json, sys
+found = [d for d in json.load(open(sys.argv[1]))["result"]["devices"]
+         if d["hardwareProperties"].get("reality") == "physical" and d["hardwareProperties"].get("platform") == "iOS"]
+print(found[0]["identifier"] if found else "")' "$json")
+  rm -f "$json"
+  [ -n "$phone" ] || { echo "no iPhone is paired with this Mac" >&2; return 1; }
+  xcrun devicectl device install app --device "$phone" --timeout 60 "$OUT/phone/Nmf.ipa"
+}
+if [ -n "$INSTALL" ]; then
+  [ -f "$OUT/phone/Nmf.ipa" ] || { echo "no package for the phone yet: --build N --phone" >&2; exit 2; }
+  install_on_phone; exit
+fi
 [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "--build N is needed: a number larger than that of any build sent before" >&2; exit 2; }
 VERSION="${VERSION:-0.$BUILD}"
-OUT=build/iphone
 APP=$OUT/Nmf.xcarchive/Products/Applications/Nmf.app
 rm -rf "$OUT"; mkdir -p "$OUT"
 
@@ -59,16 +82,19 @@ find "$APP/content" -name .DS_Store -delete
 echo "4/5 signing"
 option() { sed -n "s|^application/$1=\"\(.*\)\"|\1|p" src/Nmf.Game/export_presets.cfg | tail -1; }
 BUNDLE=fi.inetor.nomansforest
-cat > "$OUT/options.plist" <<P
+options() { # method, certificate, profile
+cat <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>method</key><string>app-store-connect</string><key>destination</key><string>export</string>
+<key>method</key><string>$1</string><key>destination</key><string>export</string>
 <key>teamID</key><string>$(option app_store_team_id)</string>
-<key>signingStyle</key><string>manual</string><key>signingCertificate</key><string>$(option code_sign_identity_release)</string>
+<key>signingStyle</key><string>manual</string><key>signingCertificate</key><string>$2</string>
 <key>manageAppVersionAndBuildNumber</key><false/>
-<key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$(option provisioning_profile_specifier_release)</string></dict>
+<key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$3</string></dict>
 </dict></plist>
 P
+}
+options app-store-connect "$(option code_sign_identity_release)" "$(option provisioning_profile_specifier_release)" > "$OUT/options.plist"
 xcodebuild -exportArchive -archivePath "$OUT/Nmf.xcarchive" -exportOptionsPlist "$OUT/options.plist" -exportPath "$OUT/signed" > "$OUT/sign.txt" 2>&1 \
   || { tail -20 "$OUT/sign.txt" >&2; exit 1; }
 mv "$OUT"/signed/*.ipa "$OUT/Nmf.ipa"
@@ -85,6 +111,15 @@ plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$IN/Info.plist"; }
   || { echo "the package has another name or number" >&2; exit 1; }
 rm -rf "$OUT/look"
 echo "ready: $OUT/Nmf.ipa, version $VERSION ($BUILD), $(du -h "$OUT/Nmf.ipa" | cut -f1 | tr -d ' ')"
+
+if [ -n "$PHONE" ]; then
+  echo "for the phone"
+  options debugging "Apple Development" "${PHONE_PROFILE:-iOS Team Provisioning Profile: *}" > "$OUT/options-phone.plist"
+  xcodebuild -exportArchive -archivePath "$OUT/Nmf.xcarchive" -exportOptionsPlist "$OUT/options-phone.plist" -exportPath "$OUT/phone" > "$OUT/sign-phone.txt" 2>&1 \
+    || { tail -20 "$OUT/sign-phone.txt" >&2; exit 1; }
+  [ -f "$OUT/phone/Nmf.ipa" ] || mv "$OUT"/phone/*.ipa "$OUT/phone/Nmf.ipa"
+  install_on_phone || echo "the phone was not reached: wake and unlock it, then tools/iphone.sh --install" >&2
+fi
 
 if [ -n "$UPLOAD" ]; then
   set -a; . "${ASC_ENV:-$HOME/code/appstoreconnect.env}"; set +a

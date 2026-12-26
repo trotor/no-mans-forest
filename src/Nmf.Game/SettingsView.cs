@@ -46,7 +46,7 @@ public partial class SettingsView : CanvasLayer
         Choice(column, fi ? "Kieli" : "Language", ["Suomi", "English"], Settings.Language is null ? (fi ? 0 : 1) : Settings.Language == "fi" ? 0 : 1,
             i => Settings = Settings with { Language = i == 0 ? "fi" : "en" });
         if (touch)
-            Check(column, fi ? "Pysäytä peli käskyn ajaksi" : "Stop the game while an order is given", Settings.PauseForOrders, v => Settings = Settings with { PauseForOrders = v });
+            Check(column, fi ? "Pysäytä peli, kun käskylista on auki" : "Stop the game while the list of orders is open", Settings.PauseForOrders, v => Settings = Settings with { PauseForOrders = v });
         if (!mobile)
             Check(column, fi ? "Koko näyttö" : "Full screen", Settings.Fullscreen, v => Settings = Settings with { Fullscreen = v });
         // By touch the interface is measured in points, and the cards have one size.

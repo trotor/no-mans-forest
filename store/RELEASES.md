@@ -10,6 +10,7 @@ Mac-versio `e8bb4924-4f99-42b9-b358-056a7f5876a2`. Tipit: `6852515103` (small, 1
 | 26.12.2026 | iPhone, iPad | 1.0.1 | 10 | TestFlight. Kauppatiedot valmiina, ei vielä lähetetty tarkastukseen. |
 | 26.12.2026 | iPhone, iPad, Mac | 1.0.2 | 11 | Vaikeampi Vastaisku, aseiden nimet kahdella kielellä, leirin aukio piilossa. Ensimmäinen Mac-paketti. Ei vielä tarkastukseen. |
 | 26.12.2026 | iPhone, iPad, Mac | 1.0.3 | 12 | Neljä asua tipin kiitoksena, uusi tukisivu ja kauppakuva. Ei vielä tarkastukseen. |
+| 26.12.2026 | iPhone, iPad, Mac | 1.0.4 | 13 | Kosketus: tapa valitaan reunasta ja yksi napautus on yksi käsky. Ei vielä tarkastukseen. |
 
 ## Uusi versio
 

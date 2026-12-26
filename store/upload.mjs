@@ -8,7 +8,7 @@
 //   node store/upload.mjs --mac …                      the same for the Mac version (the price, the tips and the age rating are shared)
 //   node store/upload.mjs --submit                     sends the version and the tips to review: only with Tero's leave
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-const HERE = import.meta.dirname, APP = '6852210959', VERSION = '1.0.3', SITE = 'https://inetor.fi/nomansforest/';
+const HERE = import.meta.dirname, APP = '6852210959', VERSION = '1.0.4', SITE = 'https://inetor.fi/nomansforest/';
 const LOCALES = ['en-US', 'fi'], NOT_IN = ['CHN']; // China asks for a licence for games
 const MAC = process.argv.includes('--mac'), PLATFORM = MAC ? 'MAC_OS' : 'IOS';
 const DEVICES = MAC ? { mac: 'APP_DESKTOP' } : { iphone: 'APP_IPHONE_67', ipad: 'APP_IPAD_PRO_3GEN_129' };

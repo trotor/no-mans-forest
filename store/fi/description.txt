@@ -3,7 +3,7 @@ Kesä 1942. Kaksi ryhmää, metsä ja vihollinen, jota et vielä näe.
 No Man's Forest on reaaliaikainen ryhmätaktiikkapeli jatkosodan Karjalasta. Sinä päätät, minne mennään ja miten hyökätään. Miehet hoitavat loput: he hakeutuvat suojaan, ampuvat takaisin, heittäytyvät maahan luotien osuessa lähelle ja auttavat haavoittuneita.
 
 NAPAUTA, JA MIEHET LÄHTEVÄT
-Napauta maastoa, niin miehet etenevät. Voit myös käskeä heidät hiipimään, juoksemaan tai ampumaan. Aika pysähtyy, kun mietit. Napauta vihollista ja valitse Hyökkää, niin miehet tekevät suunnitelman: toinen ryhmä pitää vihollisen maassa ja toinen kiertää sivusta. Näet suunnitelman ennen kuin se alkaa, ja voit muuttaa sitä.
+Valitse reunasta tapa: etene, hiivi, juokse, ammu tai hyökkää. Sen jälkeen yksi napautus kartalla on yksi käsky. Voit pysäyttää ajan ja antaa käskyt rauhassa. Valitse Hyökkää ja napauta vihollista, niin miehet tekevät suunnitelman: toinen ryhmä pitää vihollisen maassa ja toinen kiertää sivusta. Näet suunnitelman ennen kuin se alkaa, ja voit muuttaa sitä.
 
 MIEHIÄ, EI NAPPULOITA
 Jokaisella miehellä on nimi, hermot, taistelutahto ja kokemus. Joku pysyy tulessa rauhallisena, joku ei. Lääkintämies menee vaikeasti haavoittuneiden luo, ja johtaja saa säikähtäneet taas liikkeelle.

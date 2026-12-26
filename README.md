@@ -33,7 +33,7 @@ places; when one is gone, the best leader left takes a leader's place and the mo
 Points make levels (Recruit, Seasoned, Veteran, Old hand) that steady a man's nerve and experience, hits sharpen his
 aim, and a leader who comes through leads better. A seasoned man may specialise once: **marksman** (a steadier rifle),
 **scout** (sees sooner, seen and heard less on the move), **sapper** (more grenades thrown truer, a wire cut in half the
-time) or **medic** (binds a bad wound so the man does not bleed out: right click the wounded man, or on a phone tap him, and the medic comes; near by he does it himself).
+time) or **medic** (binds a bad wound so the man does not bleed out: right click the wounded man, or on a phone hold on him, and the medic comes; near by he does it himself).
 Before each mission you choose who goes into which place (or leave a place empty and keep a man back) and which weapon
 he carries: the mission's own and the platoon's spare ones, which grow with the weapons of the enemy dead your men
 searched. The fallen are replaced from three candidates each, green men to bring up.
@@ -177,13 +177,14 @@ everywhere. Try it on a computer with `--touch` (the mouse is the finger).
 
 | Touch | What it does |
 |---|---|
-| Tap the ground | the order buttons for that place: move, sneak, run, fire, *More*; the game stops while you choose (a setting) |
-| Tap twice | the order written over the mark, at once and without the buttons: on the ground the way you last sent your men (at first an ordinary move; never a run once an enemy is known), on an enemy fire |
-| Tap an enemy, a "?" or a fallen man | the orders for him: fire, attack (the plan is shown first), assault, search |
+| The buttons at the right edge | what a tap on the map means: *Move*, *Sneak*, *Run*, *Fire* or *Attack*; the one chosen stays until you choose another |
+| Tap the ground | the men do that there, at once |
+| Tap an enemy or a "?" | they fire at him; with *Attack* chosen the plan of attack is shown first |
+| Tap a fallen or a wounded man | he is searched or carried |
 | Tap one of our men, or a squad's button | select his squad; *All* commands everybody |
-| Hold on an enemy | what our men can tell of him |
+| Hold on the map | every order there is for that place, the rarer ones and the queue under *More*, and what our men can tell of an enemy; the game stops while you choose (a setting) |
 | Hold on a squad's button | its men, their weapons and stances |
-| Tap elsewhere | puts the buttons away without an order |
+| Tap elsewhere | puts those buttons away without an order |
 | Drag, pinch | move and zoom the map |
 
 When the game leaves the screen it stops and saves the mission by itself, beside your own save; *Continue* goes on with it.
@@ -317,7 +318,7 @@ what they ask; what comes later in the list settles what comes before it once it
 lessons:
   - done: { ordered: move, squad: support }   # or selected: <squad>, contact: true, reached: <place>, ordered: fire|attack, objective: <id>
     at: fire_base                             # where the arrow points (left out: the objective)
-    touch: { en: "Tap twice at the arrow.", fi: "Napauta kahdesti nuolen kohtaa." }
+    touch: { en: "Tap at the arrow.", fi: "Napauta nuolen kohtaa." }
     mouse: { en: "Click at the arrow.", fi: "Napsauta nuolen kohtaa." }
 ```
 
@@ -404,7 +405,8 @@ Windows, macOS and Linux (`.github/workflows/release.yml`) and attach the zips t
 icon are drawn by `python3 -m tools.art.splash`, the start page by `python3 -m tools.art.start` (needs Chrome).
 
 The iPhone and iPad app is built on a Mac with Xcode: `tools/iphone.sh --build <n>` checks the content and the saves
-compiled ahead of time (`tools/aot-check`), exports, signs and checks the package; `--upload` sends it to TestFlight.
+compiled ahead of time (`tools/aot-check`), exports, signs and checks the package; `--upload` sends it to TestFlight, and `--phone`
+puts a trial package straight on the phone paired with the Mac.
 
 The Mac App Store version: `tools/mac-store.sh --build <n> --version <x.y.z>`; with `--trial` it makes the same program to try on
 this Mac, in the store's sandbox.
@@ -467,7 +469,7 @@ osumat parantavat ampumataitoa, ja selvinnyt johtaja johtaa paremmin. Kokenut mi
 **tarkka-ampuja** (vakaampi kivääri), **partiomies** (havaitsee aiemmin, näkyy ja kuuluu liikkuessaan vähemmän),
 **pioneeri** (enemmän käsikranaatteja tarkemmin, puhelinjohto poikki puolessa ajassa) tai **lääkintämies** (sitoo
 vakavan haavan, ettei mies vuoda taistelukyvyttömäksi: oikea klikkaus haavoittuneeseen, puhelimella
-napautus, niin lääkintämies tulee; lähellä olevat hän sitoo itse).
+pitkä painallus, niin lääkintämies tulee; lähellä olevat hän sitoo itse).
 Ennen jokaista tehtävää valitset, kuka menee mihinkin paikkaan (tai jätät paikan tyhjäksi ja miehen linjaan) ja mikä
 ase hänellä on: tehtävän omat ja joukkueen varastossa olevat, joihin tulee lisää tutkittujen vihollisten aseista.
 Kaatuneiden tilalle valitaan täydennysmies kolmesta ehdokkaasta.
@@ -570,16 +572,17 @@ Ohjeet ovat pelissä näppäimellä F1 ja yllä englanninkielisessä taulukossa.
 Puhelimessa ja tabletissa taistelulla on oma näkymä, jonka napit on mitoitettu sormelle. Muut sivut ovat samat kaikilla
 laitteilla. Tietokoneella sitä voi kokeilla valinnalla `--touch`, jolloin hiiri on sormi.
 
-- **Napautus maastoon:** kohdan käskynapit: etene, hiivi, juokse, tulta, *Lisää*. Peli pysähtyy valinnan ajaksi
-  (asetuksissa).
-- **Kaksi napautusta:** merkin yläpuolella lukeva käsky heti, ilman nappeja: maastossa se liikkumistapa, jota viimeksi
-  käytit (aluksi eteneminen; ei juoksua, kun vihollinen on tiedossa), viholliseen tuli.
-- **Napautus viholliseen, "?"-merkkiin tai kaatuneeseen:** sen käskyt: ammu, hyökkää (suunnitelma näkyy ensin),
-  rynnäkkö, tutki.
+- **Oikean reunan napit:** mitä napautus kartalla tarkoittaa: *Etene*, *Hiivi*, *Juokse*, *Ammu* tai *Hyökkää*. Valittu
+  pysyy, kunnes valitset toisen.
+- **Napautus maastoon:** miehet tekevät sen siinä heti.
+- **Napautus viholliseen tai "?"-merkkiin:** miehet ampuvat häntä. Jos valittuna on *Hyökkää*, näkyy ensin
+  hyökkäyssuunnitelma.
+- **Napautus kaatuneeseen tai haavoittuneeseen:** hänet tutkitaan tai kannetaan.
 - **Napautus omaan mieheen tai ryhmän nappiin:** valitse ryhmä. *Kaikki* komentaa koko joukkuetta.
-- **Pitkä painallus viholliseen:** mitä miehet tietävät hänestä.
+- **Pitkä painallus kartalla:** kaikki kohdan käskyt, harvinaisemmat ja jono napin *Lisää* alla, sekä mitä miehet
+  tietävät vihollisesta. Peli pysähtyy valinnan ajaksi (asetuksissa).
 - **Pitkä painallus ryhmän nappiin:** ryhmän miehet, aseet ja asennot.
-- **Napautus muualle:** sulkee napit antamatta käskyä.
+- **Napautus muualle:** sulkee nämä napit antamatta käskyä.
 - **Raahaus ja nipistys:** siirrä ja zoomaa karttaa.
 
 Kun peli poistuu ruudulta, se pysähtyy ja tallentaa tehtävän itse, erilleen pelaajan omasta tallennuksesta. *Jatka*
@@ -590,7 +593,7 @@ anna etua taistelussa: kiitoksena omat miehet saavat neljä uutta asua sekä oma
 lisenssit ovat asetusten lopussa.
 
 iPhone-sovellus tehdään Macissa komennolla `tools/iphone.sh --build <n>`; `--upload` lähettää sen
-TestFlightiin.
+TestFlightiin, ja `--phone` asentaa kokeilupaketin suoraan Maciin paritettuun puhelimeen.
 
 Mac App Storen versio: `tools/mac-store.sh --build <n> --version <x.y.z>`. Valinta `--trial` tekee saman ohjelman kokeiltavaksi
 tällä Macilla kaupan hiekkalaatikossa.

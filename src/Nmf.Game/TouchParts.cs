@@ -132,7 +132,7 @@ public partial class SquadCard : Button
 /// <summary>The mark on what was tapped, and over it the order a second tap gives or the one just given.</summary>
 public partial class TouchTarget : Control
 {
-    private bool _fires, _firm;
+    private bool _fires;
     private string _words = "";
     private Glyph _glyph;
 
@@ -146,10 +146,10 @@ public partial class TouchTarget : Control
         }
     }
 
-    /// <summary>What stands over the mark; <paramref name="firm"/>: the order was given, not only offered.</summary>
-    public void Say(string words, Glyph glyph, bool firm)
+    /// <summary>What stands over the mark: the order given there.</summary>
+    public void Say(string words, Glyph glyph)
     {
-        (_words, _glyph, _firm) = (words, glyph, firm);
+        (_words, _glyph) = (words, glyph);
         QueueRedraw();
     }
 
@@ -170,9 +170,37 @@ public partial class TouchTarget : Control
         var font = Look.Bold;
         float words = font.GetStringSize(_words, HorizontalAlignment.Left, -1, size).X, wide = words + 38;
         var plate = new Rect2(-wide / 2, -54, wide, 30);
-        (_firm ? Look.BrassPlate() : Look.Panel(4)).Draw(GetCanvasItem(), plate);
-        var ink = _firm ? Look.Ink : Look.Chalk;
+        Look.BrassPlate().Draw(GetCanvasItem(), plate);
+        var ink = Look.Ink;
         DrawTextureRect(Glyphs.Of(_glyph), new Rect2(plate.Position + new Vector2(8, 5), new Vector2(18, 18)), false, ink);
         DrawString(font, plate.Position + new Vector2(30, 19), _words, HorizontalAlignment.Left, -1, size, ink);
     }
+}
+
+/// <summary>
+/// One of the modes at the right edge: a sign over a word. It draws the sign itself, as a button's own icon would make it too high
+/// for five of them on a phone. The one in force is brass, to be seen from the corner of the eye.
+/// </summary>
+public partial class ModeButton : Button
+{
+    private const float Sign = 20;
+    private readonly Glyph _glyph;
+
+    public ModeButton(Glyph glyph)
+    {
+        _glyph = glyph;
+        ToggleMode = true;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        AddThemeFontSizeOverride("font_size", 13);
+        foreach (var (state, style) in new[] { ("normal", Look.Plate(4, 3)), ("hover", Look.Plate(4, 3)), ("pressed", Look.BrassPlate(false, 4, 3)), ("hover_pressed", Look.BrassPlate(false, 4, 3)) })
+        {
+            style.ContentMarginTop = Sign + 5; // the word stands under the sign
+            AddThemeStyleboxOverride(state, style);
+        }
+        foreach (var state in new[] { "font_pressed_color", "font_hover_pressed_color" })
+            AddThemeColorOverride(state, Look.Ink);
+    }
+
+    public override void _Draw() =>
+        DrawTextureRect(Glyphs.Of(_glyph), new Rect2((Size.X - Sign) / 2, (Size.Y - Sign - 20) / 2, Sign, Sign), false, ButtonPressed ? Look.Ink : Look.Chalk);
 }

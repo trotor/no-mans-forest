@@ -3,7 +3,7 @@ Summer 1942. Two squads, a forest, and an enemy you cannot see yet.
 No Man's Forest is a real-time squad tactics game set in the Continuation War between Finland and the Soviet Union. You decide where to go and how to attack. Your men do the rest: they take cover, fire back, drop to the ground when bullets come close, and help their wounded.
 
 TAP, AND THE MEN GO
-Tap the ground to advance, or choose to sneak, run or fire. Time stops while you decide. Tap an enemy and choose Attack, and your men make a plan: one squad keeps him down while the other goes round. You see the plan before it starts, and you can change it.
+Choose a way at the edge of the screen: move, sneak, run, fire or attack. After that one tap on the map is one order. You can pause and give your orders in peace. Choose Attack and tap an enemy, and your men make a plan: one squad keeps him down while the other goes round. You see the plan before it starts, and you can change it.
 
 MEN, NOT PIECES
 Every man has a name, nerve, morale and experience. Some keep their heads under fire and some do not. The medic goes to the badly wounded, and the leader gets the frightened moving again.

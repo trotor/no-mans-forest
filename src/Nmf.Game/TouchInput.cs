@@ -37,11 +37,8 @@ public partial class TouchInput : Node
     private readonly HashSet<int> _down = [];
     private TouchMenu? _menu;
     private bool _queueing;
-    private readonly TapPair _pair = new();
-    /// <summary>The buttons a tap asked for, held back a moment in case it is the first of two.</summary>
-    private TouchMenu? _waiting;
-    /// <summary>Kept from mission to mission.</summary>
-    private static readonly WayToMove Way = new();
+    /// <summary>What a tap means; every mission starts with moving.</summary>
+    private TouchMode _mode = TouchMode.Go;
 
     private int ReachCm() => Math.Max(GameSession.ClickRadiusCm, (int)(ReachPoints / Camera.Zoom.X / Coords.PixelsPerCm));
 
@@ -56,6 +53,12 @@ public partial class TouchInput : Node
             if (menu is not null)
                 Give(menu, item);
         };
+        Hud.ModePressed = mode =>
+        {
+            Close();
+            Hud.ShowMode(_mode = mode);
+        };
+        Hud.ShowMode(_mode);
         Hud.QueueSwitched = on =>
         {
             _queueing = on;
@@ -64,14 +67,13 @@ public partial class TouchInput : Node
         };
     }
 
-    private TouchMenu? MenuAt(Vec2 point) => TouchMenu.For(Session, point, ReachCm(), _queueing, way: Way.For(Session));
+    private TouchMenu? MenuAt(Vec2 point) => TouchMenu.For(Session, point, ReachCm(), _queueing);
 
     /// <summary>The order given, if it still goes to the men it was meant for, and said where it was given.</summary>
     private void Give(TouchMenu menu, MenuItem item)
     {
         if (!menu.StillHolds(Session))
             return;
-        Way.Learn(item.Slot);
         string said = menu.Buttons.Concat(menu.More).FirstOrDefault(b => b.Item == item)?.Text ?? "";
         Run(item);
         Hud.SayOrder(said, item.Slot, menu.At);
@@ -122,13 +124,6 @@ public partial class TouchInput : Node
             else
                 Close();
         }
-        if (_waiting is not null && (Session.Preview is not null || !_waiting.StillHolds(Session)))
-            DropWaiting();
-        if (_pair.Tick(delta) && _waiting is { } alone)
-        {
-            DropWaiting();
-            Open(alone, keepList: false);
-        }
         Hud.FollowMark(point => Camera.ToScreen(Coords.ToPixels(point)));
         if (_gesture.Tick(delta))
             LongPress(new Vector2(_gesture.Start.X, _gesture.Start.Y));
@@ -138,7 +133,6 @@ public partial class TouchInput : Node
     public void Forget()
     {
         _down.Clear();
-        DropWaiting();
         _gesture.Cancel();
         _planDrag = null;
         Units.PlanDrag = null;
@@ -175,7 +169,6 @@ public partial class TouchInput : Node
         var move = _gesture.Move(finger, at.X, at.Y);
         if (_gesture.Kind is not (TouchKind.Pan or TouchKind.Pinch) || move == TouchMove.Nothing)
             return;
-        DropWaiting();
         MapMoved();
         Camera.Drag(new Vector2(move.Dx, move.Dy));
         if (move.Zoom != 1)
@@ -198,54 +191,41 @@ public partial class TouchInput : Node
     {
         if (Session.Preview is not null)
             return; // the plan has its own buttons
-        bool second = _pair.Tap(at.X, at.Y);
-        var meant = _waiting;
-        if (meant is not null)
-        {
-            _waiting = null;
-            Hud.OfferOrder(null, default, default);
-        }
-        if (second && meant is not null)
-        {
-            Give(meant, meant.Buttons[0].Item);
-            return;
-        }
-        if (_menu is { } open)
-        {
-            _pair.Forget();
-            bool again = open.Buttons.Count > 0 && at.DistanceTo(Camera.ToScreen(Coords.ToPixels(open.At))) <= ReachPoints;
-            if (again)
-                Hud.OrderPressed!(open.Buttons[0].Item);
-            else
-                Close();
-            return;
-        }
+        if (Close())
+            return; // the tap put the buttons away
         var point = At(at);
-        if (MenuAt(point) is { } menu)
+        var menu = MenuAt(point);
+        if (menu is null or { Kind: ClickTargetKind.Own })
         {
-            _waiting = menu;
-            Hud.OfferOrder(menu.Buttons[0].Text, menu.Buttons[0].Item.Slot, menu.At);
+            if (TouchMenu.SquadTap(Session, point, ReachCm()) is { } squad)
+                Hud.SquadPressed?.Invoke(squad);
         }
-        else if (TouchMenu.SquadTap(Session, point, ReachCm()) is { } squad)
+        else if (TouchModes.Order(menu, _mode) is { } order)
         {
-            Hud.SquadPressed?.Invoke(squad);
+            Give(menu, order.Item);
+        }
+        else
+        {
+            Hud.ShowToast(TouchModes.Nothing(Session.Language));
         }
     }
 
-    private void DropWaiting()
-    {
-        if (_waiting is null)
-            return;
-        _waiting = null;
-        _pair.Forget();
-        Hud.OfferOrder(null, default, default);
-    }
-
+    /// <summary>Everything that can be done there, and what our men can tell of an enemy.</summary>
     private void LongPress(Vector2 at)
     {
-        if (Session.Preview is null && Describe(At(at), ReachCm()) is { } told)
+        if (Session.Preview is not null)
+            return;
+        Close();
+        var point = At(at);
+        string? told = Describe(point, ReachCm());
+        if (MenuAt(point) is { } menu)
         {
-            Close();
+            Open(menu, keepList: false);
+            if (told is not null)
+                Hud.ShowToast(told, seconds: 6); // at the top: the buttons are round the finger
+        }
+        else if (told is not null)
+        {
             Hud.ShowTip(told, at);
         }
     }

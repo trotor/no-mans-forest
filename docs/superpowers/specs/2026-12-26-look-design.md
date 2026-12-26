@@ -30,6 +30,8 @@ Aloitussivun ilme koko peliin: matala ilta-aurinko luoteesta, tumma kuusikko, me
 - Mökki, aita ja heinäsuova näkyvät kartalla alusta asti, muut vasta kun omat ovat nähneet ne.
 - Puute: esineen raivaama aukko näkyy maastossa ja paperikartalla jo ennen kuin esine on nähty.
 
+> 26.12.2026: §5:n kaksoisnapautus ja muistettu liikkumistapa on poistettu, ks. `2026-12-26-touch-modes-design.md`.
+
 ## 5. Kaksoisnapautus
 
 - Yksi napautus näyttää merkin ja oletuskäskyn (`2× Etene`). Jos toista ei tule 0,28 sekunnissa, napit aukeavat.

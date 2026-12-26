@@ -22,6 +22,7 @@ public partial class TouchHud : BattleHud
     private Label _objectiveText = null!, _toastText = null!, _menuTitle = null!, _menuCounters = null!, _endText = null!, _endReport = null!, _tipText = null!, _queueText = null!;
     private PanelContainer _toast = null!, _end = null!, _tip = null!, _queue = null!;
     private readonly List<SquadCard> _cards = [];
+    private readonly List<Button> _modes = [];
     private GuideView _guide = null!;
     private TouchTarget _target = null!;
     private double _toastLeft;
@@ -40,6 +41,8 @@ public partial class TouchHud : BattleHud
     public Action<UnitId>? ManPressed { get; set; }
     public Action<Stance>? StancePressed { get; set; }
     public Action<MenuItem>? OrderPressed { get; set; }
+    /// <summary>What a tap on the map means from now on.</summary>
+    public Action<TouchMode>? ModePressed { get; set; }
     /// <summary>The "to the queue" switch on the list of more orders.</summary>
     public Action<bool>? QueueSwitched { get; set; }
     /// <summary>A panel over the battlefield opened (true) or closed, by its name: the war waits.</summary>
@@ -102,6 +105,13 @@ public partial class TouchHud : BattleHud
         _all = Add(Ui.Signed(new Button { Text = Fi ? "Kaikki" : "All", ToggleMode = true }, Glyph.Everyone), () => EverybodyPressed?.Invoke());
         _stop = Add(Ui.Signed(new Button { Text = Fi ? "Seis" : "Halt" }, Glyph.Halt), () => StopPressed?.Invoke());
         _fire = Add(Ui.Signed(new Button(), Glyph.FireFree), () => FirePressed?.Invoke());
+
+        foreach (var mode in TouchModes.All)
+        {
+            var button = new ModeButton(Glyphs.For(TouchModes.Slot(mode))) { Text = TouchModes.Name(mode, Session.Language) };
+            Add(button, () => ModePressed?.Invoke(mode));
+            _modes.Add(button);
+        }
 
         (_toast, _toastText) = Note(paper: false, 15);
         _toastText.HorizontalAlignment = HorizontalAlignment.Center;
@@ -181,6 +191,8 @@ public partial class TouchHud : BattleHud
         Place(_menuButton, _rects.Menu);
         Place(_stop, _rects.Stop);
         Place(_fire, _rects.Fire);
+        for (int i = 0; i < _modes.Count; i++)
+            Place(_modes[i], _rects.Modes[i]);
         _all.Visible = _rects.All is not null && !_planShown;
         if (_rects.All is { } all)
             Place(_all, all);
@@ -204,7 +216,8 @@ public partial class TouchHud : BattleHud
             _cards.Add(card);
         }
         (_guide.TopMargin, _guide.BottomMargin) = (_rects.Pause.Bottom + 28, BottomInset + 24);
-        (_guide.LeftMargin, _guide.RightMargin) = (_screen.Left + 28, _screen.Right + 28);
+        (_guide.LeftMargin, _guide.RightMargin) = (_screen.Left + 28, _screen.Right + 28 + _rects.Modes[0].W);
+        _guide.RightCover = _screen.W - _rects.Modes[0].X + 6;
         PlaceNotes();
         if (_buttons is not null)
             PlaceButtons(_buttonsAt, again: true);
@@ -221,7 +234,10 @@ public partial class TouchHud : BattleHud
         {
             if (!panel.Visible)
                 continue;
-            float widest = Mathf.Min(beside > 0 ? 680 : 520, _screen.Safe.W) - beside;
+            // On a phone the modes reach up beside the notes: those stand in the middle of what is left.
+            float right = _planShown || _screen.IsPad ? _screen.Safe.Right : _rects.Modes[0].X - TouchLayout.Gap;
+            float middle = _planShown || _screen.IsPad ? _screen.W / 2 : Mathf.Min(_screen.W / 2, (_screen.Safe.X + right) / 2);
+            float widest = Mathf.Min(beside > 0 ? 680 : 520, 2 * Mathf.Min(middle - _screen.Safe.X, right - middle)) - beside;
             text.AutowrapMode = TextServer.AutowrapMode.Off;
             text.CustomMinimumSize = Vector2.Zero;
             if (text.GetMinimumSize().X > widest - 24)
@@ -231,7 +247,7 @@ public partial class TouchHud : BattleHud
             }
             panel.ResetSize();
             var size = panel.GetCombinedMinimumSize();
-            panel.Position = new Vector2((_screen.W - size.X) / 2, top);
+            panel.Position = new Vector2(middle - size.X / 2, top);
             top += size.Y + TouchLayout.Gap;
         }
     }
@@ -279,6 +295,13 @@ public partial class TouchHud : BattleHud
             return;
         (_guide.Target, _guide.Text) = (screen, text);
         _guide.QueueRedraw();
+    }
+
+    /// <summary>Lights the mode in force.</summary>
+    public void ShowMode(TouchMode mode)
+    {
+        for (int i = 0; i < _modes.Count; i++)
+            _modes[i].SetPressedNoSignal(TouchModes.All[i] == mode);
     }
 
     /// <summary>What our men can tell about the enemy under the finger; stays until the next touch.</summary>
@@ -501,12 +524,7 @@ public partial class TouchHud : BattleHud
         _target.Fires = menu.Kind is ClickTargetKind.Enemy or ClickTargetKind.Mark;
         foreach (var order in menu.Buttons)
         {
-            // The first is what a second tap gives, and says so.
-            bool first = _orderButtons.Count == 0;
-            var button = Ui.Signed(Ui.TouchButton((queueing ? "+ " : first ? "2× " : "") + order.Text, () => OrderPressed?.Invoke(order.Item)), Glyphs.For(order.Item.Slot));
-            if (first)
-                Ui.Highlight(button, 4, 3);
-            _orderButtons.Add(button);
+            _orderButtons.Add(Ui.Signed(Ui.TouchButton((queueing ? "+ " : "") + order.Text, () => OrderPressed?.Invoke(order.Item)), Glyphs.For(order.Item.Slot)));
         }
         if (HasMore(menu))
             _orderButtons.Add(Ui.Signed(Ui.TouchButton(Fi ? "Lisää" : "More", ShowMore), Glyph.More));
@@ -520,7 +538,7 @@ public partial class TouchHud : BattleHud
             _orders.AddChild(button);
         }
         _said = 0;
-        _target.Say("", default, false);
+        _target.Say("", default);
         _orders.Visible = _target.Visible = true;
         PlaceButtons(at, again: true);
         if (list)
@@ -530,35 +548,22 @@ public partial class TouchHud : BattleHud
     /// <summary>On ground and targets always, for the queue switch on the list; an own man's few buttons have no more.</summary>
     private static bool HasMore(TouchMenu menu) => menu.Kind != ClickTargetKind.Own;
 
-    // The order offered or given, over the mark.
+    // The order given, over the mark.
 
     private Nmf.Sim.Core.Vec2 _markAt;
     private double _said;
     private bool _marked;
 
-    /// <summary>What a second tap would do there (null: nothing any more).</summary>
-    public void OfferOrder(string? order, MenuSlot slot, Nmf.Sim.Core.Vec2 at)
-    {
-        _said = 0;
-        Mark(order is null ? "" : "2× " + order, slot, at, firm: false);
-    }
-
     /// <summary>The order given there: read for a moment, then gone.</summary>
     public void SayOrder(string order, MenuSlot slot, Nmf.Sim.Core.Vec2 at)
     {
-        _said = 1.1;
-        Mark(order, slot, at, firm: true);
-    }
-
-    private void Mark(string words, MenuSlot slot, Nmf.Sim.Core.Vec2 at, bool firm)
-    {
         if (_buttons is not null)
             return;
-        (_markAt, _marked) = (at, words.Length > 0);
+        (_said, _markAt, _marked) = (1.1, at, true);
         _target.Fires = slot is MenuSlot.Fire or MenuSlot.AreaFire or MenuSlot.Assault or MenuSlot.PlanAttack or MenuSlot.AttackBest;
         _target.Modulate = Colors.White;
-        _target.Say(words, Glyphs.For(slot), firm);
-        _target.Visible = _marked;
+        _target.Say(order, Glyphs.For(slot));
+        _target.Visible = true;
     }
 
     /// <summary>The mark stays on its place on the ground while the map moves.</summary>
@@ -799,7 +804,7 @@ public partial class TouchHud : BattleHud
         _planShown = preview is not null;
         foreach (Control part in new Control[] { _planText, _planCancel, _planChange, _planStart })
             part.Visible = _planShown;
-        foreach (Control part in new Control[] { _stop, _fire }.Concat(_cards))
+        foreach (Control part in new Control[] { _stop, _fire }.Concat(_modes).Concat(_cards))
             part.Visible = !_planShown;
         _all.Visible = !_planShown && _rects.All is not null;
         PlaceNotes();

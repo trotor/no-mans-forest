@@ -47,13 +47,6 @@ public class TouchMenuTests
     }
 
     [Fact]
-    public void On_the_ground_the_way_last_used_comes_first()
-    {
-        var menu = TouchMenu.For(Field().Session, Ground, Reach, queue: false, "fi", MenuSlot.Run)!;
-        Assert.Equal(["Juokse", "Etene", "Hiivi", "Tulta"], Texts(menu.Buttons));
-    }
-
-    [Fact]
     public void Enemy_buttons()
     {
         var (s, red) = Field();

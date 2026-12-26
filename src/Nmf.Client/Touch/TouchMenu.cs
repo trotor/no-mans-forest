@@ -6,8 +6,8 @@ namespace Nmf.Client.Touch;
 public sealed record TouchButton(string Text, MenuItem Item);
 
 /// <summary>
-/// The buttons that come up round what the finger tapped (spec 2026-12-25-touch-ui-tips-design §6): the first is the one a
-/// second tap means, the rest of the orders are under "Lisää". They are the rows of the mouse's <see cref="ContextMenu"/>
+/// The orders there are for a place on the map (spec 2026-12-25-touch-ui-tips-design §6): a tap gives the one <see cref="TouchModes"/>
+/// picks, a long press shows them all round the finger, the rarer ones under "Lisää". They are the rows of the mouse's <see cref="ContextMenu"/>
 /// in other words and another order, so touch and mouse can never disagree.
 /// </summary>
 public sealed record TouchMenu(ClickTargetKind Kind, Vec2 At, IReadOnlyList<TouchButton> Buttons, IReadOnlyList<TouchButton> More, IReadOnlyList<UnitId> Men)
@@ -19,8 +19,7 @@ public sealed record TouchMenu(ClickTargetKind Kind, Vec2 At, IReadOnlyList<Touc
 
     /// <summary>The buttons for a tap at the point; null when it gives none (off the map, or an own man to be selected).</summary>
     /// <param name="queue">Orders go to the end of the queue: only those that can wait in one.</param>
-    /// <param name="way">How the men go when the ground is tapped twice: that button comes first.</param>
-    public static TouchMenu? For(GameSession session, Vec2 point, int radiusCm, bool queue, string? language = null, MenuSlot way = MenuSlot.Go)
+    public static TouchMenu? For(GameSession session, Vec2 point, int radiusCm, bool queue, string? language = null)
     {
         bool fi = (language ?? session.Language) == "fi";
         var target = session.Resolve(point, radiusCm, doubleClick: true, radiusCm);
@@ -34,7 +33,7 @@ public sealed record TouchMenu(ClickTargetKind Kind, Vec2 At, IReadOnlyList<Touc
             ClickTargetKind.Mark => [MenuSlot.AreaFire, attack],
             ClickTargetKind.Wounded => OnWounded,
             ClickTargetKind.Body => OnBody,
-            _ => [way, .. OnGround.Where(s => s != way)],
+            _ => OnGround,
         };
         if (target.Kind == ClickTargetKind.Own && !rows.Any(r => r.Slot is MenuSlot.FirstAid or MenuSlot.LayDown or MenuSlot.HelpCarry))
             return null; // nothing to do to him: a tap picks his squad

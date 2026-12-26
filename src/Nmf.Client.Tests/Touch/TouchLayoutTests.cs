@@ -77,14 +77,27 @@ public class TouchLayoutTests
                     }
     }
 
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void The_modes_stand_one_over_the_other_at_the_right_edge(int screen, int squads)
+    {
+        var s = Screens[screen];
+        var modes = TouchLayout.Battle(s, squads).Modes;
+        Assert.Equal(TouchModes.All.Count, modes.Count);
+        Assert.All(modes, r => Assert.Equal(s.Safe.Right, r.Right, 1));
+        for (int i = 1; i < modes.Count; i++)
+            Assert.True(modes[i].Y > modes[i - 1].Bottom);
+        Assert.Equal(s.Safe.Bottom, modes[^1].Bottom, 1);
+    }
+
     [Fact]
     public void The_order_buttons_keep_clear_of_a_tip()
     {
         foreach (var s in Screens)
         {
             var bars = TouchLayout.Battle(s, 2);
-            float w = Math.Min(640, s.Safe.W);
-            var note = new UiRect((s.W - w) / 2, bars.Objective.Bottom + TouchLayout.Gap, w, 62);
+            float w = Math.Min(560, bars.Modes[0].X - TouchLayout.Gap - s.Safe.X);
+            var note = new UiRect(s.Safe.X, bars.Objective.Bottom + TouchLayout.Gap, w, 62);
             for (float x = 0; x <= s.W; x += s.W / 12)
                 for (float y = 0; y <= s.H; y += s.H / 8)
                     foreach (var r in TouchLayout.Around(s, bars, x, y, 4, more: true, note))

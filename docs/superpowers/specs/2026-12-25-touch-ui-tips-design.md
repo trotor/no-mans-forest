@@ -112,6 +112,8 @@ napit ovat 56 pt, muuten asettelu on sama.
 
 ## 6. Käskynapit
 
+> 26.12.2026: napautus ei enää avaa näitä nappeja, vaan ne tulevat pitkällä painalluksella. Ks. `2026-12-26-touch-modes-design.md`.
+
 `TouchMenu.Items(session, point, radius)` (Nmf.Client) tekee napit samoista riveistä kuin hiiren valikko
 (`ContextMenu.Items`). Uusia sääntöjä ei synny: kosketusnappi antaa täsmälleen saman käskyn kuin valikon rivi.
 

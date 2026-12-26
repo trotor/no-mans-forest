@@ -65,29 +65,29 @@ lessons:
     mouse: { en: "Press 2 to select the Support squad.", fi: "Valitse Tukiryhmä: paina 2." }
   - done: { ordered: move, squad: support }
     at: fire_base
-    touch: { en: "Tap twice at the arrow: the squad moves to the edge of the forest.", fi: "Napauta kahdesti nuolen kohtaa: ryhmä etenee metsän reunaan." }
+    touch: { en: "Tap at the arrow: the squad moves to the edge of the forest.", fi: "Napauta nuolen kohtaa: ryhmä etenee metsän reunaan." }
     mouse: { en: "Click at the arrow: the squad goes to the edge of the forest.", fi: "Napsauta nuolen kohtaa: ryhmä etenee metsän reunaan." }
   - done: { contact: true }
     at: fire_base
     touch: { en: "The men are on their way. ×1 makes time go faster.", fi: "Miehet ovat matkalla. Napista ×1 aika kulkee nopeammin." }
     mouse: { en: "The men are on their way. ×2 and ×4 make time go faster.", fi: "Miehet ovat matkalla. Napeista ×2 ja ×4 aika kulkee nopeammin." }
   - done: { ordered: fire, squad: support }
-    touch: { en: "Enemy! Tap him and choose Fire: he keeps his head down.", fi: "Vihollinen! Napauta häntä ja valitse Ammu: hän painuu suojaan." }
+    touch: { en: "Enemy! Tap him: the squad fires and he keeps his head down.", fi: "Vihollinen! Napauta häntä: ryhmä ampuu ja hän painuu suojaan." }
     mouse: { en: "Enemy in sight! Right-click him and choose Fire: he keeps his head down.", fi: "Vihollinen näkyvissä! Napsauta häntä oikealla ja valitse Ammu: hän painuu suojaan." }
   - done: { selected: strike }
     touch: { en: "Now the others. Tap the Strike squad's card.", fi: "Sitten toiset. Napauta Iskuryhmän korttia." }
     mouse: { en: "Now the others. Press 1 to select the Strike squad.", fi: "Sitten toiset. Valitse Iskuryhmä: paina 1." }
   - done: { ordered: move, squad: strike }
     at: flank
-    touch: { en: "Go round him in the forest: tap at the arrow and choose Sneak.", fi: "Kiertäkää metsässä: napauta nuolen kohtaa ja valitse Hiivi." }
+    touch: { en: "Go round him in the forest: choose Sneak at the right, then tap at the arrow.", fi: "Kiertäkää metsässä: valitse oikealta Hiivi ja napauta nuolen kohtaa." }
     mouse: { en: "Go round him in the forest: right-click at the arrow and choose Sneak.", fi: "Kiertäkää metsässä: napsauta nuolen kohtaa oikealla ja valitse Hiivi." }
   - done: { reached: flank, squad: strike }
     at: flank
     touch: { en: "Quietly now. The Support squad keeps the enemy busy.", fi: "Hiljaa nyt. Tukiryhmä pitää vihollisen kiireisenä." }
     mouse: { en: "Quietly now. The Support squad keeps the enemy busy.", fi: "Hiljaa nyt. Tukiryhmä pitää vihollisen kiireisenä." }
   - done: { ordered: attack, squad: strike }
-    touch: { en: "You are on his flank. Tap an enemy, choose Attack and then Start.", fi: "Olette sivustalla. Napauta vihollista, valitse Hyökkää ja sitten Aloita." }
+    touch: { en: "You are on his flank. Choose Attack at the right, tap an enemy, then Start.", fi: "Olette sivustalla. Valitse oikealta Hyökkää, napauta vihollista ja sitten Aloita." }
     mouse: { en: "You are on his flank. Right-click an enemy and choose Attack (best way).", fi: "Olette sivustalla. Napsauta vihollista oikealla ja valitse Hyökkää (paras tapa)." }
   - done: { objective: take_orders }
-    touch: { en: "When all is quiet, tap the fallen leader and choose Search.", fi: "Kun on hiljaista, napauta kaatunutta johtajaa ja valitse Tutki." }
+    touch: { en: "When all is quiet, tap the fallen leader: the men search him.", fi: "Kun on hiljaista, napauta kaatunutta johtajaa: miehet tutkivat hänet." }
     mouse: { en: "When all is quiet, right-click the fallen leader and choose Search.", fi: "Kun on hiljaista, napsauta kaatunutta johtajaa oikealla ja valitse Tutki." }

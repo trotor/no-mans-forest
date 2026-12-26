@@ -32,17 +32,18 @@ public sealed record TouchScreen(float W, float H, float Left, float Top, float 
     }
 }
 
+/// <param name="Modes">What a tap on the map means, one over the other at the right edge: under the right thumb.</param>
 /// <param name="All">The "everybody" card; null with a single squad, which is everybody.</param>
-public sealed record BattleRects(UiRect Pause, UiRect Speed, UiRect Objective, UiRect Map, UiRect Menu, IReadOnlyList<UiRect> Squads, UiRect? All, UiRect Stop, UiRect Fire)
+public sealed record BattleRects(UiRect Pause, UiRect Speed, UiRect Objective, UiRect Map, UiRect Menu, IReadOnlyList<UiRect> Squads, UiRect? All, UiRect Stop, UiRect Fire, IReadOnlyList<UiRect> Modes)
 {
-    public IEnumerable<UiRect> Buttons => [Pause, Speed, Map, Menu, .. Squads, .. All is { } all ? new[] { all } : [], Stop, Fire];
+    public IEnumerable<UiRect> Buttons => [Pause, Speed, Map, Menu, .. Squads, .. All is { } all ? new[] { all } : [], Stop, Fire, .. Modes];
 }
 
 /// <summary>Where the touch battle view puts everything (spec 2026-12-25-touch-ui-tips-design §4, §6), in points.</summary>
 public static class TouchLayout
 {
     public const float Gap = 8;
-    private const float MarkR = 14, OrderW = 98, MoreW = 68, AllW = 74, OrderExtraH = 6;
+    private const float MarkR = 14, OrderW = 98, MoreW = 68, AllW = 74, OrderExtraH = 6, ModeW = 84;
 
     public static BattleRects Battle(TouchScreen screen, int squads)
     {
@@ -57,14 +58,18 @@ public static class TouchLayout
         var objective = new UiRect(screen.W / 2 - Math.Min(half, 240), safe.Y, 2 * Math.Min(half, 240), h);
 
         float low = h + 18, y = safe.Bottom - low;
-        var stop = new UiRect(safe.Right - 104 - Gap - 60, y, 60, low);
-        var fire = new UiRect(safe.Right - 104, y, 104, low);
+        int modes = TouchModes.All.Count;
+        float modeH = Math.Min(low, (safe.Bottom - menu.Bottom - modes * Gap) / modes);
+        var column = Enumerable.Range(0, modes).Select(i => new UiRect(safe.Right - ModeW, safe.Bottom - (modes - i) * modeH - (modes - 1 - i) * Gap, ModeW, modeH)).ToList();
+        float right = safe.Right - ModeW - Gap;
+        var fire = new UiRect(right - 92, y, 92, low);
+        var stop = new UiRect(fire.X - Gap - 60, y, 60, low);
         bool all = squads > 1;
         float allW = all ? AllW + Gap : 0;
         float room = stop.X - Gap - safe.X - allW - (squads - 1) * Gap;
         float card = Math.Min(screen.IsPad ? 200 : squads == 1 ? 220 : 156, room / squads);
         var cards = Enumerable.Range(0, squads).Select(i => new UiRect(safe.X + i * (card + Gap), y, card, low)).ToList();
-        return new BattleRects(pause, speed, objective, map, menu, cards, all ? new UiRect(cards[^1].Right + Gap, y, AllW, low) : null, stop, fire);
+        return new BattleRects(pause, speed, objective, map, menu, cards, all ? new UiRect(cards[^1].Right + Gap, y, AllW, low) : null, stop, fire, column);
     }
 
     /// <summary>
@@ -87,8 +92,18 @@ public static class TouchLayout
         var taken = bars.Buttons.Append(bars.Objective).Select(r => r.Grow(Gap)).Append(new UiRect(x - MarkR, y - MarkR, 2 * MarkR, 2 * MarkR)).ToList();
         if (note is { } tip)
             taken.Add(tip);
-        bool Free(float dx, float dy) => block.All(r => r.Moved(dx, dy) is var at
-            && at.X >= safe.X && at.Y >= safe.Y && at.Right <= safe.Right && at.Bottom <= safe.Bottom && !taken.Any(t => t.Meets(at)));
+        // The whole block against the edges first: that rules out most places at once.
+        float left = block.Min(r => r.X), top = block.Min(r => r.Y), right = block.Max(r => r.Right), bottom = block.Max(r => r.Bottom);
+        bool Free(float dx, float dy)
+        {
+            if (left + dx < safe.X || top + dy < safe.Y || right + dx > safe.Right || bottom + dy > safe.Bottom)
+                return false;
+            foreach (var r in block)
+                foreach (var t in taken)
+                    if (t.Meets(r.Moved(dx, dy)))
+                        return false;
+            return true;
+        }
         if (Free(x, y))
             return block.Select(r => r.Moved(x, y)).ToList();
 

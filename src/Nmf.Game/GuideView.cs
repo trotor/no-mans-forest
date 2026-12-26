@@ -19,6 +19,8 @@ public partial class GuideView : Control
     public float BottomMargin { get; set; } = 200;
     public float LeftMargin { get; set; } = 40;
     public float RightMargin { get; set; } = 40;
+    /// <summary>How far in from the right edge the sign stays: what stands there covers so much.</summary>
+    public float RightCover { get; set; } = 4;
 
     public override void _Draw()
     {
@@ -58,7 +60,7 @@ public partial class GuideView : Control
         var size = font.GetStringSize(Text, HorizontalAlignment.Left, -1, 16);
         var box = new Rect2(centre - new Vector2(size.X / 2 + 6, size.Y / 2 + 2), size + new Vector2(12, 4));
         var view = GetViewportRect().Size;
-        box.Position = new Vector2(Mathf.Clamp(box.Position.X, 4, view.X - box.Size.X - 4), Mathf.Clamp(box.Position.Y, 4, view.Y - box.Size.Y - 4));
+        box.Position = new Vector2(Mathf.Clamp(box.Position.X, 4, view.X - box.Size.X - RightCover), Mathf.Clamp(box.Position.Y, 4, view.Y - box.Size.Y - 4));
         Slip.Draw(GetCanvasItem(), box.Grow(2));
         DrawString(font, box.Position + new Vector2(6, size.Y - 2), Text, HorizontalAlignment.Left, -1, 16, Ink);
     }
