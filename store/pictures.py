@@ -35,6 +35,9 @@ SHOTS = [
      lambda l, d: ["--mission=iskuosasto", "--demo=attack", "--touch-do=contact/wait:16/shot"]),
     ("map", {"en": "Maps made from real ground", "fi": "Kartat oikeasta maastosta"},
      lambda l, d: ["--mission=hylky", "--open=orders", "--touch-do=wait:2/shot"]),
+    # Not "free": Apple wants no prices in the pictures (guideline 2.3.7).
+    ("start", {"en": "No ads. No locked missions.", "fi": "Ei mainoksia. Ei lukittuja tehtäviä."},
+     lambda l, d: ["--menu", "--shop=trial", "--touch-do=wait:2/shot"]),
 ]
 
 # The Mac has the mouse view: seconds of the battle instead of taps.
@@ -44,6 +47,7 @@ MAC_SHOTS = [
     ("hold", SHOTS[0][1], lambda l, d: ["--mission=vastaisku", "--screenshot-at=3"]),
     ("winter", SHOTS[3][1], lambda l, d: ["--mission=latu", "--screenshot-at=3"]),
     ("map", SHOTS[5][1], lambda l, d: ["--mission=hylky", "--open=orders", "--screenshot-at=0"]),
+    ("start", SHOTS[6][1], lambda l, d: ["--menu", "--shop=trial", "--screenshot-frame=120"]),
 ]
 
 

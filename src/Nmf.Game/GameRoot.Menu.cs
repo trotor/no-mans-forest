@@ -104,7 +104,7 @@ public partial class GameRoot
         {
             Language = language, Error = _menuError,
             Buttons = StartPage.Buttons(save, state, missions, progress,
-                campaigns.Count == 0 ? null : (campaigns[0].Spec.Id, campaigns[0].Spec.Title.In(language)), language, computer: !OS.HasFeature("mobile"), DateOnly.FromDateTime(DateTime.Now), Shop.Here),
+                campaigns.Count == 0 ? null : (campaigns[0].Spec.Id, campaigns[0].Spec.Title.In(language)), language, computer: !TouchScale.On, DateOnly.FromDateTime(DateTime.Now), Shop.Here),
             Supporter = () => Shop.Supporter,
             Pressed = button =>
             {
