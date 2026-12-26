@@ -54,18 +54,28 @@ forces:
     - { name: "Kr-ts Popov", squad: first, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [618, 507] }
     - { name: "Kr-ts Kozlov", squad: first, weapon: mosin_9130, nerve: 45, morale: 680, marksmanship: 45, experience: 30, at: [627, 498] }
     - { name: "Kr-ts Fedotov", squad: first, weapon: mosin_9130, nerve: 45, morale: 680, marksmanship: 50, experience: 30, at: [615, 502] }
+    - { name: "Kr-ts Zaitsev", squad: first, weapon: mosin_9130, grenade: rgd33, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [622, 496] }
+    - { name: "Kr-ts Baranov", squad: first, weapon: ppsh41, grenade: rgd33, nerve: 55, morale: 700, marksmanship: 50, experience: 35, at: [629, 503] }
+    - { name: "Kr-ts Titov", squad: first, weapon: mosin_9130, nerve: 45, morale: 700, marksmanship: 45, experience: 35, at: [613, 497] }
     - { name: "Serž. Belov", squad: second, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 70, morale: 780, marksmanship: 55, leadership: 65, experience: 55, at: [590, 690] }
     - { name: "Efr. Kuznetsov", squad: second, weapon: dp27, nerve: 55, morale: 720, marksmanship: 55, experience: 45, at: [595, 694] }
     - { name: "Kr-ts Gusev", squad: second, weapon: mosin_9130, grenade: rgd33, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [586, 695] }
     - { name: "Kr-ts Orlov", squad: second, weapon: mosin_9130, nerve: 45, morale: 680, marksmanship: 50, experience: 30, at: [592, 699] }
     - { name: "Kr-ts Sidorenko", squad: second, weapon: mosin_9130, nerve: 55, morale: 700, marksmanship: 50, experience: 40, at: [598, 688] }
     - { name: "Kr-ts Pavlov", squad: second, weapon: ppsh41, grenade: rgd33, nerve: 55, morale: 720, marksmanship: 50, experience: 45, at: [584, 689] }
+    - { name: "Kr-ts Medvedev", squad: second, weapon: mosin_9130, grenade: rgd33, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [588, 684] }
+    - { name: "Kr-ts Antonov", squad: second, weapon: ppsh41, grenade: rgd33, nerve: 55, morale: 700, marksmanship: 50, experience: 35, at: [600, 695] }
+    - { name: "Kr-ts Makarov", squad: second, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [582, 700] }
+    - { name: "Kr-ts Nikolaev", squad: second, weapon: mosin_9130, nerve: 45, morale: 700, marksmanship: 50, experience: 35, at: [596, 683] }
     - { name: "Ml. serž. Petrov", squad: third, weapon: ppsh41, grenade: rgd33, leader: true, nerve: 70, morale: 780, marksmanship: 55, leadership: 60, experience: 55, at: [400, 730] }
     - { name: "Kr-ts Smirnov", squad: third, weapon: ppsh41, grenade: rgd33, nerve: 55, morale: 720, marksmanship: 50, experience: 45, at: [405, 734] }
     - { name: "Kr-ts Volkov", squad: third, weapon: mosin_9130, nerve: 55, morale: 700, marksmanship: 50, experience: 40, at: [396, 735] }
     - { name: "Kr-ts Ivanov", squad: third, weapon: mosin_9130, nerve: 55, morale: 700, marksmanship: 45, experience: 40, at: [402, 739] }
     - { name: "Kr-ts Sokolov", squad: third, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [408, 728] }
     - { name: "Kr-ts Nikitin", squad: third, weapon: ppsh41, nerve: 50, morale: 700, marksmanship: 50, experience: 40, at: [394, 729] }
+    - { name: "Efr. Zhukov", squad: third, weapon: dp27, nerve: 55, morale: 700, marksmanship: 55, experience: 35, at: [399, 724] }
+    - { name: "Kr-ts Filatov", squad: third, weapon: mosin_9130, grenade: rgd33, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [411, 735] }
+    - { name: "Kr-ts Komarov", squad: third, weapon: mosin_9130, nerve: 50, morale: 700, marksmanship: 45, experience: 35, at: [390, 734] }
 
 objectives:
   - { id: hold_knoll, type: hold, zone: knoll, hold_s: 480, text: { en: "Hold the knoll until the reserve comes", fi: "Pidä kumpare, kunnes reservi ehtii" } }
@@ -73,36 +83,40 @@ objectives:
 enemy_ai: { counterattack: false, investigate: false }   # they come when the script sends them
 
 support:
-  mortar: { he: 12, delay_s: [40, 70], radio: "Kers. Lehto" }
+  mortar: { he: 18, delay_s: [40, 70], radio: "Kers. Lehto" }
 
 plan:
   - { kind: withdraw, points: [[600, 510], [540, 530], [506, 542]] }
   - { kind: withdraw, points: [[575, 670], [525, 615], [492, 582]] }
 
-# Each wave is pushed on again and again: fire stops it for a while only.
+# Each wave is heard gathering a minute and a half before it comes: time to call the mortar and turn the men. It is then pushed on
+# again and again: fire stops it for a while only. Measured with `nmf probe-mission --mission vastaisku --vary [--mortar]`.
 events:
   - id: first_wave
-    when: { after_s: 40 }
+    when: { after_s: 15 }
     do:
-      - { message: { en: "Branches snap in the forest to the east. Here they come.", fi: "Idästä metsästä kuuluu risahduksia. Nyt ne tulevat." } }
+      - { message: { en: "The listening post: the enemy is gathering in the forest to the east. They will come in a minute or two.", fi: "Kuulovartio: vihollinen kokoontuu idässä metsässä. Se hyökkää parin minuutin päästä." } }
+      - { wait_s: 90 }
       - { send: { squad: first, to: top, mode: run } }
       - { wait_s: 45 }
       - { send: { squad: first, to: top, mode: run } }
       - { wait_s: 40 }
       - { send: { squad: first, to: top, mode: run } }
   - id: second_wave
-    when: { after_s: 170 }
+    when: { after_s: 130 }
     do:
-      - { message: { en: "Shouts to the south-east: a second party, with a machine gun.", fi: "Kaakosta kuuluu huutoja: toinen joukko, ja sillä on pikakivääri." } }
+      - { message: { en: "Shouts from the forest to the south-east: a second, larger party is gathering, with a machine gun.", fi: "Kaakosta metsästä kuuluu huutoja: sinne kokoontuu toinen, isompi joukko, ja sillä on pikakivääri." } }
+      - { wait_s: 90 }
       - { send: { squad: second, to: top, mode: run } }
       - { wait_s: 50 }
       - { send: { squad: second, to: top, mode: run } }
       - { wait_s: 40 }
       - { send: { squad: second, to: top, mode: run } }
   - id: third_wave
-    when: { after_s: 300 }
+    when: { after_s: 250 }
     do:
-      - { message: { en: "They have gone round: men in the forest to the south-west, behind you!", fi: "Ne ovat kiertäneet: lounaassa metsässä on miehiä, selustassa!" } }
+      - { message: { en: "They are going round: a third party is gathering in the forest to the south-west, behind you!", fi: "Ne kiertävät: kolmas joukko kokoontuu lounaassa metsässä, selustassa!" } }
+      - { wait_s: 90 }
       - { send: { squad: third, to: top, mode: run } }
       - { send: { squad: first, to: top, mode: run } }
       - { wait_s: 50 }
@@ -117,11 +131,11 @@ events:
 
 variation:
   skills: 10
-  delays: { first_wave: [30, 60], second_wave: [150, 190], third_wave: [280, 320] }
+  delays: { first_wave: [10, 25], second_wave: [115, 145], third_wave: [235, 265] }
   squads:
-    first: { spots: [[620, 500], [600, 450], [625, 545]], scatter_m: 5, men: [4, 5] }
-    second: { spots: [[590, 690], [610, 650]], scatter_m: 5, men: [5, 6] }
-    third: { spots: [[400, 730], [360, 690]], scatter_m: 5, men: [5, 6] }
+    first: { spots: [[620, 500], [600, 450], [625, 545]], scatter_m: 5, men: [7, 8] }
+    second: { spots: [[590, 690], [610, 650]], scatter_m: 5, men: [9, 10] }
+    third: { spots: [[400, 730], [360, 690]], scatter_m: 5, men: [8, 9] }
   # What may be different this time (spec docs/superpowers/specs/2026-12-26-surprises-design.md).
   surprises:
     pick: [1, 2]

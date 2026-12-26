@@ -24,6 +24,12 @@ public sealed record WeaponDef(
     int SuppressionPerRound,
     int NoiseRadiusCm)
 {
+    /// <summary>Its name in Finnish, when it is another than <see cref="Name"/>.</summary>
+    public string? NameFi { get; init; }
+
+    /// <summary>Its name for the player, in the game's language (en or fi).</summary>
+    public string NameIn(string language) => language == "fi" && NameFi is { } fi ? fi : Name;
+
     /// <summary>Spare magazines (or clips, drums) a man starts with.</summary>
     public int SpareMagazines { get; init; } = 4;
 

@@ -57,7 +57,7 @@ public static class WeaponLoader
                 Required(y.RangeM, "range_m") * 100,
                 Required(y.LethalityPct, "lethality_pct"),
                 Required(y.Suppression, "suppression"),
-                Required(y.NoiseM, "noise_m") * 100) { SpareMagazines = y.SpareMagazines ?? 4 }.Validated();
+                Required(y.NoiseM, "noise_m") * 100) { NameFi = y.NameFi, SpareMagazines = y.SpareMagazines ?? 4 }.Validated();
         }
         catch (ArgumentException ex)
         {
@@ -82,6 +82,7 @@ public static class WeaponLoader
     {
         public string? Id { get; set; }
         public string? Name { get; set; }
+        public string? NameFi { get; set; }
         public string? Class { get; set; }
         public int? Magazine { get; set; }
         public int? AimTicks { get; set; }

@@ -112,7 +112,7 @@ internal static class VisionSystem
     /// <summary>What our men take note of while they see him: his weapon and whether he gives orders.</summary>
     private static void Remember(Contact contact, Unit target)
     {
-        contact.SeenWeapon = target.Weapon?.Name;
+        contact.SeenWeapon = target.Weapon;
         contact.SeenClass = target.Weapon?.Class;
         contact.SeenLeader = target.IsLeader;
     }

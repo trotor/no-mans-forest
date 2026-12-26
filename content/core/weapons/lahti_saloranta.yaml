@@ -1,5 +1,6 @@
 id: lahti_saloranta
-name: "Pikakivääri M/26"
+name: "M/26 light machine gun"
+name_fi: "Pikakivääri M/26"
 class: lmg
 magazine: 20
 aim_ticks: 16

@@ -1,5 +1,6 @@
 id: dp27
-name: "DP-27"
+name: "DP-27 light machine gun"
+name_fi: "Pikakivääri DP-27"
 class: lmg
 magazine: 47
 aim_ticks: 16

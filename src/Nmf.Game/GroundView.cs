@@ -37,6 +37,18 @@ public partial class GroundView : Sprite2D
         }
     }
 
+    private byte[] _slots = [];
+    private byte[] _slotOf = [];
+    private ImageTexture _terrain = null!;
+
+    /// <summary>These cells are other ground now: a clearing seen for the first time.</summary>
+    public void Repaint(GridMap map, System.Collections.Generic.IReadOnlyList<CellCoord> cells)
+    {
+        foreach (var cell in cells)
+            _slots[cell.Y * map.Width + cell.X] = _slotOf[map[cell].TerrainId];
+        _terrain.Update(Image.CreateFromData(map.Width, map.Height, false, Image.Format.R8, _slots));
+    }
+
     public static GroundView Create(GridMap map, ArtLibrary art, Relief relief, bool winter = false)
     {
         // Built from byte buffers: a 1 km map has a million cells, far too many for per-pixel calls.
@@ -89,6 +101,9 @@ public partial class GroundView : Sprite2D
         material.SetShaderParameter("height_range_m", maxHeight / 100f);
         return new GroundView
         {
+            _slots = slots,
+            _slotOf = slotOf,
+            _terrain = terrainTexture,
             Texture = terrainTexture,
             Centered = false,
             Scale = new Vector2(Coords.PixelsPerCell, Coords.PixelsPerCell),

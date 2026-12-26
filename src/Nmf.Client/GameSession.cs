@@ -29,6 +29,12 @@ public sealed class GameSession
         Language = language;
         Tracker = new MissionTracker(mission, scenario.Sim.Map, playerSide);
         Script = new MissionEvents(mission, scenario, Tracker, playerSide);
+        if (mission.Props.Any(p => PropGround.Kinds[p.Kind] is { Known: false, LengthCm: > 0 }))
+        {
+            var known = PropGround.Lay(scenario.BareMap, mission.Props.Where(p => PropGround.Kinds[p.Kind].Known).ToList());
+            _playerMap = ReferenceEquals(known, scenario.BareMap) ? known.Copy() : known;
+        }
+        RefreshSeenProps(mission);
     }
 
     /// <summary>The mission's "when … then …" script (spec 2026-10-10-events-design); null outside a mission.</summary>
@@ -920,10 +926,35 @@ public sealed class GameSession
     public IEnumerable<SupplyCache> ShownCaches() =>
         Sim.Caches.Count == 0 ? [] : Sim.Caches.Where(c => c.Side == PlayerSide && !c.Opened && ShownProps().Any(p => p.Kind == "cache" && p.At == c.At));
 
+    private readonly GridMap? _playerMap;
+
+    /// <summary>
+    /// The ground as the player knows it, to draw: a camp's clearing is forest until the camp has been seen (spec 2026-12-26-surprises-design §4).
+    /// The rules use the simulation's own map.
+    /// </summary>
+    public GridMap PlayerMap => _playerMap ?? Sim.Map;
+
+    private readonly List<CellCoord> _uncovered = [];
+
+    /// <summary>The cells of <see cref="PlayerMap"/> that have changed since the last time: a clearing seen for the first time.</summary>
+    public IReadOnlyList<CellCoord> TakeUncovered()
+    {
+        if (_uncovered.Count == 0)
+            return [];
+        var cells = _uncovered.ToList();
+        _uncovered.Clear();
+        return cells;
+    }
+
     private void RefreshSeenProps(MissionSpec mission)
     {
         for (int i = 0; i < mission.Props.Count; i++)
             if (PropGround.Kinds[mission.Props[i].Kind].Known || Fog.IsVisible(mission.Props[i].At))
-                _seenProps.Add(i);
+                if (_seenProps.Add(i) && _playerMap is { } known && !PropGround.Kinds[mission.Props[i].Kind].Known)
+                    foreach (var cell in PropGround.Ground(known, mission.Props[i]))
+                    {
+                        known[cell] = Sim.Map[cell];
+                        _uncovered.Add(cell);
+                    }
     }
 }

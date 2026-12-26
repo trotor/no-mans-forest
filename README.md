@@ -330,7 +330,8 @@ and field when something is wrong. See `docs/superpowers/specs/2026-09-26-missio
 
 ```yaml
 id: lahti_saloranta
-name: "Pikakivääri M/26"
+name: "M/26 light machine gun"
+name_fi: "Pikakivääri M/26"  # left out: the same in both languages
 class: lmg                 # rifle, smg or lmg (a machine gun fires steadily from its bipod lying down)
 magazine: 20
 aim_ticks: 16              # 20 ticks = 1 s
@@ -404,6 +405,9 @@ icon are drawn by `python3 -m tools.art.splash`, the start page by `python3 -m t
 
 The iPhone and iPad app is built on a Mac with Xcode: `tools/iphone.sh --build <n>` checks the content and the saves
 compiled ahead of time (`tools/aot-check`), exports, signs and checks the package; `--upload` sends it to TestFlight.
+
+The Mac App Store version: `tools/mac-store.sh --build <n> --version <x.y.z>`; with `--trial` it makes the same program to try on
+this Mac, in the store's sandbox.
 
 The whole game is free. The iPhone and iPad app has a page *Support* for leaving a tip through the App Store (`src/Nmf.Shop/Shop.swift`,
 `src/Nmf.Game/Shop.cs`; the feature `shop` of the export preset turns it on). A tip gives no advantage in battle: as thanks the
@@ -586,6 +590,9 @@ anna etua taistelussa: kiitoksena saa antaa omille miehille nimet ja kasvot. Tek
 
 iPhone-sovellus tehdään Macissa komennolla `tools/iphone.sh --build <n>`; `--upload` lähettää sen
 TestFlightiin.
+
+Mac App Storen versio: `tools/mac-store.sh --build <n> --version <x.y.z>`. Valinta `--trial` tekee saman ohjelman kokeiltavaksi
+tällä Macilla kaupan hiekkalaatikossa.
 
 ### Laajentaminen
 

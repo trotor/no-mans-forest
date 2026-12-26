@@ -8,8 +8,8 @@ Kersantti Lehdon osasto **pitää kumpareen kahdeksan minuuttia**, kunnes reserv
 
 ## Toteutus
 - Miehet ovat poteroissa. Potero on paras suoja: älkää lähtekö suotta liikkeelle.
-- Vihollinen tulee aaltoina, ei välttämättä samasta suunnasta. Kääntäkää osa miehistä sinne, missä heitä tarvitaan.
-- Lehdolla on radio: kranaatinheitin ampuu 12 kranaattia. Tilatkaa tuli metsän reunaan ajoissa, sillä sen tulo kestää noin minuutin.
+- Vihollista on noin kolminkertaisesti. Se tulee aaltoina, ei välttämättä samasta suunnasta. Kääntäkää osa miehistä sinne, missä heitä tarvitaan.
+- Lehdolla on radio: kranaatinheitin ampuu 18 kranaattia. Tulen tulo kestää yli minuutin: tilatkaa se heti, kun kuulovartio kertoo, missä vihollinen kokoontuu.
 - Lääkintämies Vainio lähtee haavoittuneiden luo itse, kun tuli taukoaa.
 
 ## Toiminnan jälkeen

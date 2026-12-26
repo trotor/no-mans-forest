@@ -1,5 +1,6 @@
 id: mosin_9130
-name: "Vintovka 91/30"
+name: "Mosin 91/30 rifle"
+name_fi: "Vintovka 91/30"
 class: rifle
 magazine: 5
 aim_ticks: 30

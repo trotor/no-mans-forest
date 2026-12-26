@@ -214,4 +214,16 @@ public class CoreContentTests
         Assert.Equal(withGrenade.Name, sapper.Name);
         Assert.Equal(Nmf.Sim.Combat.CombatRules.GrenadesPerSoldier + 2, sapper.Grenades);
     }
+
+    [Fact]
+    public void Every_weapon_has_a_name_in_both_languages()
+    {
+        foreach (var weapon in Nmf.Content.Weapons.WeaponLoader.LoadDirectory(Path.Combine(RepoRoot(), "content", "core", "weapons")).Values)
+        {
+            Assert.NotNull(weapon.NameFi);
+            Assert.Equal(weapon.NameFi, weapon.NameIn("fi"));
+            Assert.Equal(weapon.Name, weapon.NameIn("en"));
+            Assert.All(weapon.NameIn("en"), c => Assert.True(char.IsAscii(c), $"{weapon.Id}: '{weapon.Name}' is not in English"));
+        }
+    }
 }

@@ -39,7 +39,7 @@ public partial class MapView : Control
         OffsetTop = TouchScale.On ? 0 : Hud.TopBarHeight; // with the mouse the top bar stays usable over the map
         MouseFilter = MouseFilterEnum.Stop;
         Visible = false;
-        var image = PaperMap.Render(Session.Sim.Map, MapRegion.Whole(Session.Sim.Map), 1);
+        var image = PaperMap.Render(Session.PlayerMap, MapRegion.Whole(Session.Sim.Map), 1);
         var paper = Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Rgba);
         paper.GenerateMipmaps(); // drawn at about half size: mipmaps keep the fine patterns from shimmering
         _paper = ImageTexture.CreateFromImage(paper);

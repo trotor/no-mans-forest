@@ -4,9 +4,11 @@ using Nmf.Content.Weapons;
 using Nmf.Sim;
 using Nmf.Sim.Combat;
 using Nmf.Sim.Core;
+using Nmf.Sim.Events;
 using Nmf.Sim.Mission;
 using Nmf.Sim.Orders;
 using Nmf.Sim.Units;
+using Nmf.Sim.Vision;
 
 namespace Nmf.Cli;
 
@@ -18,9 +20,10 @@ public sealed record MissionRun(int Seed, bool? Result, long Seconds, int BlueOu
 /// </summary>
 public static class MissionProbe
 {
+    /// <param name="mortar">The radioman calls the mortar on the enemies known to the men, well clear of their own: a player who gives some orders.</param>
     /// <param name="go">Where to lie in wait, in metres; null: they stay where they start.</param>
     public static IReadOnlyList<MissionRun> Run(string contentRoot, string missionId, int seeds, int minutes, TextWriter output, (int X, int Y)? go = null,
-        bool vary = false, int? traceSeed = null)
+        bool vary = false, int? traceSeed = null, bool mortar = false)
     {
         string core = Path.Combine(contentRoot, "core");
         var asWritten = MissionLoader.Load(Path.Combine(core, "missions", missionId));
@@ -44,13 +47,17 @@ public static class MissionProbe
             {
                 if (sim.Tick % (2 * SimConstants.TicksPerSecond) == 0)
                     Command(sim, spec, tracker, men);
+                if (mortar && sim.Tick % (5 * SimConstants.TicksPerSecond) == 0)
+                    CallMortar(sim, men);
                 if (seed == traceSeed && sim.Tick % (20 * SimConstants.TicksPerSecond) == 0)
                     output.WriteLine($"  {Clock(sim.Tick)} " + string.Join(" | ", sim.Units.Where(u => !u.IsOutOfAction).Select(u =>
                         $"{(u.Side == Side.Blue ? "+" : "-")}{u.Name?.Split(' ')[^1]} {u.Position.X / 100},{u.Position.Y / 100}{(u.MoraleState == MoraleState.Steady ? "" : " " + u.MoraleState)}{(u.MoveTarget is null ? "" : "→")}")));
                 scenario.Tick();
                 sim.Step();
                 tracker.Update(sim);
-                script.Tick(sim);
+                foreach (var told in script.Tick(sim).OfType<MissionMessage>())
+                    if (mortar)
+                        ShellTheWayIn(sim, spec, told.Text);
             }
             var run = new MissionRun(seed, tracker.Result, sim.Tick / SimConstants.TicksPerSecond, men.Count(u => u.IsOutOfAction), men.Count,
                 sim.Units.Count(u => u.Side == Side.Red && u.IsOutOfAction), sim.Units.Count(u => u.Side == Side.Red));
@@ -76,6 +83,33 @@ public static class MissionProbe
             foreach (var man in fit.Where(m => m.MoveTarget is null && m.ResumeTo is null && (m.Position - at).LengthSquared > 1_500L * 1_500))
                 sim.Submit(Side.Blue, new MoveOrder(man.Id, at, MoveMode.Auto));
         }
+    }
+
+    private const int SafeFromShellsCm = 4_500, TogetherCm = 2_000, WayInCm = 7_000;
+
+    /// <summary>Told that a party is coming, he has the edge of the forest shelled on the side they come from.</summary>
+    private static void ShellTheWayIn(Simulation sim, MissionSpec spec, Localized told)
+    {
+        var sent = spec.Events.FirstOrDefault(e => e.Do.Any(d => d.Text == told))?.Do.FirstOrDefault(d => d.Kind == EventActionKind.Send);
+        if (sent is null || !spec.Places.TryGetValue(sent.To!, out var to) || sim.MortarSupports.FirstOrDefault(m => m.Side == Side.Blue) is not { } mortar || !mortar.Available(sim))
+            return;
+        var party = sim.Units.Where(u => u.Side == Side.Red && !u.IsOutOfAction && MissionScenario.SquadName(spec, sim, u) == sent.Squad).ToList();
+        if (party.Count == 0)
+            return;
+        var way = new Vec2((int)party.Average(u => u.Position.X), (int)party.Average(u => u.Position.Y)) - to;
+        long length = Math.Max(1, IntMath.Isqrt(way.LengthSquared));
+        sim.Submit(Side.Blue, new FireMissionOrder(mortar.Radio, to + new Vec2((int)(way.X * WayInCm / length), (int)(way.Y * WayInCm / length)), 6));
+    }
+
+    private static void CallMortar(Simulation sim, List<Unit> men)
+    {
+        if (sim.MortarSupports.FirstOrDefault(m => m.Side == Side.Blue) is not { Phase: MortarPhase.Idle } mortar || !mortar.Available(sim))
+            return;
+        var known = sim.Knowledge(Side.Blue).Contacts.Where(c => c.Level != ContactLevel.Unknown && sim.Tick - c.LastUpdateTick < 20 * SimConstants.TicksPerSecond)
+            .Select(c => c.Position).Where(at => men.Where(m => !m.IsOutOfAction).All(m => (m.Position - at).LengthSquared > (long)SafeFromShellsCm * SafeFromShellsCm))
+            .ToList();
+        if (known.Count >= 2 && known.MaxBy(at => known.Count(o => (o - at).LengthSquared < (long)TogetherCm * TogetherCm)) is var target)
+            sim.Submit(Side.Blue, new FireMissionOrder(mortar.Radio, target, 4));
     }
 
     private static string Clock(long tick) => $"{tick / SimConstants.TicksPerSecond / 60}:{tick / SimConstants.TicksPerSecond % 60:00}";

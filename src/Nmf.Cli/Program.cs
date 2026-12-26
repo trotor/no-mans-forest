@@ -85,11 +85,12 @@ if (args is ["probe-mission", .. var missionArgs])
     }
     var go = Option("go", "") is { Length: > 0 } at ? at.Split(',').Select(int.Parse).ToArray() : null;
     MissionProbe.Run(content, Option("mission", "vastaisku"), int.Parse(Option("seeds", "8")), int.Parse(Option("minutes", "20")), Console.Out,
-        go is [var x, var y] ? (x, y) : null, vary: missionArgs.Contains("--vary"), Option("trace", "") is { Length: > 0 } trace ? int.Parse(trace) : null);
+        go is [var x, var y] ? (x, y) : null, vary: missionArgs.Contains("--vary"), Option("trace", "") is { Length: > 0 } trace ? int.Parse(trace) : null,
+        missionArgs.Contains("--mortar"));
     return 0;
 }
 
-Console.Error.WriteLine("usage: nmf map-info <map.tmx>\n       nmf probe-mission [--mission vastaisku] [--go <x,y>] [--seeds 8] [--minutes 20] [--content <dir>] [--trace <seed>] [--vary]\n       nmf probe-rescue [--mission hylky] [--seeds 8] [--minutes 30] [--content <dir>] [--trace <seed>] [--sneak <m>] [--vary]\n       nmf probe-attack [--mission iskuosasto] [--tactic suggest|<tactic id>] [--prefer none|<id,id>] [--seeds 8] [--minutes 8] [--content <dir>] [--trace <seed>] [--winter <snow cm>] [--vary]");
+Console.Error.WriteLine("usage: nmf map-info <map.tmx>\n       nmf probe-mission [--mission vastaisku] [--go <x,y>] [--mortar] [--seeds 8] [--minutes 20] [--content <dir>] [--trace <seed>] [--vary]\n       nmf probe-rescue [--mission hylky] [--seeds 8] [--minutes 30] [--content <dir>] [--trace <seed>] [--sneak <m>] [--vary]\n       nmf probe-attack [--mission iskuosasto] [--tactic suggest|<tactic id>] [--prefer none|<id,id>] [--seeds 8] [--minutes 8] [--content <dir>] [--trace <seed>] [--winter <snow cm>] [--vary]");
 return 2;
 
 /// <summary>The nearest folder at or above <paramref name="start"/> holding content/core.</summary>

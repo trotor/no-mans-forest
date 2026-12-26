@@ -23,7 +23,7 @@ public class ContactInfoTests
         contact.Position = new Vec2(1050, 750);
         contact.LastUpdateTick = 0;
         contact.HeardShots = shots;
-        contact.SeenWeapon = Mosin.Name;
+        contact.SeenWeapon = Mosin;
         contact.SeenClass = WeaponClass.Rifle;
         return (sim, own, enemy, contact);
     }

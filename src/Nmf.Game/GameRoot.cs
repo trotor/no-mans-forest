@@ -36,6 +36,7 @@ public partial class GameRoot : Node2D
 
     private GameSession? _session;
     private ArtLibrary _art = null!;
+    private GroundView _ground = null!;
     private DecorationView _decorations = null!;
     private WeatherView? _weather;
 
@@ -226,9 +227,10 @@ public partial class GameRoot : Node2D
         // World draw order: ground, rocks and bushes, soldiers, tree canopies, fog.
         var relief = Relief.Of(map);
         bool winter = session.Sim.Winter is not null;
-        AddChild(GroundView.Create(map, _art, relief, winter));
+        _ground = GroundView.Create(session.PlayerMap, _art, relief, winter);
+        AddChild(_ground);
         _decorations = new DecorationView();
-        _decorations.Build(map, _art, relief, winter);
+        _decorations.Build(session.PlayerMap, _art, relief, winter);
         AddChild(_decorations.LowLayer);
         _units = new UnitView { Session = session, Art = _art, Animator = new UnitAnimator(), Effects = new CombatEffects() };
         AddChild(_units);
@@ -455,7 +457,7 @@ public partial class GameRoot : Node2D
             _paperOpen = paperOpen;
         }
         _units.Effects.Add(events, id => _session.Sim.FindUnit(id) is { } shooter && _session.IsShownToPlayer(shooter, _units.RevealAll),
-            looted => LootText.Describe(looted, id => _weapons.TryGetValue(id, out var w) ? w.Name : id, _session.Language,
+            looted => LootText.Describe(looted, id => _weapons.TryGetValue(id, out var w) ? w.NameIn(_session.Language) : id, _session.Language,
                 item => _session.Mission?.Items.TryGetValue(item.Id, out var name) == true ? name!.In(_session.Language) : item.Name));
         _units.Effects.AddSignals(events, id => _session.Sim.FindUnit(id) is { } who
             ? new Nmf.Client.Effects.SignalUnit(who.Position, who.Side == _session.PlayerSide && _session.IsShownToPlayer(who, _units.RevealAll),
@@ -484,7 +486,7 @@ public partial class GameRoot : Node2D
             }
             bool fi = _session.Language == "fi";
             var lines = CampaignText.Report(reports, _session.Language).ToList();
-            if (outcome.Success && CampaignText.Captured(outcome.Captured ?? [], id => _session.Sim.Units.FirstOrDefault(u => u.Weapon?.Id == id)?.Weapon!.Name ?? id, _session.Language) is { } spoils)
+            if (outcome.Success && CampaignText.Captured(outcome.Captured ?? [], id => _session.Sim.Units.FirstOrDefault(u => u.Weapon?.Id == id)?.Weapon!.NameIn(_session.Language) ?? id, _session.Language) is { } spoils)
                 lines.Add(spoils);
             lines.AddRange(mention);
             _hud.ShowReport(c.State.Completed ? fi ? "Kampanja on päättynyt. Joukkue:" : "The campaign is over. The platoon:"
@@ -512,6 +514,11 @@ public partial class GameRoot : Node2D
         }
         var view = GetViewportRect().Size;
         _camera.MinZoom = ViewScale.MinZoomToFit(view.X, view.Y, _camera.WorldSize.X, _camera.WorldSize.Y);
+        if (_session.TakeUncovered() is { Count: > 0 } uncovered)
+        {
+            _ground.Repaint(_session.PlayerMap, uncovered);
+            _decorations.Fell(uncovered);
+        }
         bool decorations = ViewScale.ShowsDecorations(_camera.Zoom.X * TouchScale.WorldFactor);
         _decorations.LowLayer.Visible = decorations;
         _decorations.CanopyLayer.Visible = decorations;
@@ -1218,7 +1225,7 @@ public partial class GameRoot : Node2D
             State = state,
             Mission = next?.Spec,
             MissionTitle = id => missions.FirstOrDefault(m => m.Id == id)?.Spec?.Title,
-            WeaponName = id => weapons.TryGetValue(id, out var weapon) ? weapon.Name : id,
+            WeaponName = id => weapons.TryGetValue(id, out var weapon) ? weapon.NameIn(language) : id,
             Language = language,
             Error = error,
             StartPressed = () => LaunchCampaign(campaignId),

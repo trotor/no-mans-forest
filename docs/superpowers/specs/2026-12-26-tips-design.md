@@ -33,3 +33,11 @@ Koskee myös haastekoodia.
 ## 5. Kaupan valmistelu (tämän jälkeen, käyttäjän luvalla)
 
 Ostojen luominen App Store Connectiin, tietosuojasivu, ikäraja, kauppatekstit ja kuvat, Mac App Store -paketti, tarkastukseen lähetys.
+
+## 6. Mac App Store
+
+`tools/mac-store.sh` tekee paketin Rallipelin mallin mukaan: Godotin vienti asetuksella "macOS store" (`shop` päällä), tehtävät ohjelman
+`Resources`-kansioon, tippikirjasto (`Shop.swift`) molemmille suorittimille `Frameworks`-kansioon, `createdump` pois ja allekirjoitus
+oikeuksilla `src/Nmf.Shop/mac.entitlements`. Hiekkalaatikossa peli ei saa lukea mitään itsensä ulkopuolelta, joten sisältö haetaan ensin
+ohjelman omista tiedostoista (`ContentLocator`). `--trial` tekee saman ohjelman tällä Macilla ajettavaksi. Tipit ovat samat tuotteet kuin
+puhelimessa, ja yhdessä laitteessa annettu tippi näkyy muissakin.

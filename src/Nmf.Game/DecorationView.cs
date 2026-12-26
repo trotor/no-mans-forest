@@ -37,6 +37,8 @@ public sealed partial class DecorationView
         public float Angle { get; init; }
         public float Stretch { get; init; } = 1f;
         public bool Flip { get; init; }
+        /// <summary>Where the thing itself stands (its shadow lies beside it).</summary>
+        public Vector2 Root { get; init; }
     }
 
     private partial class Chunk : Node2D
@@ -172,7 +174,7 @@ public sealed partial class DecorationView
                 var shadowSize = log ? new Vector2(size * stretch, size * 0.34f) : new Vector2(size * (tree ? 1.45f : 1.1f), size * (tree ? 0.95f : 0.85f));
                 var shadowCentre = position + (log ? new Vector2(4, 6) : new Vector2(1, 1.05f) * size * (tree ? 0.24f : 0.12f));
                 low.Items.Add(new Item(art.Shadow, new Rect2(shadowCentre - shadowSize / 2, shadowSize), null,
-                    new Color(1, 1, 1, tree ? 0.9f : 0.7f)) { Angle = log ? angle : Mathf.DegToRad(46) });
+                    new Color(1, 1, 1, tree ? 0.9f : 0.7f)) { Angle = log ? angle : Mathf.DegToRad(46), Root = position });
             }
 
             var tint = Lit(Shade(decoration.Shade, decoration.Hue, tree ? CanopyAlpha : 1f), relief.LightAt(decoration.PositionCm), relief.RiseAt(decoration.PositionCm));
@@ -182,6 +184,7 @@ public sealed partial class DecorationView
                 Angle = angle,
                 Stretch = stretch,
                 Flip = decoration.Flip,
+                Root = position,
             };
             if (!tree)
             {
@@ -201,6 +204,20 @@ public sealed partial class DecorationView
             }
             canopy.Items.Add(sprite);
         }
+    }
+
+    /// <summary>Nothing grows on these cells after all: a clearing seen for the first time.</summary>
+    public void Fell(IReadOnlyList<Nmf.Sim.Core.CellCoord> cells)
+    {
+        if (cells.Count == 0)
+            return;
+        var felled = new HashSet<(int, int)>();
+        foreach (var cell in cells)
+            felled.Add((cell.X, cell.Y));
+        foreach (var layer in new[] { LowLayer, CanopyLayer })
+            foreach (var node in layer.GetChildren())
+                if (node is Chunk chunk && chunk.Items.RemoveAll(i => felled.Contains(((int)(i.Root.X / Coords.PixelsPerCell), (int)(i.Root.Y / Coords.PixelsPerCell)))) > 0)
+                    chunk.QueueRedraw();
     }
 
     /// <summary>Fades canopies near soldiers; only chunks next to a soldier, or still fading, are touched and redrawn.</summary>

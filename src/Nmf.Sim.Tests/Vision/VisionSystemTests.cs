@@ -180,7 +180,7 @@ public class VisionSystemTests
         StepN(sim, 30);
         var contact = sim.Knowledge(Side.Blue).Get(red.Id)!;
         Assert.Equal(ContactLevel.Visible, contact.Level);
-        Assert.Equal("Test SMG", contact.SeenWeapon);
+        Assert.Equal("Test SMG", contact.SeenWeapon?.Name);
         Assert.Equal(Nmf.Sim.Combat.WeaponClass.Smg, contact.SeenClass);
         Assert.False(contact.SeenLeader);
         red.IsLeader = true; // what happens out of sight later is not what was seen
@@ -189,7 +189,7 @@ public class VisionSystemTests
         for (int y = 0; y < 10; y++) sim.Map[new CellCoord(10, y)].GroundHeightCm = 300;
         StepN(sim, 10);
         Assert.Equal(ContactLevel.LastKnown, contact.Level);
-        Assert.Equal("Test SMG", contact.SeenWeapon);
+        Assert.Equal("Test SMG", contact.SeenWeapon?.Name);
         Assert.False(contact.SeenLeader);
     }
 

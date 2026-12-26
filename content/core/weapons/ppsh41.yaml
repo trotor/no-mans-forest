@@ -1,5 +1,6 @@
 id: ppsh41
-name: "PPŠ-41"
+name: "PPSh-41 submachine gun"
+name_fi: "Konepistooli PPŠ-41"
 class: smg
 magazine: 71
 aim_ticks: 8

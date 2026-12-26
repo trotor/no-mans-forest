@@ -33,3 +33,8 @@ Koskee vain pelaajan miehiä tehtävissä (`Unit.OwnInitiative`). Pelaajan käsk
 ## 3. Mittaus
 
 `nmf probe-mission --mission <id> --go x,y` pelaa minkä tahansa tehtävän yksinkertaisilla käskyillä: miehet paikkaan, esine kaatuneelta, paluu.
+`--mortar` lisää pelaajan, joka tilaa kranaatinheittimen tulen sinne, mistä vihollisen kerrotaan tulevan.
+
+Vastaisku voitettiin aluksi aina ilman yhtään käskyä. Kranaatit, moraali tai yhtäaikaiset aallot eivät muuttaneet sitä: potero on niin hyvä
+suoja, että ratkaisi miesmäärä. Nyt vihollisia on 24–27, ja kokoontumisesta kerrotaan 90 s ennen hyökkäystä, jolloin tuli ehtii perille.
+Ilman käskyjä voitto 19/24 ja tappiot 4,0/8, kranaatinheittimen kanssa 21/24 ja 3,5/8.

@@ -13,6 +13,9 @@ public sealed class Scenario
     }
 
     public Simulation Sim { get; }
+    /// <summary>The ground before the mission's things were set on it.</summary>
+    public World.GridMap BareMap { get => _bare ?? Sim.Map; internal init => _bare = value; }
+    private readonly World.GridMap? _bare;
     public IReadOnlyList<PatrolBehavior> Patrols { get; }
     public IReadOnlyList<EnemyCommander> Commanders { get; }
 

@@ -154,7 +154,7 @@ public partial class OrdersView : Control
             sb.Append("[b]").Append(Escape(Session.SquadName(squad.Key, lang))).Append("[/b]\n");
             foreach (var unit in squad)
             {
-                string line = Escape(MissionPaper.RosterLine(unit, w => w.Name, lang));
+                string line = Escape(MissionPaper.RosterLine(unit, w => w.NameIn(lang), lang));
                 sb.Append("  ").Append(unit.IsOutOfAction ? "[s]" + line + "[/s]" : line).Append('\n');
             }
         }

@@ -34,7 +34,7 @@ public static class EnemyInfo
         {
             lines.Add(Role(enemy, fi));
             if (enemy.Weapon is { } weapon)
-                lines.Add((fi ? "Ase: " : "Weapon: ") + weapon.Name);
+                lines.Add((fi ? "Ase: " : "Weapon: ") + weapon.NameIn(language));
             lines.Add(Doing(enemy, fi));
             if (sim is not null && AlertnessText.Tip(sim, enemy, language) is { } awake)
                 lines.Add(awake);

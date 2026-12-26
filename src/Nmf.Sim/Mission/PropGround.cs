@@ -73,6 +73,14 @@ public static class PropGround
         return laid;
     }
 
+    /// <summary>The ground a thing stands on and the clearing round it.</summary>
+    public static IReadOnlyList<CellCoord> Ground(GridMap map, PropSpec prop)
+    {
+        var cells = new List<CellCoord>();
+        Each(map, prop, Kinds[prop.Kind].ClearCm, cells.Add);
+        return cells;
+    }
+
     /// <summary>Every cell whose middle is within the thing's rectangle, or <paramref name="round"/> cm of it.</summary>
     private static void Each(GridMap map, PropSpec prop, int round, Action<CellCoord> act)
     {

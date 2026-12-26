@@ -1,5 +1,6 @@
 id: suomi_kp31
-name: "Konepistooli M/31 Suomi"
+name: "Suomi M/31 submachine gun"
+name_fi: "Konepistooli M/31 Suomi"
 class: smg
 magazine: 71
 aim_ticks: 8

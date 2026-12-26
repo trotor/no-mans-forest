@@ -24,3 +24,9 @@ poteroihin eikä muiden esineiden päälle. Ne ovat maastoa, joten ne näkyvät 
 ## 3. Sumu (`fog: <prosentti>`)
 
 Joskus on sumua: kaikki havaitsevat toisensa hitaammin (60 % valosta), viholliset samoin. Siitä kerrotaan alussa.
+
+## 4. Leirin aukio
+
+Leirin ympäriltä kaadettu metsä paljasti leirin paikan, vaikka teltat piirrettiin vasta silmin nähtyinä. Nyt maa, puut ja kartat piirretään
+pelaajan kartasta (`GameSession.PlayerMap`): aukio on metsää, kunnes joku omista näkee esineen. Säännöt käyttävät simulaation omaa karttaa.
+Mökit, aidat ja muut kartalla alusta asti olevat (`Known`) näkyvät aukioineen heti.

@@ -56,6 +56,6 @@ public static class TouchText
             ?? WinterText.Moving(session.Sim, man, language) ?? UnitStatus.Describe(man, language);
         string condition = SpecialtyText.WithCondition(man, language);
         return (UnitNames.Of(man, index), man.IsOutOfAction ? condition : $"{condition} · {doing}",
-            (man.Weapon is { } weapon ? weapon.Name + " · " : "") + UnitStatus.CardLine(man, language));
+            (man.Weapon is { } weapon ? weapon.NameIn(language) + " · " : "") + UnitStatus.CardLine(man, language));
     }
 }

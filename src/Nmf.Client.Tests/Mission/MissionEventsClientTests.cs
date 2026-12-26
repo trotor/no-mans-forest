@@ -25,7 +25,10 @@ public class MissionEventsClientTests
 
     private static GameSession Session(Action<GridMap>? terrain, params EventSpec[] events) => Session(terrain, spec => spec, events);
 
-    private static GameSession Session(Action<GridMap>? terrain, Func<MissionSpec, MissionSpec> change, params EventSpec[] events)
+    private static GameSession Session(Action<GridMap>? terrain, Func<MissionSpec, MissionSpec> change, params EventSpec[] events) =>
+        Session(terrain, change, ["none"], events);
+
+    private static GameSession Session(Action<GridMap>? terrain, Func<MissionSpec, MissionSpec> change, string[] terrains, params EventSpec[] events)
     {
         var spec = new MissionSpec("rescue", new Localized("Rescue"), new Localized("Today"), "map", new Localized("Go."),
             [new SoldierSpec("Alik. Hero", "rifle", null, Leader: true, At: (5, 95)),
@@ -41,7 +44,7 @@ public class MissionEventsClientTests
             EventList: events);
         spec = change(spec);
         var weapons = new Dictionary<string, WeaponDef> { ["rifle"] = Rifle };
-        var map = new GridMap(100, 100, ["none"]);
+        var map = new GridMap(100, 100, terrains);
         terrain?.Invoke(map);
         var scenario = MissionScenario.Create(map, spec, weapons, new Dictionary<string, GrenadeDef>(), 1);
         return new GameSession(scenario, spec, "fi");
@@ -226,5 +229,29 @@ public class MissionEventsClientTests
         for (int i = 0; i < 10; i++)
             s.StepOnce();
         Assert.Single(s.ShownProps()); // once seen, it stays on the map
+    }
+
+    [Fact]
+    public void A_camps_clearing_is_drawn_as_forest_until_the_camp_is_seen()
+    {
+        PropSpec camp = new("tent", new Vec2(6050, 3050), 0), cabin = new("cabin", new Vec2(8050, 8050), 0);
+        var s = Session(map =>
+        {
+            for (int y = 0; y < 100; y++)
+                for (int x = 0; x < 100; x++)
+                    map[new CellCoord(x, y)] = new CellData(0, 1500, 60, 26, 2);
+        }, spec => spec with { PropList = [camp, cabin] }, ["none", "grass", "forest"]);
+        CellCoord edge = new(62, 33), yard = cabin.At.ToCell();
+        Assert.Equal(1, s.Sim.Map[edge].TerrainId); // felled: the rules know it
+        Assert.Equal(2, s.PlayerMap[edge].TerrainId); // the player does not
+        Assert.Equal(1, s.PlayerMap[yard].TerrainId); // a cabin is on every map
+        Assert.Empty(s.TakeUncovered());
+
+        Hero(s).Position = new Vec2(6050, 3350);
+        for (int i = 0; i < 10; i++)
+            s.StepOnce();
+        Assert.Equal(1, s.PlayerMap[edge].TerrainId);
+        Assert.Contains(edge, s.TakeUncovered());
+        Assert.Empty(s.TakeUncovered()); // told once
     }
 }

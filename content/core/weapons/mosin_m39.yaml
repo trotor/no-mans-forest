@@ -1,5 +1,6 @@
 id: mosin_m39
-name: "Kivääri M/39"
+name: "M/39 rifle"
+name_fi: "Kivääri M/39"
 class: rifle
 magazine: 5
 aim_ticks: 30

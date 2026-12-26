@@ -27,7 +27,7 @@ public partial class MissionMapPanel : Control
 
     public override void _Ready()
     {
-        var map = Session.Sim.Map;
+        var map = Session.PlayerMap;
         var mission = Session.Mission!;
         var points = new List<Vec2>();
         foreach (var area in MissionPaper.Areas(Session))

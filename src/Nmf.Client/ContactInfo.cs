@@ -30,7 +30,7 @@ public static class ContactInfo
         {
             string role = EnemyInfo.Role(contact.SeenLeader, contact.SeenClass, fi);
             role = char.ToLowerInvariant(role[0]) + role[1..];
-            string weapon = contact.SeenWeapon is { } w ? $", {w}" : "";
+            string weapon = contact.SeenWeapon is { } w ? $", {w.NameIn(language)}" : "";
             lines.Add(fi ? $"Viimeksi nähty {seconds} s sitten: {role}{weapon}" : $"Last seen {seconds} s ago: {role}{weapon}");
         }
         var fit = own.Where(u => !u.IsOutOfAction).ToList();

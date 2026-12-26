@@ -15,6 +15,7 @@ public static class MissionScenario
     public static Scenario Create(GridMap map, MissionSpec spec, IReadOnlyDictionary<string, WeaponDef> weapons,
         IReadOnlyDictionary<string, GrenadeDef> grenades, ulong seed, IReadOnlyList<Tactics.TacticDef>? tactics = null)
     {
+        var bare = map;
         map = PropGround.Lay(map, spec.Props);
         var sim = new Simulation(map, seed);
         Spawn(sim, map, spec, Side.Blue, SkirmishScenario.BluePointType, spec.Player, weapons, grenades);
@@ -52,7 +53,7 @@ public static class MissionScenario
             sim.AddMortarSupport(new Combat.MortarSupport(Side.Blue, sim.Units[index].Id, mortar.He,
                 mortar.DelayMinS * SimConstants.TicksPerSecond, mortar.DelayMaxS * SimConstants.TicksPerSecond));
         }
-        return new Scenario(sim, patrols, commanders);
+        return new Scenario(sim, patrols, commanders) { BareMap = bare };
     }
 
     /// <summary>The mission squad a spawned man belongs to: the rosters are spawned in order, the player's first.</summary>
