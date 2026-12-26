@@ -114,7 +114,27 @@ async function record() { // free, and everywhere but China
   }
 }
 
+const draft = async () => (await get(`reviewSubmissions?filter[app]=${APP}&filter[platform]=${PLATFORM}&filter[state]=READY_FOR_REVIEW`))[0];
+/** Puts into a submission what is not in it yet. */
+async function into(open, name, type, id) {
+  const inside = ((await call('GET', `reviewSubmissions/${open.id}/items?include=appStoreVersion,inAppPurchaseVersion`)).included ?? []).map(x => x.id);
+  if (!inside.includes(id)) await make('reviewSubmissionItems', undefined, { reviewSubmission: ref('reviewSubmissions', open.id), [name]: ref(type, id) });
+}
+/** They go to review once, with the phone version. */
+async function tipsInto(open) {
+  for (const tip of await all(`apps/${APP}/inAppPurchasesV2`)) await into(open, 'inAppPurchaseVersion', 'inAppPurchaseVersions', (await get(`v2/inAppPurchases/${tip.id}/versions`))[0].id);
+}
+
 async function tips() {
+  // In a draft submission their words are locked: they are taken out of it for the while.
+  const open = MAC ? undefined : await draft();
+  let taken = 0;
+  if (open) for (const item of (await call('GET', `reviewSubmissions/${open.id}/items?include=inAppPurchaseVersion`)).data)
+    if (item.relationships.inAppPurchaseVersion?.data) { await call('DELETE', `reviewSubmissionItems/${item.id}`); taken++; }
+  try { await writeTips(); } finally { if (taken) { await tipsInto(open); console.log('tips back in the draft'); } }
+}
+
+async function writeTips() {
   const there = await all(`apps/${APP}/inAppPurchasesV2`), every = (await lands()).filter(t => !NOT_IN.includes(t));
   for (const [size, price, names] of TIPS) {
     const was = there.find(x => x.attributes.productId === tipId(size));
@@ -197,11 +217,8 @@ const missing = await state();
 console.log(missing.length ? 'MISSING: ' + missing.join('; ') : 'all in place, except App Privacy, which only the web page shows');
 if (has('--submit')) {
   if (missing.length) process.exit(1);
-  const open = (await get(`reviewSubmissions?filter[app]=${APP}&filter[platform]=${PLATFORM}&filter[state]=READY_FOR_REVIEW`))[0] ?? await make('reviewSubmissions', { platform: PLATFORM }, { app: ref('apps', APP) });
-  const items = await call('GET', `reviewSubmissions/${open.id}/items?include=appStoreVersion,inAppPurchaseVersion`), inside = (items.included ?? []).map(x => x.id);
-  const add = (name, type, id) => inside.includes(id) ? null : make('reviewSubmissionItems', undefined, { reviewSubmission: ref('reviewSubmissions', open.id), [name]: ref(type, id) });
-  await add('appStoreVersion', 'appStoreVersions', version.id);
-  if (!MAC) for (const tip of await all(`apps/${APP}/inAppPurchasesV2`)) { // they go to review once, with the phone version
-    const v = (await get(`v2/inAppPurchases/${tip.id}/versions`))[0]; await add('inAppPurchaseVersion', 'inAppPurchaseVersions', v.id); }
+  const open = await draft() ?? await make('reviewSubmissions', { platform: PLATFORM }, { app: ref('apps', APP) });
+  await into(open, 'appStoreVersion', 'appStoreVersions', version.id);
+  if (!MAC) await tipsInto(open);
   console.log('sent:', (await change('reviewSubmissions', open.id, { submitted: true })).data.attributes.state, open.id);
 }
