@@ -16,6 +16,9 @@ public sealed class AudioCatalog(IReadOnlyDictionary<string, CueDef> cues, IRead
     /// <summary>Map terrain name → footstep surface.</summary>
     public IReadOnlyDictionary<string, string> Surfaces => surfaces;
 
+    /// <summary>Whether anything at all is played through the bus: without, its volume is not worth setting.</summary>
+    public bool Sounds(AudioBus bus) => cues.Values.Any(c => c.Bus == bus && c.Files.Count > 0);
+
     /// <summary>The first of <paramref name="ids"/> that has files; null = silence.</summary>
     public CueDef? Find(params string[] ids)
     {

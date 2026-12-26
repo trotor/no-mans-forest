@@ -23,29 +23,36 @@ public partial class AudioView : Node
     private AudioDirector _director = null!;
     private string _audioRoot = "";
     private AudioStreamPlayer2D[] _players = [];
-    private AudioStreamPlayer _ui = null!;
+    private AudioStreamPlayer _ui = null!, _ambience = null!;
+    private AudioCatalog _catalog = AudioCatalog.Empty;
     private bool _paused;
 
-    /// <summary>The sound player, or null when the catalogue cannot be read (the game then runs silent).</summary>
-    public static AudioView? Create(string contentRoot)
+    /// <summary>What sounds there are; null when the list cannot be read.</summary>
+    public static AudioCatalog? Catalog(string contentRoot)
     {
-        string root = Path.Combine(contentRoot, "core", "audio");
-        AudioCatalog catalog;
         try
         {
-            catalog = AudioCatalogLoader.Load(Path.Combine(root, "sounds.yaml"));
+            return AudioCatalogLoader.Load(Path.Combine(contentRoot, "core", "audio", "sounds.yaml"));
         }
         catch (ContentLoadException ex)
         {
             GD.PrintErr($"[NMF] audio off: {ex.Message}");
             return null;
         }
+    }
+
+    /// <summary>The sound player, or null when the catalogue cannot be read (the game then runs silent).</summary>
+    public static AudioView? Create(string contentRoot)
+    {
+        string root = Path.Combine(contentRoot, "core", "audio");
+        if (Catalog(contentRoot) is not { } catalog)
+            return null;
         int withFiles = 0;
         foreach (var cue in catalog.Cues.Values)
             if (cue.Files.Count > 0)
                 withFiles++;
         GD.Print($"[NMF] audio: {withFiles} cues with files, {AudioCatalogLoader.MissingFiles(catalog, root).Count} files missing");
-        return new AudioView { _director = new AudioDirector(catalog), _audioRoot = root };
+        return new AudioView { _catalog = catalog, _director = new AudioDirector(catalog), _audioRoot = root };
     }
 
     public override void _Ready()
@@ -60,6 +67,8 @@ public partial class AudioView : Node
         }
         _ui = new AudioStreamPlayer { Bus = "Ui" };
         AddChild(_ui);
+        _ambience = new AudioStreamPlayer { Bus = "Ambience" };
+        AddChild(_ambience);
     }
 
     public static void EnsureBuses()
@@ -89,6 +98,17 @@ public partial class AudioView : Node
             _pool.Advance(delta);
         foreach (var cue in _director.Update(session.Sim, session.PlayerSide, events, u => session.IsShownToPlayer(u, revealAll), listener, delta))
             Play(cue);
+    }
+
+    /// <summary>The forest around the battle, over and over; it goes on while the game is paused.</summary>
+    public void PlayAmbience(string cueId)
+    {
+        if (_catalog.Find(cueId) is not { } cue || Load(cue.Files[0]) is not AudioStreamOggVorbis stream)
+            return;
+        stream.Loop = true;
+        _ambience.Stream = stream;
+        _ambience.VolumeDb = (float)cue.VolumeDb;
+        _ambience.Play();
     }
 
     /// <summary>What our side heard in the last frame, for sounds shown as marks.</summary>

@@ -180,8 +180,48 @@ public class TakeCoverTests
         Assert.Equal(goal, tough.MoveTarget);
     }
 
+    /// <summary>Spec 2026-12-26-first-battle-design §7: running men do not shoot, so they do not run on into fire either, tough or not.</summary>
+    [Theory]
+    [InlineData(50)]
+    [InlineData(95)]
+    public void RunnerShotAt_TakesCover_AndRunsOnWhenToldAgain(int nerve)
+    {
+        var goal = new CellCoord(10, 2).CenterCm;
+        var (sim, runner) = Setup(nerve: nerve);
+        sim.Submit(Side.Blue, new MoveOrder(runner.Id, goal, MoveMode.Run));
+        sim.Step();
+        ShootAt(sim, runner, ThreatEast);
+        StepN(sim, 5);
+        Assert.True(runner.TakingCover);
+        Assert.NotEqual(goal, runner.MoveTarget);
+        StepN(sim, 60);
+        Assert.Null(runner.MoveTarget);
+
+        // The same order again under fire is meant: across the gap he goes.
+        sim.Submit(Side.Blue, new MoveOrder(runner.Id, goal, MoveMode.Run));
+        for (int i = 0; i < 30; i++)
+        {
+            ShootAt(sim, runner, ThreatEast, amount: 5);
+            StepN(sim, 10);
+            Assert.False(runner.TakingCover);
+        }
+        Assert.Equal(goal, runner.Position);
+    }
+
     [Fact]
-    public void AssaultAndRunOrder_DoNotReact()
+    public void RunnerShotAtInTheOpen_GoesProne()
+    {
+        var (sim, runner) = Setup(rock: false, nerve: 95);
+        sim.Submit(Side.Blue, new MoveOrder(runner.Id, new CellCoord(10, 2).CenterCm, MoveMode.Run));
+        sim.Step();
+        ShootAt(sim, runner, ThreatEast);
+        StepN(sim, 40);
+        Assert.Equal(Stance.Prone, runner.Stance);
+        Assert.Null(runner.MoveTarget);
+    }
+
+    [Fact]
+    public void Assault_DoesNotReact()
     {
         var (sim, man) = Setup();
         var red = sim.SpawnUnit(Side.Red, new CellCoord(30, 10).CenterCm, 7);
@@ -191,15 +231,6 @@ public class TakeCoverTests
         StepN(sim, 5);
         Assert.False(man.TakingCover);
         Assert.Equal(red.Id, man.AssaultTarget);
-
-        var (sim2, runner) = Setup();
-        var goal = new CellCoord(10, 2).CenterCm;
-        sim2.Submit(Side.Blue, new MoveOrder(runner.Id, goal, MoveMode.Run));
-        sim2.Step();
-        ShootAt(sim2, runner, ThreatEast);
-        StepN(sim2, 5);
-        Assert.False(runner.TakingCover);
-        Assert.Equal(goal, runner.MoveTarget);
     }
 
     [Fact]

@@ -90,6 +90,8 @@ style, but keep the facts.
 | `footstep.swamp` | 4 | 0.3 s | One leather boot step in wet bog moss, squelch |
 | `footstep.water` | 4 | 0.3 s | One leather boot step in shallow water, splash |
 | `crawl.rustle` | 4 | 0.8 s | A soldier crawling through low undergrowth, cloth and gear dragging over moss and twigs |
+| `ambience.forest` | 1 | 40 s | A loop without a seam, stereo: wind in pines and now and then a small bird, no water, no people |
+| `ambience.wind` | 1 | 40 s | The same without birds, for winter and night |
 | `ui.click` | 2 | 0.1 s | Soft pencil tick on paper |
 | `ui.paper` | 2 | 0.4 s | A sheet of paper unfolded or folded |
 

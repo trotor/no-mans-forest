@@ -35,8 +35,9 @@ public class StartPageTests
     {
         var buttons = Buttons();
         Assert.Equal([StartAction.Play, StartAction.Missions, StartAction.Settings], buttons.Select(b => b.Action));
-        Assert.Equal(new StartButton(StartAction.Play, "Pelaa", "Iskuosasto", true, "iskuosasto"), buttons[0]);
-        Assert.Equal("hylky", Buttons(progress: Won("iskuosasto"))[0].Id);
+        Assert.Equal(new StartButton(StartAction.Play, "Pelaa", "Ensimmäinen taistelu", true, "ensitaistelu"), buttons[0]);
+        Assert.Equal("iskuosasto", Buttons(progress: Won("ensitaistelu"))[0].Id);
+        Assert.Equal("hylky", Buttons(progress: Won("ensitaistelu", "iskuosasto"))[0].Id);
     }
 
     [Fact]

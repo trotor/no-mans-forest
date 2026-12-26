@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using Nmf.Client;
+using Nmf.Content.Audio;
 
 namespace Nmf.Game;
 
@@ -15,6 +16,11 @@ public partial class SettingsView : CanvasLayer
     public Action<GameSettings>? Changed { get; set; }
     public Action<GameSettings>? Closed { get; set; }
 
+    /// <summary>The sounds there are: a volume is offered only for what can be heard.</summary>
+    public AudioCatalog Catalog { get; set; } = AudioCatalog.Empty;
+
+    private bool Sounds(AudioBus bus) => Catalog.Sounds(bus);
+
     public override void _Ready()
     {
         Layer = 20;
@@ -27,9 +33,11 @@ public partial class SettingsView : CanvasLayer
         Ink(column, fi ? "Äänet" : "Sound", 20);
         Slider(column, fi ? "Päävoimakkuus" : "Master", Settings.Master, v => Settings = Settings with { Master = v });
         Slider(column, fi ? "Tehosteet" : "Effects", Settings.Sfx, v => Settings = Settings with { Sfx = v });
-        Slider(column, fi ? "Puhe" : "Voices", Settings.Voice, v => Settings = Settings with { Voice = v });
+        if (Sounds(AudioBus.Voice))
+            Slider(column, fi ? "Puhe" : "Voices", Settings.Voice, v => Settings = Settings with { Voice = v });
         Slider(column, fi ? "Ympäristö" : "Ambience", Settings.Ambience, v => Settings = Settings with { Ambience = v });
-        Slider(column, fi ? "Musiikki" : "Music", Settings.Music, v => Settings = Settings with { Music = v });
+        if (Sounds(AudioBus.Music))
+            Slider(column, fi ? "Musiikki" : "Music", Settings.Music, v => Settings = Settings with { Music = v });
         Check(column, fi ? "Mykistä kaikki" : "Mute all", Settings.Mute, v => Settings = Settings with { Mute = v });
         Check(column, Keys(fi ? "Näytä äänet kuvina (V)" : "Show sounds as marks (V)"), Settings.SoundMarks, v => Settings = Settings with { SoundMarks = v });
         column.AddChild(new HSeparator());

@@ -64,7 +64,7 @@ public partial class TouchInput : Node
         };
     }
 
-    private TouchMenu? MenuAt(Vec2 point) => TouchMenu.For(Session, point, ReachCm(), _queueing, way: Way.Slot);
+    private TouchMenu? MenuAt(Vec2 point) => TouchMenu.For(Session, point, ReachCm(), _queueing, way: Way.For(Session));
 
     /// <summary>The order given, if it still goes to the men it was meant for, and said where it was given.</summary>
     private void Give(TouchMenu menu, MenuItem item)

@@ -59,6 +59,10 @@ public abstract partial class BattleHud : CanvasLayer
     public abstract void ShowToast(string text, double seconds = 4);
     public abstract void ShowGuide(Vector2? screen, string text);
     public abstract void ShowTip(string? text, Vector2 at);
+    /// <summary>The guided battle's tip (none: null) and the squad whose card it asks for (spec 2026-12-26-first-battle-design §4).</summary>
+    public abstract void ShowLesson(string? text, int? squad);
+    /// <summary>The player wants no more tips in this battle.</summary>
+    public Action? LessonsSkipped { get; set; }
     public abstract void ShowPlanPanel(AttackPreview? preview);
     public abstract void AskAboutQueue(string text, Action goOn, Action callOff);
     public abstract void HideQueuePrompt();

@@ -71,7 +71,7 @@ public static class TouchLayout
     /// The order buttons round the target: two above and two below it, "Lisää" to the right. Where that would run over the
     /// edge or the bars the whole block goes to the nearest place that is free and leaves the target in sight.
     /// </summary>
-    public static IReadOnlyList<UiRect> Around(TouchScreen screen, BattleRects bars, float x, float y, int buttons, bool more)
+    public static IReadOnlyList<UiRect> Around(TouchScreen screen, BattleRects bars, float x, float y, int buttons, bool more, UiRect? note = null)
     {
         float h = screen.ButtonH + OrderExtraH, near = MarkR + 6;
         var block = new List<UiRect>();
@@ -85,6 +85,8 @@ public static class TouchLayout
 
         var safe = screen.Safe;
         var taken = bars.Buttons.Append(bars.Objective).Select(r => r.Grow(Gap)).Append(new UiRect(x - MarkR, y - MarkR, 2 * MarkR, 2 * MarkR)).ToList();
+        if (note is { } tip)
+            taken.Add(tip);
         bool Free(float dx, float dy) => block.All(r => r.Moved(dx, dy) is var at
             && at.X >= safe.X && at.Y >= safe.Y && at.Right <= safe.Right && at.Bottom <= safe.Bottom && !taken.Any(t => t.Meets(at)));
         if (Free(x, y))

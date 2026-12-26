@@ -78,6 +78,24 @@ public class TouchLayoutTests
     }
 
     [Fact]
+    public void The_order_buttons_keep_clear_of_a_tip()
+    {
+        foreach (var s in Screens)
+        {
+            var bars = TouchLayout.Battle(s, 2);
+            float w = Math.Min(640, s.Safe.W);
+            var note = new UiRect((s.W - w) / 2, bars.Objective.Bottom + TouchLayout.Gap, w, 62);
+            for (float x = 0; x <= s.W; x += s.W / 12)
+                for (float y = 0; y <= s.H; y += s.H / 8)
+                    foreach (var r in TouchLayout.Around(s, bars, x, y, 4, more: true, note))
+                    {
+                        InSafeArea(s, r);
+                        Assert.False(r.Meets(note), $"{s.W}×{s.H}: a tap at {x},{y} puts a button at {r} under the tip");
+                    }
+        }
+    }
+
+    [Fact]
     public void In_the_open_the_four_buttons_stand_round_the_target()
     {
         var s = Screens[1];

@@ -45,6 +45,19 @@ public partial class SquadCard : Button
     /// <summary>Held down: the squad's panel.</summary>
     public Action? Held { get; set; }
 
+    /// <summary>A tip asks for this card: its edge glows.</summary>
+    public bool Wanted
+    {
+        get => _wanted;
+        set
+        {
+            if (_wanted != value)
+                QueueRedraw();
+            _wanted = value;
+        }
+    }
+
+    private bool _wanted;
     private (int Face, ManBar Bar)[] _bars = [];
     private double _down = -1;
 
@@ -57,6 +70,8 @@ public partial class SquadCard : Button
 
     public override void _Process(double delta)
     {
+        if (_wanted)
+            QueueRedraw();
         if (_down < 0 || (_down += delta) < TouchGesture.LongPressSeconds)
             return;
         _down = -1;
@@ -85,6 +100,12 @@ public partial class SquadCard : Button
         while (size > 12 && font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X > Size.X - 16)
             size--;
         DrawString(font, new Vector2(9, 17), name, HorizontalAlignment.Left, Size.X - 16, size, ButtonPressed ? Look.BrassEdge : Look.Chalk);
+        if (_wanted)
+        {
+            float glow = 0.55f + 0.45f * Mathf.Sin((float)Time.GetTicksMsec() / 260f);
+            DrawRect(new Rect2(Vector2.Zero, Size).Grow(3), new Color(Look.BrassEdge, 0.35f * glow), filled: false, width: 8);
+            DrawRect(new Rect2(Vector2.Zero, Size).Grow(1), new Color(Look.BrassEdge, 0.5f + 0.5f * glow), filled: false, width: 3);
+        }
         if (_bars.Length == 0)
             return;
         const float gap = 4, strip = 4;

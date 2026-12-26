@@ -1,0 +1,93 @@
+# The guided first battle (spec docs/superpowers/specs/2026-12-26-first-battle-design.md): some five minutes, the same every
+# time. The support squad pins two green men at a cabin from the edge of the forest, the strike squad goes round them.
+id: ensitaistelu
+title: { en: "First Battle", fi: "Ensimmäinen taistelu" }
+date: { en: "The southern forests of Karhumäki, 13 July 1942, 05:20", fi: "Karhumäen eteläiset metsät, 13.7.1942 klo 5.20" }
+map: karhumaki
+group: { en: "Summer 1942 — Karhumäki", fi: "Kesä 1942 — Karhumäki" }
+order: 0
+start: "1942-07-13 05:20"
+briefing: { en: briefing.en.md, fi: briefing.fi.md }
+patrols: false
+
+squads:
+  strike:  { en: "Strike squad", fi: "Iskuryhmä" }
+  support: { en: "Support squad", fi: "Tukiryhmä" }
+  picket:  { en: "Picket", fi: "Vartio" }
+
+zones:
+  start_zone: { min: [662, 912], max: [692, 955] }
+  outpost: { min: [752, 920], max: [785, 946] }
+places:
+  fire_base: [714, 938]
+  flank: [752, 896]   # the way there stays in the forest
+  cabin: [770, 934]
+
+props:
+  - { kind: cabin, at: [772, 928], heading: 180 }
+  - { kind: campfire, at: [768, 936] }
+  - { kind: crates, at: [776, 936], heading: 45 }
+  - { kind: haystack, at: [748, 950] }
+  - { kind: haystack, at: [734, 926] }
+  - { kind: fence, at: [752, 962], heading: 0 }
+  - { kind: fence, at: [759, 962], heading: 0 }
+
+forces:
+  player:
+    - { name: "Alik. Korpela", squad: strike, weapon: suomi_kp31, grenade: m32, leader: true, nerve: 95, morale: 950, marksmanship: 70, leadership: 90, experience: 90, at: [676, 922] }
+    - { name: "Sotm. Mäkinen", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 880, marksmanship: 90, experience: 80, at: [673, 920] }
+    - { name: "Sotm. Laine", squad: strike, weapon: mosin_m39, grenade: m32, nerve: 90, morale: 900, marksmanship: 60, experience: 75, at: [671, 924] }
+    - { name: "Sotm. Hakala", squad: strike, weapon: suomi_kp31, grenade: m32, nerve: 85, morale: 880, marksmanship: 60, experience: 75, at: [675, 926] }
+    - { name: "Kpl. Virtanen", squad: support, weapon: lahti_saloranta, grenade: m32, leader: true, nerve: 85, morale: 900, marksmanship: 75, leadership: 80, experience: 85, at: [680, 944] }
+    - { name: "Sotm. Nieminen", squad: support, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 860, marksmanship: 65, experience: 70, at: [676, 946] }
+    - { name: "Sotm. Rantanen", squad: support, weapon: mosin_m39, grenade: m32, nerve: 80, morale: 860, marksmanship: 70, experience: 70, at: [681, 948] }
+  enemy:    # two green men left to watch the stores
+    - { name: "Ml. serž. Fedorov", squad: picket, weapon: mosin_9130, leader: true, nerve: 30, morale: 480, marksmanship: 12, leadership: 30, experience: 10, items: [soviet_orders], at: [765, 938] }
+    - { name: "Kr-ts Nikitin", squad: picket, weapon: mosin_9130, nerve: 20, morale: 420, marksmanship: 8, experience: 5, at: [764, 934] }
+
+objectives:
+  - id: take_orders
+    type: pick_up
+    item: soviet_orders
+    text: { en: "Take the orders from the enemy leader", fi: "Ota vihollisen johtajan käskyt" }
+
+enemy_ai: { counterattack: false, investigate: false, alertness: calm }   # at ease: they do not expect anyone
+
+items:
+  soviet_orders: { en: "Soviet orders", fi: "Vihollisen käskyt" }
+
+plan:
+  - { kind: attack, points: [[680, 921], [715, 903], [752, 896], [766, 928]] }
+
+lessons:
+  - done: { selected: support }
+    touch: { en: "Tap the Support squad's card.", fi: "Napauta Tukiryhmän korttia." }
+    mouse: { en: "Press 2 to select the Support squad.", fi: "Valitse Tukiryhmä: paina 2." }
+  - done: { ordered: move, squad: support }
+    at: fire_base
+    touch: { en: "Tap twice at the arrow: the squad moves to the edge of the forest.", fi: "Napauta kahdesti nuolen kohtaa: ryhmä etenee metsän reunaan." }
+    mouse: { en: "Click at the arrow: the squad goes to the edge of the forest.", fi: "Napsauta nuolen kohtaa: ryhmä etenee metsän reunaan." }
+  - done: { contact: true }
+    at: fire_base
+    touch: { en: "The men are on their way. ×1 makes time go faster.", fi: "Miehet ovat matkalla. Napista ×1 aika kulkee nopeammin." }
+    mouse: { en: "The men are on their way. ×2 and ×4 make time go faster.", fi: "Miehet ovat matkalla. Napeista ×2 ja ×4 aika kulkee nopeammin." }
+  - done: { ordered: fire, squad: support }
+    touch: { en: "Enemy! Tap him and choose Fire: he keeps his head down.", fi: "Vihollinen! Napauta häntä ja valitse Ammu: hän painuu suojaan." }
+    mouse: { en: "Enemy in sight! Right-click him and choose Fire: he keeps his head down.", fi: "Vihollinen näkyvissä! Napsauta häntä oikealla ja valitse Ammu: hän painuu suojaan." }
+  - done: { selected: strike }
+    touch: { en: "Now the others. Tap the Strike squad's card.", fi: "Sitten toiset. Napauta Iskuryhmän korttia." }
+    mouse: { en: "Now the others. Press 1 to select the Strike squad.", fi: "Sitten toiset. Valitse Iskuryhmä: paina 1." }
+  - done: { ordered: move, squad: strike }
+    at: flank
+    touch: { en: "Go round him in the forest: tap at the arrow and choose Sneak.", fi: "Kiertäkää metsässä: napauta nuolen kohtaa ja valitse Hiivi." }
+    mouse: { en: "Go round him in the forest: right-click at the arrow and choose Sneak.", fi: "Kiertäkää metsässä: napsauta nuolen kohtaa oikealla ja valitse Hiivi." }
+  - done: { reached: flank, squad: strike }
+    at: flank
+    touch: { en: "Quietly now. The Support squad keeps the enemy busy.", fi: "Hiljaa nyt. Tukiryhmä pitää vihollisen kiireisenä." }
+    mouse: { en: "Quietly now. The Support squad keeps the enemy busy.", fi: "Hiljaa nyt. Tukiryhmä pitää vihollisen kiireisenä." }
+  - done: { ordered: attack, squad: strike }
+    touch: { en: "You are on his flank. Tap an enemy, choose Attack and then Start.", fi: "Olette sivustalla. Napauta vihollista, valitse Hyökkää ja sitten Aloita." }
+    mouse: { en: "You are on his flank. Right-click an enemy and choose Attack (best way).", fi: "Olette sivustalla. Napsauta vihollista oikealla ja valitse Hyökkää (paras tapa)." }
+  - done: { objective: take_orders }
+    touch: { en: "When all is quiet, tap the fallen leader and choose Search.", fi: "Kun on hiljaista, napauta kaatunutta johtajaa ja valitse Tutki." }
+    mouse: { en: "When all is quiet, right-click the fallen leader and choose Search.", fi: "Kun on hiljaista, napsauta kaatunutta johtajaa oikealla ja valitse Tutki." }

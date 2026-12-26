@@ -125,7 +125,7 @@ screenshots above), `--open=orders|map`, `--seed=<n>`, `--resume` (the saved mis
 
 | Input | Action |
 |---|---|
-| Click ground | the platoon (or the selected men) go there at their own pace and take cover; double click: run; Alt/Option: sneak, Alt + double: crawl |
+| Click ground | the platoon (or the selected men) go there at their own pace and take cover; double click: run (shot at, they break off and take cover; told again, they run on); Alt/Option: sneak, Alt + double: crawl |
 | E held + click ground | attack forward: go there, attacking every enemy seen on the way |
 | Click seen enemy | fire at him; **double click (also on a "?"): planned attack on his position**; Alt + double: long fire; Ctrl/Cmd + double: straight assault |
 | Attack plan shown | 1–4: tactic · drag the circles or the way (a new point; right click removes it) · Enter or double click the target: start · R: back to the suggestion · Esc: cancel |
@@ -168,7 +168,7 @@ everywhere. Try it on a computer with `--touch` (the mouse is the finger).
 | Touch | What it does |
 |---|---|
 | Tap the ground | the order buttons for that place: move, sneak, run, fire, *More*; the game stops while you choose (a setting) |
-| Tap twice | the order written over the mark, at once and without the buttons: on the ground the way you last sent your men (run at first), on an enemy fire |
+| Tap twice | the order written over the mark, at once and without the buttons: on the ground the way you last sent your men (at first an ordinary move; never a run once an enemy is known), on an enemy fire |
 | Tap an enemy, a "?" or a fallen man | the orders for him: fire, attack (the plan is shown first), assault, search |
 | Tap one of our men, or a squad's button | select his squad; *All* commands everybody |
 | Hold on an enemy | what our men can tell of him |
@@ -277,7 +277,18 @@ props:   # cabin, tent, dugout, crates, sandbags, wire, campfire, cart, truck, h
   - { kind: sandbags, at: [456, 548], heading: 225 }   # faces south-west
 ```
 
-A `start_zone` under `zones` takes the place of the map's own.
+A `start_zone` under `zones` takes the place of the map's own, and an `outpost` that of the reported enemy.
+
+**Tips for a guided battle** (`docs/superpowers/specs/2026-12-26-first-battle-design.md`), shown one at a time until the player has done
+what they ask; what comes later in the list settles what comes before it once its order is given:
+
+```yaml
+lessons:
+  - done: { ordered: move, squad: support }   # or selected: <squad>, contact: true, reached: <place>, ordered: fire|attack, objective: <id>
+    at: fire_base                             # where the arrow points (left out: the objective)
+    touch: { en: "Tap twice at the arrow.", fi: "Napauta kahdesti nuolen kohtaa." }
+    mouse: { en: "Click at the arrow.", fi: "Napsauta nuolen kohtaa." }
+```
 
 A stranded man is not on the cards, the map or the fog until one of his side is near; he joins when reached.
 
@@ -346,7 +357,8 @@ python3 -m tools.art.preview /tmp/nmf-art-preview.png      # contact sheet of th
 **Sound.** The cues are listed in `content/core/audio/sounds.yaml`, and a cue without files stays silent. To make
 new sounds, follow `docs/audio/sound-brief.md`, then bring them in with
 `python3 -m tools.audio <folder> --service "<where from>" --licence "<licence>"`. The tool trims, normalises and
-converts the files, and records every file in `content/core/audio/SOURCES.md`. Use `--mute` to start silent.
+converts the files, and records every file in `content/core/audio/SOURCES.md`. Footsteps, strikes, reloads and the forest
+itself are synthesised: `python3 -m tools.audio.foley <folder>`. Use `--mute` to start silent.
 
 **Rules and AI.** Each feature has a design document in `docs/superpowers/specs/` and tests in the matching test
 project; new behaviour starts with a failing test. Tunable numbers are in `src/Nmf.Sim/Combat/CombatRules.cs`.
@@ -372,8 +384,8 @@ dotnet run --project src/Nmf.Cli -- map-info content/core/maps/karhumaki.tmx
 
 ### Status and plans
 
-Two playable missions: a summer raid on a dug-in post (Iskuosasto) and a winter rescue behind the line (Hylky), each
-on its own real map. `nmf probe-attack` and `nmf probe-rescue` play them headless for balancing.
+A guided first battle of some five minutes (Ensimmäinen taistelu) and two missions: a summer raid on a dug-in post
+(Iskuosasto) and a winter rescue behind the line (Hylky), on real maps. `nmf probe-attack` and `nmf probe-rescue` play them headless for balancing.
 Gunshots, bullet cracks and grenades are heard as your own men hear them. Later: voices, music, settings, more
 varied missions (docs/superpowers/specs/2026-10-09-roadmap-epics.md), the Jagged Alliance style turn-based
 contact mode.
@@ -389,12 +401,14 @@ contact mode.
 ominaisuuksineen ja *Squad Leaderin* johtamisen ja moraalin, ja taistelu käydään kilometrin kokoisella palalla
 oikeaa karjalaista maastoa.
 
-Ensimmäisessä tehtävässä, **Iskuosastossa**, johdat suomalaista joukkuetta: alikersantti Korpelan iskuryhmää ja
+**Ensimmäinen taistelu** on noin viiden minuutin ohjattu alku: peli neuvoo yhden asian kerrallaan, ja neuvot voi ohittaa.
+
+**Iskuosastossa** johdat suomalaista joukkuetta: alikersantti Korpelan iskuryhmää ja
 korpraali Virtasen tukiryhmää Lahti-Salorannan kanssa. Vastassa on neuvostoliittolainen tiedustelupartio, joka on
 kaivautunut kumpareelle Äänisen rannalla Karhumäen eteläpuolella heinäkuun aamuhämärässä. Tehtävä on ottaa
 partion johtajan käskyt ja tuoda ne lähtöalueelle.
 
-Toisessa tehtävässä, **Hylyssä**, kersantti Lehdon hiihtopartio lähtee tammikuun 1943 iltahämärässä vihollisen
+**Hylyssä** kersantti Lehdon hiihtopartio lähtee tammikuun 1943 iltahämärässä vihollisen
 selustaan Poventsan itäpuolelle. Lunta on puoli metriä. Partio etsii pudonneen tiedustelukoneen ja vetää
 haavoittuneen lentäjän ahkiolla kotiin. Samaan aikaan vihollisen etsintäpartio on matkalla hylylle, ja järven rannan
 vartio voi soittaa reservinsä apuun.
@@ -468,7 +482,7 @@ tehtävät yrityksineen ja parhaine tuloksineen. Esc (kun mitään ei ole
 valittuna) tai Valikko-painike avaa pelin valikon: jatka, aloita alusta, aloitussivu, lopeta.
 
 Ohjeet ovat pelissä näppäimellä F1 ja yllä englanninkielisessä taulukossa. Tärkeimmät:
-- **Klikkaus maastoon:** liiku. **Tuplaklikkaus:** juokse. **Alt:** hiivi. **Alt + tupla:** ryömi.
+- **Klikkaus maastoon:** liiku. **Tuplaklikkaus:** juokse (tulen alkaessa miehet hakeutuvat suojaan; uusi käsky vie eteenpäin). **Alt:** hiivi. **Alt + tupla:** ryömi.
 - **E pohjassa + klikkaus maastoon:** hyökkää eteenpäin, eli hyökkää jokaiseen matkalla nähtyyn viholliseen.
 - **Klikkaus viholliseen:** ammu. **Tuplaklikkaus** (myös "?"-merkkiin): suunniteltu hyökkäys. **Alt + tupla:** pitkä
   tuli. **Ctrl/Cmd + tupla:** suora rynnäkkö.
@@ -508,7 +522,7 @@ laitteilla. Tietokoneella sitä voi kokeilla valinnalla `--touch`, jolloin hiiri
 - **Napautus maastoon:** kohdan käskynapit: etene, hiivi, juokse, tulta, *Lisää*. Peli pysähtyy valinnan ajaksi
   (asetuksissa).
 - **Kaksi napautusta:** merkin yläpuolella lukeva käsky heti, ilman nappeja: maastossa se liikkumistapa, jota viimeksi
-  käytit (aluksi juoksu), viholliseen tuli.
+  käytit (aluksi eteneminen; ei juoksua, kun vihollinen on tiedossa), viholliseen tuli.
 - **Napautus viholliseen, "?"-merkkiin tai kaatuneeseen:** sen käskyt: ammu, hyökkää (suunnitelma näkyy ensin),
   rynnäkkö, tutki.
 - **Napautus omaan mieheen tai ryhmän nappiin:** valitse ryhmä. *Kaikki* komentaa koko joukkuetta.
@@ -536,7 +550,8 @@ Lähes kaikki taistelun sisältö on dataa, ja säännöt ovat pienessä, testat
 - **Grafiikka:** `tools/art` tuottaa paikkagrafiikan, jonka voi korvata käsin tehdyllä.
 - **Äänet:** äänet on lueteltu tiedostossa `content/core/audio/sounds.yaml`. Uudet äänet tehdään ohjeen
   `docs/audio/sound-brief.md` mukaan ja tuodaan peliin komennolla `python3 -m tools.audio <kansio> --service ... --licence ...`.
-  Lähteet kirjataan tiedostoon `content/core/audio/SOURCES.md`. `--mute` käynnistää pelin ilman ääniä.
+  Lähteet kirjataan tiedostoon `content/core/audio/SOURCES.md`. Askeleet, osumat, lataukset ja metsän äänet tekee
+  `python3 -m tools.audio.foley <kansio>`. `--mute` käynnistää pelin ilman ääniä.
 - **Säännöt ja tekoäly:** jokaisesta ominaisuudesta on suunnitteludokumentti kansiossa `docs/superpowers/specs/`
   ja testit. Uusi toiminto alkaa epäonnistuvasta testistä. Säädettävät luvut ovat tiedostossa
   `src/Nmf.Sim/Combat/CombatRules.cs`.

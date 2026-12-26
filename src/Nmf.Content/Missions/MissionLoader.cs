@@ -116,7 +116,38 @@ public static class MissionLoader
             y.Group is null ? null : Text(y.Group, "group"),
             y.Order ?? 0,
             Props(y.Props ?? [], places),
-            Variation(y.Variation, squads, places, events));
+            Variation(y.Variation, squads, places, events),
+            (y.Lessons ?? []).Select((l, i) => Lesson(NotEmpty(l, $"lessons[{i}]"), $"lessons[{i}]", player, places, objectives)).ToList());
+    }
+
+    /// <summary>A tip of a guided battle (spec 2026-12-26-first-battle-design §3).</summary>
+    private static LessonSpec Lesson(LessonYaml l, string where, IReadOnlyList<SoldierSpec> player, IReadOnlyDictionary<string, Nmf.Sim.Core.Vec2> places,
+        IReadOnlyList<ObjectiveSpec> objectives)
+    {
+        var done = l.Done ?? throw new ArgumentException($"{where}: missing field 'done'");
+        Nmf.Sim.Core.Vec2 Named(string place) => places.TryGetValue(place, out var at) ? at
+            : throw new ArgumentException($"{where}: place '{place}' is not declared under 'places'");
+        string? squad = done.GetValueOrDefault("selected") ?? done.GetValueOrDefault("squad");
+        if (squad is not null && player.All(m => m.Squad != squad))
+            throw new ArgumentException($"{where}: none of the player's men is in squad '{squad}'");
+        var kind = done.Keys.Where(k => k != "squad").ToList() switch
+        {
+            ["selected"] => LessonDone.Selected,
+            ["contact"] => LessonDone.Contact,
+            ["reached"] => LessonDone.Reached,
+            ["ordered"] => done["ordered"] switch
+            {
+                "move" => LessonDone.OrderedMove,
+                "fire" => LessonDone.OrderedFire,
+                "attack" => LessonDone.OrderedAttack,
+                var other => throw new ArgumentException($"{where}: ordered must be move, fire or attack, was '{other}'"),
+            },
+            ["objective"] => objectives.Any(o => o.Id == done["objective"]) ? LessonDone.Objective
+                : throw new ArgumentException($"{where}: there is no objective '{done["objective"]}'"),
+            _ => throw new ArgumentException($"{where}: done needs one of selected, contact, reached, ordered or objective"),
+        };
+        return new LessonSpec(kind, squad, kind == LessonDone.Reached ? Named(done["reached"]) : null, l.At is { } at ? Named(at) : null,
+            Text(l.Touch, $"{where}.touch"), Text(l.Mouse, $"{where}.mouse"), done.GetValueOrDefault("objective"));
     }
 
     private static string Briefing(string directory, string file)
@@ -459,6 +490,15 @@ public static class MissionLoader
         public int? Order { get; set; }
         public List<PropYaml>? Props { get; set; }
         public VariationYaml? Variation { get; set; }
+        public List<LessonYaml>? Lessons { get; set; }
+    }
+
+    internal sealed class LessonYaml
+    {
+        public Dictionary<string, string>? Done { get; set; }
+        public string? At { get; set; }
+        public Dictionary<string, string>? Touch { get; set; }
+        public Dictionary<string, string>? Mouse { get; set; }
     }
 
     internal sealed class VariationYaml

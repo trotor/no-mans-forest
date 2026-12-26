@@ -103,6 +103,18 @@ public sealed record PhoneSpec(string Id, Core.Vec2 At, IReadOnlyList<Core.Vec2>
 /// <summary>A thing set on the map (<see cref="PropGround.Kinds"/>): what, where, which way it faces (degrees from north, clockwise).</summary>
 public sealed record PropSpec(string Kind, Core.Vec2 At, int HeadingDeg);
 
+/// <summary>What shows that the player has done what a tip asks (spec 2026-12-26-first-battle-design §3).</summary>
+public enum LessonDone { Selected, Contact, Reached, OrderedMove, OrderedFire, OrderedAttack, Objective }
+
+/// <summary>One tip of a guided battle; the client shows them, the simulation knows nothing of them.</summary>
+/// <param name="Squad">Whose doing counts; null: anyone's.</param>
+/// <param name="To">Reached: the place.</param>
+/// <param name="Objective">Objective: which one is to be met.</param>
+/// <param name="At">Where the guide points while the tip shows, instead of the objective.</param>
+/// <param name="Touch">The words for the touch view.</param>
+/// <param name="Mouse">The words for the mouse and the keys.</param>
+public sealed record LessonSpec(LessonDone Done, string? Squad, Core.Vec2? To, Core.Vec2? At, Localized Touch, Localized Mouse, string? Objective = null);
+
 /// <summary>Fire support a mission gives the player.</summary>
 public sealed record SupportSpec(MortarSupportSpec? Mortar = null);
 
@@ -138,8 +150,12 @@ public sealed record MissionSpec(
     Localized? Group = null,
     int Order = 0,
     IReadOnlyList<PropSpec>? PropList = null,
-    VariationSpec? Variation = null)
+    VariationSpec? Variation = null,
+    IReadOnlyList<LessonSpec>? LessonList = null)
 {
+    /// <summary>The tips of a guided battle, in order.</summary>
+    public IReadOnlyList<LessonSpec> Lessons => LessonList ?? [];
+
     /// <summary>Things set on the map for the look of it (spec 2026-10-10-wreck-mission-design §1: the plane).</summary>
     public IReadOnlyList<PropSpec> Props => PropList ?? [];
 

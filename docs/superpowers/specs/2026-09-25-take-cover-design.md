@@ -33,7 +33,7 @@ Uusi ominaisuus `Nerve`, arvoltaan 0–100. Oletus on 50.
 Reaktio tehdään seuraavalla itsenäisten päätösten kierroksella (joka 5. askel), jos sotilas on vielä toimintakykyinen. Lisäksi sotilas ei saa olla:
 - murtunut tai lamautettu (niille on omat sääntönsä)
 - lähitaistelussa tai heittämässä
-- rynnäkössä tai pelaajan juoksukäskyllä (käsky voittaa)
+- rynnäkössä (käsky voittaa). Juoksukäsky ei enää estä reaktiota: `2026-12-26-first-battle-design.md` §7
 - saanut pelaajalta asentokäskyä (`StanceOrdered`)
 
 Reaktio tulee kerran tulituksen alkaessa. **Pelaajan uutta käskyä noudatetaan tulen allakin.**
@@ -80,7 +80,7 @@ Reaktio tulee kerran tulituksen alkaessa. **Pelaajan uutta käskyä noudatetaan 
   - kova mies jää paikalleen
   - toinen laukaus pian ei aiheuta uutta reaktiota, ja pelaajan käskyä noudatetaan
   - omalla vauhdilla liikkuva pysähtyy, ja kova jatkaa
-  - rynnäkkö ja juoksukäsky eivät reagoi
+  - rynnäkkö ei reagoi, juoksija reagoi
   - asentokäsky estää reaktion
 - **Skenaario:** sisuarvot ja oikean kartan deterministisyys.
 - **Client:** tila "Taking cover".

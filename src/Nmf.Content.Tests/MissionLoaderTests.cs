@@ -365,4 +365,24 @@ public class MissionLoaderTests
         var ex = Fails(Valid.Replace("weapon: mosin_m39, squad: second }", "weapon: mosin_m39, squad: second, specialty: cook }"));
         Assert.Contains("specialty", ex.Message);
     }
+
+    [Fact]
+    public void Tips_AreRead_AndSayWhatIsWrongWithThem()
+    {
+        const string tip = """
+
+            places: { edge: [10, 20] }
+            lessons:
+              - { done: { ordered: move, squad: second }, at: edge, touch: { en: "Tap" }, mouse: { en: "Click", fi: "Napsauta" } }
+              - { done: { objective: grab }, touch: { en: "Search" }, mouse: { en: "Search" } }
+            """;
+        var lessons = MissionLoader.Load(Dir(Valid + tip)).Lessons;
+        Assert.Equal([LessonDone.OrderedMove, LessonDone.Objective], lessons.Select(l => l.Done));
+        Assert.Equal(("second", "Napsauta", "grab"), (lessons[0].Squad, lessons[0].Mouse.In("fi"), lessons[1].Objective));
+        Assert.NotNull(lessons[0].At);
+        Assert.Contains("lessons[0]: place 'nowhere'", Fails(Valid + tip.Replace("at: edge", "at: nowhere")).Message);
+        Assert.Contains("lessons[0]: none of the player's men", Fails(Valid + tip.Replace("squad: second", "squad: third")).Message);
+        Assert.Contains("lessons[0]: ordered must be", Fails(Valid + tip.Replace("ordered: move", "ordered: dance")).Message);
+        Assert.Contains("lessons[1]: there is no objective 'win'", Fails(Valid + tip.Replace("objective: grab", "objective: win")).Message);
+    }
 }

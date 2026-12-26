@@ -199,18 +199,20 @@ internal static class SoldierBrain
         return best;
     }
 
-    /// <summary>The pace a soldier on an Auto move picks: run under fire, sneak with the enemy in sight nearby, else walk.</summary>
     /// <summary>
     /// The enemy has just opened fire on him (spec 2026-09-25-take-cover-design §3–§4): the tough hold on; the rest take cover
-    /// behind something facing the threat, or drop prone where there is none. Player orders other than an own-pace move win.
+    /// behind something facing the threat, or drop prone where there is none. Player orders other than an own-pace move win,
+    /// except a run: running men do not shoot, so every one of them, tough or not, breaks off (spec 2026-12-26-first-battle-design §7).
     /// </summary>
     private static bool ReactToFire(Simulation sim, Unit unit)
     {
         var threat = unit.CoverThreat;
         unit.CoverThreat = null;
         bool ownPaceMove = unit.MoveTarget is null || unit.AutoPace;
-        if (unit.IsTough || unit.MoraleState != MoraleState.Steady || unit.AssaultTarget is not null
-            || !ownPaceMove || unit.StanceOrdered)
+        bool runner = unit.MoveTarget is not null && !unit.AutoPace && unit.MoveMode == MoveMode.Run
+                      && sim.FieldPhones.All(p => p.Caller != unit.Id); // the man on his way to raise the alarm runs on
+        if ((unit.IsTough && !runner) || unit.MoraleState != MoraleState.Steady || unit.AssaultTarget is not null
+            || (!ownPaceMove && !runner) || unit.StanceOrdered)
             return false;
         if (unit.MoveTarget is null && unit.Stance == Stance.Prone && unit.TargetStance is null)
             return true; // already down: that is cover enough, he stays put
@@ -279,6 +281,7 @@ internal static class SoldierBrain
         unit.CoverThreat = null;
     }
 
+    /// <summary>The pace a soldier on an Auto move picks: run under fire, sneak with the enemy in sight nearby, else walk.</summary>
     public static MoveMode ChoosePace(Simulation sim, Unit unit)
     {
         if (MoraleSystem.UnderFire(unit, sim.Tick))

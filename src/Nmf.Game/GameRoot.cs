@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Godot;
 using Nmf.Client;
+using Nmf.Client.Audio;
 using Nmf.Client.Mission;
 using Nmf.Client.Campaign;
 using Nmf.Client.Saves;
@@ -10,6 +11,7 @@ using Nmf.Content.Campaigns;
 using Nmf.Client.Art;
 using Nmf.Client.Effects;
 using Nmf.Content;
+using Nmf.Content.Audio;
 using Nmf.Sim.Mission;
 using Nmf.Content.Missions;
 using Nmf.Content.Weapons;
@@ -266,6 +268,7 @@ public partial class GameRoot : Node2D
         _hud.Session = session;
         _hud.Art = _art;
         _hud.CampaignPressed = _campaign is { } playing ? () => ShowCampaignScreen(playing.Spec.Id) : null;
+        _hud.LessonsSkipped = () => (_lessonsSkipped, _lessonWait) = (true, 0);
         AddChild(_hud);
 
         var firstOwn = session.CardUnits.FirstOrDefault();
@@ -329,6 +332,7 @@ public partial class GameRoot : Node2D
         _audio = AudioView.Create(contentRoot);
         if (_audio is not null)
             AddChild(_audio);
+        _audio?.PlayAmbience(Ambience.CueFor(session.Sim.Winter is not null, session.Mission?.Light ?? Nmf.Sim.World.LightLevel.Day));
         if (automated)
             AudioServer.SetBusMute(0, true);
         if (args.Contains("--mute"))
@@ -566,6 +570,10 @@ public partial class GameRoot : Node2D
     }
 
     private readonly GuideFade _guideFade = new();
+    private Nmf.Sim.Mission.LessonSpec? _lesson;
+    private double _lessonWait;
+    private bool _lessonsSkipped;
+    private readonly System.Collections.Generic.HashSet<Nmf.Sim.Mission.LessonSpec> _placesShown = [];
     private int _ordersSeen;
     private const int GuideNearCm = 6000;
 
@@ -575,7 +583,22 @@ public partial class GameRoot : Node2D
     /// </summary>
     private void UpdateGuide(GameSession session, System.Collections.Generic.IReadOnlyList<Nmf.Sim.Events.SimEvent> events, double delta)
     {
-        var target = _overlayPause?.AnyOpen == true ? null : ObjectiveGuide.Next(session);
+        // The tip is looked up a few times a second: it goes through the orders given.
+        if ((_lessonWait -= delta) <= 0)
+        {
+            _lessonWait = 0.15;
+            var lesson = _lessonsSkipped ? null : Lessons.Current(session);
+            // A new tip about a place: the men and the place come into sight together, once.
+            if (lesson is not null && lesson != _lesson && !_placesShown.Contains(lesson) && (lesson.At is null || lesson.At != _lesson?.At)
+                && Lessons.Place(session, lesson) is { } there && Lessons.MenAt(session, lesson) is { } menAt)
+            {
+                _placesShown.Add(lesson); // a tip that comes back leaves the view as the player has it
+                _camera.Show(Coords.ToPixels(menAt), Coords.ToPixels(there), TouchScale.On ? 180 : 150, TouchScale.On ? 125 : _camera.BottomOverscroll);
+            }
+            _lesson = lesson;
+            _hud.ShowLesson(_lesson is { } tip ? Lessons.Text(tip, TouchScale.On, session.Language) : null, Lessons.SquadToSelect(session, _lesson));
+        }
+        var target = _overlayPause?.AnyOpen == true ? null : ObjectiveGuide.Next(session, _lesson);
         var log = session.Sim.OrderLog;
         bool ordered = false;
         for (int i = _ordersSeen; i < log.Count; i++)
@@ -588,8 +611,9 @@ public partial class GameRoot : Node2D
             ? u.Position.X >= z.Min.X - GuideNearCm / 2 && u.Position.X <= z.Max.X + GuideNearCm / 2 && u.Position.Y >= z.Min.Y - GuideNearCm / 2 && u.Position.Y <= z.Max.Y + GuideNearCm / 2
             : (u.Position - t0.At).LengthSquared <= (long)GuideNearCm * GuideNearCm);
         _guideFade.Update(delta, activity, near);
-        _units.GuideAlpha = (float)_guideFade.Alpha;
-        _hud.GuideAlpha = (float)_guideFade.Alpha;
+        float alpha = Lessons.Place(session, _lesson) is null ? (float)_guideFade.Alpha : 1; // a tip that says "here" shows where
+        _units.GuideAlpha = alpha;
+        _hud.GuideAlpha = alpha;
         _units.GuideZone = target?.Zone;
         _units.GuideLabel = target?.Label ?? "";
         if (target is not { } t)
@@ -1483,6 +1507,7 @@ public partial class GameRoot : Node2D
         {
             Settings = Settings,
             Language = before,
+            Catalog = _contentRoot is null ? AudioCatalog.Empty : AudioView.Catalog(_contentRoot) ?? AudioCatalog.Empty,
             Changed = s =>
             {
                 Settings = s;

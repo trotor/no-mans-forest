@@ -17,29 +17,31 @@ cues:
   shot_far.smg: { bus: sfx, files: [sfx/shot_far.smg.1.ogg, sfx/shot_far.smg.2.ogg, sfx/shot_far.smg.3.ogg], volume_db: -6, priority: 60, loud: true }
   shot_far.lmg: { bus: sfx, files: [sfx/shot_far.lmg.1.ogg, sfx/shot_far.lmg.2.ogg, sfx/shot_far.lmg.3.ogg], volume_db: -6, priority: 60, loud: true }
   bullet.crack: { bus: sfx, files: [sfx/bullet.crack.1.ogg, sfx/bullet.crack.2.ogg, sfx/bullet.crack.3.ogg, sfx/bullet.crack.4.ogg], priority: 75, loud: true }
-  impact.ground: { bus: sfx, files: [], volume_db: -6, priority: 30, max_voices: 4 }
-  impact.wood: { bus: sfx, files: [], volume_db: -6, priority: 30, max_voices: 4 }
-  impact.water: { bus: sfx, files: [], volume_db: -6, priority: 30, max_voices: 4 }
-  impact.body: { bus: sfx, files: [], volume_db: -4, priority: 40, max_voices: 4 }
-  reload.rifle: { bus: sfx, files: [], volume_db: -8, priority: 20, max_voices: 3 }
-  reload.smg: { bus: sfx, files: [], volume_db: -8, priority: 20, max_voices: 3 }
-  reload.lmg: { bus: sfx, files: [], volume_db: -8, priority: 20, max_voices: 3 }
-  grenade.throw: { bus: sfx, files: [], volume_db: -6, priority: 40, max_voices: 3 }
+  impact.ground: { bus: sfx, files: [sfx/impact.ground.1.ogg, sfx/impact.ground.2.ogg, sfx/impact.ground.3.ogg], volume_db: -6, priority: 30, max_voices: 4 }
+  impact.wood: { bus: sfx, files: [sfx/impact.wood.1.ogg, sfx/impact.wood.2.ogg, sfx/impact.wood.3.ogg], volume_db: -6, priority: 30, max_voices: 4 }
+  impact.water: { bus: sfx, files: [sfx/impact.water.1.ogg, sfx/impact.water.2.ogg, sfx/impact.water.3.ogg], volume_db: -6, priority: 30, max_voices: 4 }
+  impact.body: { bus: sfx, files: [sfx/impact.body.1.ogg, sfx/impact.body.2.ogg, sfx/impact.body.3.ogg], volume_db: -4, priority: 40, max_voices: 4 }
+  reload.rifle: { bus: sfx, files: [sfx/reload.rifle.1.ogg, sfx/reload.rifle.2.ogg], volume_db: -8, priority: 20, max_voices: 3 }
+  reload.smg: { bus: sfx, files: [sfx/reload.smg.1.ogg, sfx/reload.smg.2.ogg], volume_db: -8, priority: 20, max_voices: 3 }
+  reload.lmg: { bus: sfx, files: [sfx/reload.lmg.1.ogg, sfx/reload.lmg.2.ogg], volume_db: -8, priority: 20, max_voices: 3 }
+  grenade.throw: { bus: sfx, files: [sfx/grenade.throw.1.ogg, sfx/grenade.throw.2.ogg], volume_db: -6, priority: 40, max_voices: 3 }
   grenade.explode: { bus: sfx, files: [sfx/grenade.explode.1.ogg, sfx/grenade.explode.2.ogg, sfx/grenade.explode.3.ogg], priority: 80, loud: true, max_voices: 4 }
   grenade.explode_far: { bus: sfx, files: [sfx/grenade.explode_far.1.ogg, sfx/grenade.explode_far.2.ogg, sfx/grenade.explode_far.3.ogg], priority: 80, loud: true, max_voices: 4 }
   shell.incoming: { bus: sfx, files: [sfx/shell.incoming.1.ogg, sfx/shell.incoming.2.ogg], volume_db: -4, priority: 70, max_voices: 2 }
-  body.fall: { bus: sfx, files: [], volume_db: -4, priority: 40, max_voices: 4 }
-  melee.scuffle: { bus: sfx, files: [], volume_db: -4, priority: 40, max_voices: 2 }
-  loot.rustle: { bus: sfx, files: [], volume_db: -10, priority: 20, max_voices: 2 }
-  footstep.forest: { bus: sfx, files: [], volume_db: -14, priority: 10, max_voices: 4 }
-  footstep.grass: { bus: sfx, files: [], volume_db: -14, priority: 10, max_voices: 4 }
-  footstep.road: { bus: sfx, files: [], volume_db: -14, priority: 10, max_voices: 4 }
-  footstep.swamp: { bus: sfx, files: [], volume_db: -14, priority: 10, max_voices: 4 }
-  footstep.water: { bus: sfx, files: [], volume_db: -14, priority: 10, max_voices: 4 }
-  footstep.snow: { bus: sfx, files: [], volume_db: -14, priority: 10, max_voices: 4 }
-  crawl.rustle: { bus: sfx, files: [], volume_db: -14, priority: 10, max_voices: 4 }
-  ui.click: { bus: ui, files: [], volume_db: -10, priority: 50, max_voices: 2 }
-  ui.paper: { bus: ui, files: [], volume_db: -8, priority: 50, max_voices: 2 }
+  body.fall: { bus: sfx, files: [sfx/body.fall.1.ogg, sfx/body.fall.2.ogg, sfx/body.fall.3.ogg], volume_db: -4, priority: 40, max_voices: 4 }
+  melee.scuffle: { bus: sfx, files: [sfx/melee.scuffle.1.ogg, sfx/melee.scuffle.2.ogg], volume_db: -4, priority: 40, max_voices: 2 }
+  loot.rustle: { bus: sfx, files: [sfx/loot.rustle.1.ogg, sfx/loot.rustle.2.ogg], volume_db: -10, priority: 20, max_voices: 2 }
+  footstep.forest: { bus: sfx, files: [sfx/footstep.forest.1.ogg, sfx/footstep.forest.2.ogg, sfx/footstep.forest.3.ogg, sfx/footstep.forest.4.ogg], volume_db: -14, priority: 10, max_voices: 4 }
+  footstep.grass: { bus: sfx, files: [sfx/footstep.grass.1.ogg, sfx/footstep.grass.2.ogg, sfx/footstep.grass.3.ogg, sfx/footstep.grass.4.ogg], volume_db: -14, priority: 10, max_voices: 4 }
+  footstep.road: { bus: sfx, files: [sfx/footstep.road.1.ogg, sfx/footstep.road.2.ogg, sfx/footstep.road.3.ogg, sfx/footstep.road.4.ogg], volume_db: -14, priority: 10, max_voices: 4 }
+  footstep.swamp: { bus: sfx, files: [sfx/footstep.swamp.1.ogg, sfx/footstep.swamp.2.ogg, sfx/footstep.swamp.3.ogg, sfx/footstep.swamp.4.ogg], volume_db: -14, priority: 10, max_voices: 4 }
+  footstep.water: { bus: sfx, files: [sfx/footstep.water.1.ogg, sfx/footstep.water.2.ogg, sfx/footstep.water.3.ogg, sfx/footstep.water.4.ogg], volume_db: -14, priority: 10, max_voices: 4 }
+  footstep.snow: { bus: sfx, files: [sfx/footstep.snow.1.ogg, sfx/footstep.snow.2.ogg, sfx/footstep.snow.3.ogg, sfx/footstep.snow.4.ogg], volume_db: -14, priority: 10, max_voices: 4 }
+  crawl.rustle: { bus: sfx, files: [sfx/crawl.rustle.1.ogg, sfx/crawl.rustle.2.ogg, sfx/crawl.rustle.3.ogg, sfx/crawl.rustle.4.ogg], volume_db: -14, priority: 10, max_voices: 4 }
+  ambience.forest: { bus: ambience, files: [ambience/ambience.forest.1.ogg], volume_db: -20, priority: 0, max_voices: 1 }
+  ambience.wind: { bus: ambience, files: [ambience/ambience.wind.1.ogg], volume_db: -20, priority: 0, max_voices: 1 }
+  ui.click: { bus: ui, files: [ui/ui.click.1.ogg, ui/ui.click.2.ogg], volume_db: -10, priority: 50, max_voices: 2 }
+  ui.paper: { bus: ui, files: [ui/ui.paper.1.ogg, ui/ui.paper.2.ogg], volume_db: -8, priority: 50, max_voices: 2 }
 
 # Map terrain name -> footstep surface (footstep.<surface>).
 surfaces: { none: forest, forest: forest, grass: grass, road: road, swamp: swamp, water: water }

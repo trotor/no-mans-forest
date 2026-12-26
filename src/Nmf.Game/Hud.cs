@@ -80,6 +80,18 @@ public partial class Hud : BattleHud
         set => _guide.Modulate = new Color(1, 1, 1, value);
     }
 
+    private PanelContainer _lesson = null!;
+    private Label _lessonText = null!;
+
+    public override void ShowLesson(string? text, int? squad)
+    {
+        _lesson.Visible = text is not null;
+        if (text is null || _lessonText.Text == text)
+            return;
+        _lessonText.Text = text;
+        _lesson.ResetSize();
+    }
+
     /// <summary>The way to the next objective (screen position), or none.</summary>
     public override void ShowGuide(Vector2? screen, string text)
     {
@@ -349,6 +361,20 @@ public partial class Hud : BattleHud
         _nextStepText.AddThemeColorOverride("font_color", new Color(0.15f, 0.12f, 0.08f));
         _nextStep.AddChild(_nextStepText);
         root.AddChild(_nextStep);
+
+        // The guided battle's tip, under what to do next.
+        _lesson = new PanelContainer { Visible = false, Position = new Vector2(12, TopBarHeight + 48) };
+        _lesson.AddThemeStyleboxOverride("panel", Look.PaperSheet(8));
+        var lesson = new HBoxContainer();
+        lesson.AddThemeConstantOverride("separation", 12);
+        _lessonText = new Label();
+        Ui.InkOn(_lessonText, new Color(0.15f, 0.12f, 0.08f), 17);
+        var skip = new Button { Text = Session.Language == "fi" ? "Ohita neuvot" : "Skip tips", FocusMode = Control.FocusModeEnum.None };
+        skip.Pressed += () => LessonsSkipped?.Invoke();
+        lesson.AddChild(_lessonText);
+        lesson.AddChild(skip);
+        _lesson.AddChild(lesson);
+        root.AddChild(_lesson);
 
         // The mission's own watch: the day and the time of day, under the right end of the top bar.
         _watch = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };

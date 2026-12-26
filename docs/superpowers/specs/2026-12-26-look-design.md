@@ -32,9 +32,11 @@ Aloitussivun ilme koko peliin: matala ilta-aurinko luoteesta, tumma kuusikko, me
 
 ## 5. Kaksoisnapautus
 
-- Yksi napautus näyttää merkin ja oletuskäskyn (`2× Juokse`). Jos toista ei tule 0,28 sekunnissa, napit aukeavat.
+- Yksi napautus näyttää merkin ja oletuskäskyn (`2× Etene`). Jos toista ei tule 0,28 sekunnissa, napit aukeavat.
 - Toinen napautus antaa käskyn heti ilman valikkoa ja taukoa.
-- Maastossa oletus on se liikkumistapa, jota viimeksi käytettiin, aluksi juoksu (`WayToMove`).
+- Maastossa oletus on se liikkumistapa, jota viimeksi käytettiin, aluksi eteneminen (`WayToMove`). Juoksevat miehet
+  eivät ammu eivätkä pysähdy, joten kun vihollinen on tiedossa, kaksoisnapautus ei koskaan juokse (muutettu 26.12.2026: koeversiossa 4
+  oletus oli juoksu, ja suoraan juossut joukkue tuhoutui).
 
 ## 6. Suorat reitit
 

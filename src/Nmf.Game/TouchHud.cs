@@ -111,6 +111,7 @@ public partial class TouchHud : BattleHud
         BuildPlan();
 
         (_tip, _tipText) = Note(paper: true, 15);
+        BuildLesson();
         BuildQueuePrompt();
         BuildEnd();
         _menu = BuildMenu();
@@ -216,11 +217,11 @@ public partial class TouchHud : BattleHud
         float top = _rects.Objective.Bottom + TouchLayout.Gap;
         if (_planShown)
             top = PlanTextRect().Bottom + TouchLayout.Gap;
-        foreach (var (panel, text) in new[] { (_toast, _toastText), (_queue, _queueText) })
+        foreach (var (panel, text, beside) in new[] { (_lesson, _lessonText, 84f), (_toast, _toastText, 0f), (_queue, _queueText, 0f) })
         {
             if (!panel.Visible)
                 continue;
-            float widest = Mathf.Min(520, _screen.Safe.W);
+            float widest = Mathf.Min(beside > 0 ? 680 : 520, _screen.Safe.W) - beside;
             text.AutowrapMode = TextServer.AutowrapMode.Off;
             text.CustomMinimumSize = Vector2.Zero;
             if (text.GetMinimumSize().X > widest - 24)
@@ -305,6 +306,39 @@ public partial class TouchHud : BattleHud
     {
         _follow = on;
         RefreshSquad();
+    }
+
+    private PanelContainer _lesson = null!;
+    private Label _lessonText = null!;
+    private Button _lessonSkip = null!;
+
+    private void BuildLesson()
+    {
+        _lesson = new PanelContainer { Visible = false };
+        _lesson.AddThemeStyleboxOverride("panel", Look.PaperSheet(8));
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        _lessonText = new Label { VerticalAlignment = VerticalAlignment.Center, SizeFlagsVertical = Control.SizeFlags.Fill };
+        Ui.InkOn(_lessonText, Ink, 16);
+        _lessonSkip = Ui.TouchButton(Fi ? "Ohita" : "Skip", () => LessonsSkipped?.Invoke());
+        _lessonSkip.CustomMinimumSize = new Vector2(72, 44);
+        _lessonSkip.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(_lessonText);
+        row.AddChild(_lessonSkip);
+        _lesson.AddChild(row);
+        _root.AddChild(_lesson);
+    }
+
+    public override void ShowLesson(string? text, int? squad)
+    {
+        foreach (var card in _cards)
+            card.Wanted = card.Squad == squad;
+        bool shown = text is not null && !_planShown;
+        if (_lesson.Visible == shown && (text is null || _lessonText.Text == text))
+            return;
+        _lesson.Visible = shown;
+        _lessonText.Text = text ?? "";
+        PlaceNotes();
     }
 
     private void BuildQueuePrompt()
@@ -544,7 +578,8 @@ public partial class TouchHud : BattleHud
         if (_buttons is not { } menu || (!again && at.DistanceSquaredTo(_buttonsAt) < 0.25f))
             return;
         _buttonsAt = at;
-        var places = TouchLayout.Around(_screen, _rects, at.X, at.Y, menu.Buttons.Count, HasMore(menu));
+        UiRect? note = _lesson.Visible ? new UiRect(_lesson.Position.X, _lesson.Position.Y, _lesson.Size.X, _lesson.Size.Y) : null;
+        var places = TouchLayout.Around(_screen, _rects, at.X, at.Y, menu.Buttons.Count, HasMore(menu), note);
         for (int i = 0; i < _orderButtons.Count; i++)
             Place(_orderButtons[i], places[i]);
         _target.Position = at;

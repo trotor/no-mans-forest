@@ -14,8 +14,14 @@ public static class ObjectiveGuide
 {
     public readonly record struct Target(Vec2 At, string Label, MapZone? Zone);
 
-    public static Target? Next(GameSession session)
+    /// <param name="lesson">The tip on show: its place comes before the objective's (spec 2026-12-26-first-battle-design §3).</param>
+    public static Target? Next(GameSession session, LessonSpec? lesson = null)
     {
+        if (Lessons.Place(session, lesson) is { } there)
+            return new Target(there, (session.Language == "fi", lesson!.At is null) switch
+            {
+                (true, true) => "Vihollinen", (true, false) => "Tähän", (false, true) => "Enemy", _ => "Here",
+            }, null);
         if (session.Tracker is not { } tracker || tracker.Result is not null)
             return null;
         var objective = tracker.Spec.Objectives.FirstOrDefault(o => tracker.IsVisible(o.Id) && !tracker.IsDone(o.Id));
@@ -50,7 +56,7 @@ public static class ObjectiveGuide
                 if (contact?.Level is ContactLevel.Visible or ContactLevel.LastKnown)
                     return new Target(contact.Position, fi ? "Käskyt: vihollisen johtaja" : "The papers: the enemy leader", null);
             }
-            if (zones.FirstOrDefault(z => z.Name == "outpost") is { } outpost)
+            if ((session.Mission?.ZoneNamed(session.Sim.Map, "outpost") ?? zones.FirstOrDefault(z => z.Name == "outpost")) is { } outpost)
                 return new Target(Centre(outpost), ZoneLabel(outpost.Name, lang), outpost);
         }
         return null;

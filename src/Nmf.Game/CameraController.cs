@@ -54,6 +54,18 @@ public partial class CameraController : Camera2D
 
     public void CenterOn(Vector2 point) => Position = ClampToWorld(point);
 
+    /// <summary>Two spots of the world in sight together, clear of what covers the top and the bottom of the screen; out if need be, never closer.</summary>
+    public void Show(Vector2 a, Vector2 b, float top, float bottom)
+    {
+        const float edge = 90;
+        var view = GetViewportRect().Size;
+        var room = new Vector2(Mathf.Max(60, view.X - 2 * edge), Mathf.Max(60, view.Y - top - bottom));
+        var apart = (a - b).Abs();
+        float zoom = Mathf.Clamp(Mathf.Min(Zoom.X, Mathf.Min(room.X / Mathf.Max(1, apart.X), room.Y / Mathf.Max(1, apart.Y))), MinZoom, MaxZoom);
+        Zoom = new Vector2(zoom, zoom);
+        CenterOn((a + b) / 2 + new Vector2(0, (bottom - top) / 2 / zoom));
+    }
+
     /// <summary>
     /// Keeps <paramref name="men"/> (world pixels) inside the inner part of what the player sees between the top bar
     /// (<paramref name="topPx"/>) and the cards: the camera glides after them, and a pan that would lose them is drawn

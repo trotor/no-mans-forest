@@ -28,6 +28,7 @@ internal static class YamlTypes
         [typeof(List<List<int>>)] = () => new List<List<int>>(),
         [typeof(List<DoYaml>)] = () => new List<DoYaml>(),
         [typeof(List<EventYaml>)] = () => new List<EventYaml>(),
+        [typeof(List<LessonYaml>)] = () => new List<LessonYaml>(),
         [typeof(List<ObjectiveYaml>)] = () => new List<ObjectiveYaml>(),
         [typeof(List<PhoneYaml>)] = () => new List<PhoneYaml>(),
         [typeof(List<PlanYaml>)] = () => new List<PlanYaml>(),
