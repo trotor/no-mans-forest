@@ -82,19 +82,16 @@ find "$APP/content" -name .DS_Store -delete
 echo "4/5 signing"
 option() { sed -n "s|^application/$1=\"\(.*\)\"|\1|p" src/Nmf.Game/export_presets.cfg | tail -1; }
 BUNDLE=fi.inetor.nomansforest
-options() { # method, certificate, profile
-cat <<P
+cat > "$OUT/options.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>method</key><string>$1</string><key>destination</key><string>export</string>
+<key>method</key><string>app-store-connect</string><key>destination</key><string>export</string>
 <key>teamID</key><string>$(option app_store_team_id)</string>
-<key>signingStyle</key><string>manual</string><key>signingCertificate</key><string>$2</string>
+<key>signingStyle</key><string>manual</string><key>signingCertificate</key><string>$(option code_sign_identity_release)</string>
 <key>manageAppVersionAndBuildNumber</key><false/>
-<key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$3</string></dict>
+<key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$(option provisioning_profile_specifier_release)</string></dict>
 </dict></plist>
 P
-}
-options app-store-connect "$(option code_sign_identity_release)" "$(option provisioning_profile_specifier_release)" > "$OUT/options.plist"
 xcodebuild -exportArchive -archivePath "$OUT/Nmf.xcarchive" -exportOptionsPlist "$OUT/options.plist" -exportPath "$OUT/signed" > "$OUT/sign.txt" 2>&1 \
   || { tail -20 "$OUT/sign.txt" >&2; exit 1; }
 mv "$OUT"/signed/*.ipa "$OUT/Nmf.ipa"
@@ -112,14 +109,22 @@ plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$IN/Info.plist"; }
 rm -rf "$OUT/look"
 echo "ready: $OUT/Nmf.ipa, version $VERSION ($BUILD), $(du -h "$OUT/Nmf.ipa" | cut -f1 | tr -d ' ')"
 
-if [ -n "$PHONE" ]; then
+# The team's own profile for trials is looked after by Xcode, so Xcode picks it. What goes wrong here does not hold up the upload.
+for_the_phone() {
   echo "for the phone"
-  options debugging "Apple Development" "${PHONE_PROFILE:-iOS Team Provisioning Profile: *}" > "$OUT/options-phone.plist"
+  cat > "$OUT/options-phone.plist" <<P
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>method</key><string>debugging</string><key>destination</key><string>export</string>
+<key>teamID</key><string>$(option app_store_team_id)</string><key>signingStyle</key><string>automatic</string>
+</dict></plist>
+P
   xcodebuild -exportArchive -archivePath "$OUT/Nmf.xcarchive" -exportOptionsPlist "$OUT/options-phone.plist" -exportPath "$OUT/phone" > "$OUT/sign-phone.txt" 2>&1 \
-    || { tail -20 "$OUT/sign-phone.txt" >&2; exit 1; }
+    || { grep -m 5 error: "$OUT/sign-phone.txt" >&2; return 1; }
   [ -f "$OUT/phone/Nmf.ipa" ] || mv "$OUT"/phone/*.ipa "$OUT/phone/Nmf.ipa"
   install_on_phone || echo "the phone was not reached: wake and unlock it, then tools/iphone.sh --install" >&2
-fi
+}
+[ -z "$PHONE" ] || for_the_phone || echo "no package for the phone" >&2
 
 if [ -n "$UPLOAD" ]; then
   set -a; . "${ASC_ENV:-$HOME/code/appstoreconnect.env}"; set +a
