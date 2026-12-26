@@ -376,12 +376,15 @@ public partial class TouchHud : BattleHud
         _endText = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _endText.AddThemeFontSizeOverride("font_size", 18);
         _endText.AddThemeFontOverride("font", Look.Bold);
-        _endReport = new Label { Visible = false, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _endReport = new Label { Visible = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, HorizontalAlignment = CampaignPressed is null ? HorizontalAlignment.Center : HorizontalAlignment.Left };
         texts.AddChild(_endText);
         texts.AddChild(_endReport);
         scroll.AddChild(texts);
         scroll.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         column.AddChild(scroll);
+        CopyButton = Ui.TouchButton(Fi ? "Kopioi tulos" : "Copy the result", () => { });
+        CopyButton.Visible = false;
+        column.AddChild(CopyButton);
         var watch = Ui.TouchButton(Fi ? "Katsele" : "Look round", () => _end.Visible = false);
         column.AddChild(CampaignPressed is { } toCampaign
             ? Ui.Row(watch, Ui.TouchButton(Fi ? "Kampanjaan" : "To the campaign", toCampaign))
@@ -401,11 +404,11 @@ public partial class TouchHud : BattleHud
     private void PlaceEnd()
     {
         var safe = _screen.Safe;
-        float w = Mathf.Min(520, safe.W), h = Mathf.Min(_endReport.Visible ? 460 : 280, safe.H);
+        float w = Mathf.Min(520, safe.W), h = Mathf.Min(CampaignPressed is not null && _endReport.Visible ? 460 : _endReport.Visible ? 380 : CopyButton.Visible ? 350 : 280, safe.H);
         Place(_end, new UiRect((_screen.W - w) / 2, safe.Y + (safe.H - h) / 2, w, h));
     }
 
-    public override void ShowCampaignReport(string heading, IReadOnlyList<string> lines)
+    public override void ShowReport(string heading, IReadOnlyList<string> lines)
     {
         _endReport.Text = heading + "\n" + string.Join("\n", lines);
         _endReport.Visible = true;

@@ -96,6 +96,8 @@ Keep the `content` folder next to it.
 | **Linux** | Run `./NoMansForest.x86_64` (`chmod +x NoMansForest.x86_64` first if needed). |
 
 The game opens to the start page: *Continue* or *Play* goes straight into a mission, *Campaign and missions* lists them all.
+After the first victory there is also the *battle of the day*, the same for everybody with the same version. *Copy the result*
+after a mission gives a message with a code; a friend enters it under *Campaign and missions* and gets the same battle.
 F1 shows the controls in the game.
 
 ### Run from source
@@ -118,7 +120,7 @@ nothing selected) or the Menu button opens the game menu: resume, restart, back 
 
 Other options: `--window=1280x800`, `--zoom=0.5`, `--look=466,552` (camera on a point, metres), `--reveal` (show everything), `--map=skirmish` (a bare map without a mission),
 `--demo` (everyone marches to the map centre), `--demo=attack` (the platoon attacks on its own; used for the
-screenshots above), `--open=orders|map`, `--seed=<n>`, `--resume` (the saved mission), `--save-at=<s>` (save and quit),
+screenshots above), `--open=orders|map` (with `--menu`: `daily|challenge|missions|settings`), `--seed=<n>`, `--resume` (the saved mission), `--save-at=<s>` (save and quit),
 `--screenshot=<png>` with `--screenshot-at=<s>` or `--screenshot-on=Explosion|MuzzleFlash`. Demos and screenshots use seed 1942.
 
 ### Controls
@@ -479,7 +481,9 @@ tools/run_game.sh -- --lang=fi
 ```
 
 Peli avautuu aloitussivulle: *Jatka* tai *Pelaa* vie suoraan tehtävään, ja *Kampanja ja tehtävät* näyttää kaikki
-tehtävät yrityksineen ja parhaine tuloksineen. Esc (kun mitään ei ole
+tehtävät yrityksineen ja parhaine tuloksineen. Ensimmäisen voiton jälkeen sivulla on myös *Päivän taistelu*, joka on sama
+kaikilla samaa versiota pelaavilla. Tehtävän lopussa *Kopioi tulos* antaa viestin, jossa on koodi. Kaveri syöttää sen sivulla
+*Kampanja ja tehtävät* ja saa saman taistelun. Esc (kun mitään ei ole
 valittuna) tai Valikko-painike avaa pelin valikon: jatka, aloita alusta, aloitussivu, lopeta.
 
 Ohjeet ovat pelissä näppäimellä F1 ja yllä englanninkielisessä taulukossa. Tärkeimmät:

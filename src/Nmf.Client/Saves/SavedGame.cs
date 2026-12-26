@@ -18,8 +18,9 @@ public sealed record SavedView(float X, float Y, float Zoom);
 /// mission again to the same step — the patrols, the enemy commander and the events give their orders anew — and checks that
 /// it came to the same state.
 /// </summary>
+/// <param name="Fixed">The battle was chosen, not drawn: the day's or a friend's. Trying again is then the same battle.</param>
 public sealed record SavedGame(int Format, string Mission, ulong Seed, long Tick, string Hash, DateTime SavedAt, IReadOnlyList<LoggedOrder> Orders,
-    IReadOnlyList<SavedQueue> Queues, IReadOnlyList<UnitId> Selected, double Speed, string? Campaign = null, string? CampaignState = null, SavedView? View = null, string? Build = null)
+    IReadOnlyList<SavedQueue> Queues, IReadOnlyList<UnitId> Selected, double Speed, string? Campaign = null, string? CampaignState = null, SavedView? View = null, string? Build = null, bool Fixed = false)
 {
     public const int CurrentFormat = 1;
 

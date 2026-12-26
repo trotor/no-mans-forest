@@ -47,7 +47,10 @@ Check("progress", () =>
 {
     var progress = new MissionProgress();
     progress.Record("x", new MissionResult(true, 60, 0, 1, 2, 1, 1));
-    return MissionProgress.FromJson(progress.ToJson()).Of("x")?.Completed == true ? "kept" : throw new InvalidDataException("the record was lost");
+    var day = new DateOnly(2026, 12, 27);
+    progress.RecordDaily(new DailyBattle(day, "x", 7), new MissionResult(true, 60, 0, 1, 2, 1, 1));
+    var back = MissionProgress.FromJson(progress.ToJson());
+    return back.Of("x")?.Completed == true && back.DailyOf(day)?.Seed == 7 ? "kept" : throw new InvalidDataException("the record was lost");
 });
 foreach (string id in new[] { "iskuosasto", "hylky" })
     Check($"save of {id}", () =>

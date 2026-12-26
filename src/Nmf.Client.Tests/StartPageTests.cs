@@ -28,7 +28,9 @@ public class StartPageTests
     }
 
     private static IReadOnlyList<StartButton> Buttons(SavedGame? save = null, SaveState state = SaveState.Fits, MissionProgress? progress = null, string language = "fi", bool computer = false) =>
-        StartPage.Buttons(save, state, Missions, progress ?? new MissionProgress(), ("jatkosota", "Jatkosota"), language, computer);
+        StartPage.Buttons(save, state, Missions, progress ?? new MissionProgress(), ("jatkosota", "Jatkosota"), language, computer, Today);
+
+    private static readonly DateOnly Today = new(2026, 12, 27);
 
     [Fact]
     public void The_first_time_play_is_the_first_mission()
@@ -45,8 +47,8 @@ public class StartPageTests
     {
         var real = Missions.Where(m => m.Spec is { Debug: false }).Select(m => m.Id).ToArray();
         Assert.Equal(new StartButton(StartAction.Campaign, "Pelaa", "Jatkosota", true, "jatkosota"), Buttons(progress: Won(real))[0]);
-        var none = StartPage.Buttons(null, SaveState.Fits, Missions, Won(real), null, "fi", computer: false);
-        Assert.Equal((StartAction.Missions, true), (none[0].Action, none[0].Primary));
+        var none = StartPage.Buttons(null, SaveState.Fits, Missions, Won(real), null, "fi", computer: false, Today);
+        Assert.Equal((StartAction.Daily, true), (none[0].Action, none[0].Primary));
     }
 
     [Fact]
@@ -74,6 +76,20 @@ public class StartPageTests
         Assert.Contains(Buttons(computer: true), b => b.Action == StartAction.Quit);
         Assert.Single(Buttons(Save, computer: true), b => b.Primary);
         Assert.Single(Buttons(), b => b.Primary);
+    }
+
+    [Fact]
+    public void The_battle_of_the_day_waits_for_the_first_victory()
+    {
+        Assert.DoesNotContain(Buttons(), b => b.Action == StartAction.Daily);
+        var progress = Won("ensitaistelu");
+        var daily = DailyBattle.On(Today, Missions)!;
+        string title = Missions.Single(m => m.Id == daily.Mission).Spec!.Title.In("fi");
+        Assert.Equal([StartAction.Play, StartAction.Daily, StartAction.Missions, StartAction.Settings], Buttons(progress: progress).Select(b => b.Action));
+        Assert.Equal(new StartButton(StartAction.Daily, "Päivän taistelu", $"{title} · ei vielä pelattu"), Buttons(progress: progress)[1]);
+        progress.RecordDaily(daily, new MissionResult(true, 552, 1, 2, 5, 2, 2));
+        Assert.Equal($"{title} · tehtävä suoritettu, 9:12", Buttons(progress: progress)[1].Detail);
+        Assert.EndsWith("mission accomplished, 9:12", Buttons(progress: progress, language: "en")[1].Detail);
     }
 
     [Fact]

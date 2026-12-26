@@ -22,6 +22,7 @@ public partial class MenuView : CanvasLayer
     public Nmf.Client.Saves.SavedGame? Saved { get; set; }
     public string? SavedUnfit { get; set; }
     public Action? ResumePressed { get; set; }
+    public Action? ChallengePressed { get; set; }
     public Action? BackPressed { get; set; }
 
     public override void _Ready()
@@ -55,6 +56,11 @@ public partial class MenuView : CanvasLayer
                 else
                     Sheet.Item(body, entry.Id, (fi ? "Tehtävää ei voi ladata: " : "Cannot load: ") + entry.Error, () => { }, disabled: true);
             }
+        }
+        if (Missions.Count > 0)
+        {
+            Sheet.Text(body, fi ? "Kaverin haaste" : "A friend's challenge", 20);
+            Sheet.Item(body, fi ? "Syötä haastekoodi" : "Enter a challenge code", fi ? "Sama taistelu, jonka kaverisi pelasi" : "The same battle your friend fought", () => ChallengePressed?.Invoke());
         }
         if (Missions.Count == 0)
             Sheet.Text(body, fi ? "Tehtäviä ei löytynyt (content/core/missions)." : "No missions found (content/core/missions).");

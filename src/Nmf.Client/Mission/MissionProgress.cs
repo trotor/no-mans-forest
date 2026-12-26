@@ -45,6 +45,20 @@ public sealed class MissionProgress
 {
     public Dictionary<string, MissionRecord> Missions { get; set; } = [];
 
+    /// <summary>The results of the days' battles, by the date as 2026-12-27 (spec 2026-12-26-daily-battle-design §2).</summary>
+    public Dictionary<string, DailyResult> Daily { get; set; } = [];
+
+    public DailyResult? DailyOf(DateOnly date) => Daily.GetValueOrDefault(Key(date));
+
+    /// <summary>The first battle fought to its end is the day's result; false when the day has one already.</summary>
+    public bool RecordDaily(DailyBattle battle, MissionResult result) => Daily.TryAdd(Key(battle.Date), new DailyResult(battle.Mission, battle.Seed, result));
+
+    private static string Key(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Some mission has been won: the player knows how the game goes.</summary>
+    [JsonIgnore]
+    public bool AnyWon => Missions.Values.Any(m => m.Completed);
+
     public MissionRecord? Of(string missionId) => Missions.GetValueOrDefault(missionId);
 
     public void Record(string missionId, MissionResult result, DateTime? now = null)
@@ -92,6 +106,7 @@ public sealed class MissionProgress
             var progress = JsonSerializer.Deserialize<MissionProgress>(json, Options) ?? new MissionProgress();
             // A hand-edited or half-written file may hold nulls: drop them.
             progress.Missions = (progress.Missions ?? []).Where(kv => kv.Value is not null).ToDictionary(kv => kv.Key, kv => kv.Value);
+            progress.Daily = (progress.Daily ?? []).Where(kv => kv.Value is { Mission: not null, Result: not null }).ToDictionary(kv => kv.Key, kv => kv.Value);
             return progress;
         }
         catch (JsonException)

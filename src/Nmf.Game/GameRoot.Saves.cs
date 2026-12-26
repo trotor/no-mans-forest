@@ -18,7 +18,7 @@ public partial class GameRoot
 
     private SavedGame SaveOf(GameSession session) => SavedGame.Of(session, DateTime.Now) with
     {
-        Campaign = _campaign?.Spec.Id, CampaignState = _campaign?.State.ToJson(), Build = SaveFiles.Build(_contentRoot),
+        Campaign = _campaign?.Spec.Id, CampaignState = _campaign?.State.ToJson(), Build = SaveFiles.Build(_contentRoot), Fixed = _launch?.Seed is not null,
         View = new SavedView(_camera.Position.X, _camera.Position.Y, _camera.Zoom.X),
     };
 

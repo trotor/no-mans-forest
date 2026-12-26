@@ -28,7 +28,7 @@ eikä tarvitse ohjetta näppäimistä.
 |---|---|---|
 | 1 | iOS-pohja, kosketusohjaus, aloitussivu. TestFlightiin kokeiltavaksi | tämä asiakirja, §4–§8 |
 | 2 | Ohjattu ensimmäinen taistelu, puuttuvat äänet | suunta §9, oma spec |
-| 3 | Päivän taistelu, kaverihaaste | suunta §10, oma spec |
+| 3 | Päivän taistelu, kaverihaaste | `2026-12-26-daily-battle-design.md` |
 | 4 | Tipit, tekijätiedot, kauppatiedot, Mac App Store | suunta §11, oma spec |
 | Myöhemmin | Taistelun uusinta, omat kartat | – |
 

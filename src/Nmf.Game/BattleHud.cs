@@ -66,7 +66,16 @@ public abstract partial class BattleHud : CanvasLayer
     public abstract void ShowPlanPanel(AttackPreview? preview);
     public abstract void AskAboutQueue(string text, Action goOn, Action callOff);
     public abstract void HideQueuePrompt();
-    public abstract void ShowCampaignReport(string heading, IReadOnlyList<string> lines);
+    public abstract void ShowReport(string heading, IReadOnlyList<string> lines);
+
+    /// <summary>Under the report: the result as text for a friend; hidden until there is one.</summary>
+    protected Button CopyButton { get; set; } = null!;
+
+    public void ShowCopy(string text)
+    {
+        CopyButton.Visible = true;
+        CopyButton.Pressed += () => Ui.Copy(CopyButton, text, Session.Language);
+    }
     public abstract void ShowFollow(bool on);
     public abstract void Tick(double delta);
     public abstract void Refresh();

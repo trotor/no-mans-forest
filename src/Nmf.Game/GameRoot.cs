@@ -101,7 +101,7 @@ public partial class GameRoot : Node2D
                     _toCampaign = id; // over, or nobody left: the campaign view says so
                 else
                 {
-                    _launch = (spec.Chapters[state.Chapter].Mission, Language(), id);
+                    _launch = new Launch(spec.Chapters[state.Chapter].Mission, Language(), id);
                     _launchFromCommandLine = true; // its screenshot and demo options still apply
                 }
             }
@@ -115,7 +115,7 @@ public partial class GameRoot : Node2D
             && SaveChoice.Of(SaveFiles.LoadAuto(), SaveFiles.LoadOwn(), new MissionProgress()) is { } kept)
         {
             _resume = kept;
-            _launch = (kept.Mission, Language(), kept.Campaign);
+            _launch = new Launch(kept.Mission, Language(), kept.Campaign, kept.Fixed ? kept.Seed : null);
             _launchFromCommandLine = true;
         }
         var resume = _resume; // once: trying again after it starts afresh
@@ -191,7 +191,7 @@ public partial class GameRoot : Node2D
         }
 
         // Each game its own (spec 2026-12-24-variation-design); a saved one as it was.
-        ulong seed = resume?.Seed ?? LaunchArgs.Seed(Args(), Automated, () => (ulong)Random.Shared.NextInt64(1, long.MaxValue));
+        ulong seed = resume?.Seed ?? _launch?.Seed ?? LaunchArgs.Seed(Args(), Automated, () => (ulong)Random.Shared.NextInt64(1, (long)ChallengeCode.MaxSeed + 1));
         GameSession session;
         try
         {
@@ -482,14 +482,17 @@ public partial class GameRoot : Node2D
             var lines = CampaignText.Report(reports, _session.Language).ToList();
             if (outcome.Success && CampaignText.Captured(outcome.Captured ?? [], id => _session.Sim.Units.FirstOrDefault(u => u.Weapon?.Id == id)?.Weapon!.Name ?? id, _session.Language) is { } spoils)
                 lines.Add(spoils);
-            _hud.ShowCampaignReport(c.State.Completed ? fi ? "Kampanja on päättynyt. Joukkue:" : "The campaign is over. The platoon:"
+            _hud.ShowReport(c.State.Completed ? fi ? "Kampanja on päättynyt. Joukkue:" : "The campaign is over. The platoon:"
                 : fi ? "Joukkue:" : "The platoon:", lines);
         }
-        if (!_automated && result is not null && _session.Mission?.Debug != true) // a testbed leaves no record
+        if (result is not null && _session.Mission?.Debug != true) // a testbed leaves no record
         {
             var progress = LoadProgress();
             progress.Record(_session.Mission!.Id, result, DateTime.Now);
-            SaveProgress(progress);
+            if (_campaign is null)
+                ShowShare(_session, result, progress);
+            if (!_automated)
+                SaveProgress(progress);
         }
         UpdateTouch(_session);
         _hud.Tick(delta);
@@ -1022,7 +1025,11 @@ public partial class GameRoot : Node2D
     private System.Collections.Generic.IReadOnlyDictionary<string, Nmf.Sim.Combat.WeaponDef> _weapons = new System.Collections.Generic.Dictionary<string, Nmf.Sim.Combat.WeaponDef>();
 
     /// <summary>What to start after a scene reload (a mission chosen in the menu, or tried again); survives the reload.</summary>
-    private static (string Mission, string Language, string? Campaign)? _launch;
+    private static Launch? _launch;
+
+    /// <summary>A mission to start.</summary>
+    /// <param name="Seed">The battle was chosen (the day's, a friend's challenge): trying again is the same one. Null: a new one is drawn.</param>
+    internal sealed record Launch(string Mission, string Language, string? Campaign = null, ulong? Seed = null);
     /// <summary>The campaign view to show after a scene reload (a campaign id), with why its mission could not start.</summary>
     private static string? _toCampaign, _campaignError;
     /// <summary>The campaign this mission is played in, and whether its end has been taken into it already.</summary>
@@ -1158,7 +1165,7 @@ public partial class GameRoot : Node2D
                 ShowCampaignScreen(campaignId);
                 return;
             }
-            Relaunch((spec.Chapters[state.Chapter].Mission, language, campaignId));
+            Relaunch(new Launch(spec.Chapters[state.Chapter].Mission, language, campaignId));
         }
         catch (ContentLoadException ex)
         {
@@ -1281,7 +1288,7 @@ public partial class GameRoot : Node2D
     }
 
     /// <summary>Start a mission afresh (or go to the menu with none) by reloading the scene.</summary>
-    private void Relaunch((string Mission, string Language, string? Campaign)? launch)
+    private void Relaunch(Launch? launch)
     {
         if (launch is not null && (_resume is null || SaveFiles.LoadAuto()?.SavedAt != _resume.SavedAt))
             SaveFiles.DeleteAuto(); // another mission, or the same afresh
@@ -1307,7 +1314,7 @@ public partial class GameRoot : Node2D
                 LaunchCampaign(c.Spec.Id);
         }
         else if (_session?.Mission is { } mission)
-            Relaunch((mission.Id, _session.Language, null));
+            Relaunch(new Launch(mission.Id, _session.Language, Seed: _launch?.Seed));
         else
         {
             _backToMenu = false;

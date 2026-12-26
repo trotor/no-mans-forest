@@ -62,6 +62,13 @@ internal static partial class Ui
         return button;
     }
 
+    /// <summary>Copies the text, and the button says so.</summary>
+    public static void Copy(Button button, string text, string language)
+    {
+        DisplayServer.ClipboardSet(text);
+        button.Text = language == "fi" ? "Kopioitu: liitä viestiin" : "Copied: paste it in a message";
+    }
+
     /// <summary>A sign over the button's words (or, <paramref name="beside"/>, before them).</summary>
     public static T Signed<T>(T button, Glyph glyph, bool beside = false) where T : Button
     {

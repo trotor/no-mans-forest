@@ -180,7 +180,7 @@ public partial class Hud : BattleHud
     private Label _endReport = null!;
 
     /// <summary>A campaign mission's end: what each man earned and where he stands (spec 2026-10-11-campaign-design §9a).</summary>
-    public override void ShowCampaignReport(string heading, System.Collections.Generic.IReadOnlyList<string> lines)
+    public override void ShowReport(string heading, System.Collections.Generic.IReadOnlyList<string> lines)
     {
         _endReport.Text = heading + "\n" + string.Join("\n", lines);
         _endReport.Visible = true;
@@ -443,9 +443,11 @@ public partial class Hud : BattleHud
         _endText = new Label { HorizontalAlignment = HorizontalAlignment.Center };
         _endText.AddThemeFontSizeOverride("font_size", 22);
         endColumn.AddChild(_endText);
-        _endReport = new Label { Visible = false };
+        _endReport = new Label { Visible = false, HorizontalAlignment = CampaignPressed is null ? HorizontalAlignment.Center : HorizontalAlignment.Left };
         _endReport.AddThemeFontSizeOverride("font_size", 16);
         endColumn.AddChild(_endReport);
+        CopyButton = new Button { Text = fiUi ? "Kopioi tulos" : "Copy the result", Visible = false, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(170, 38), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+        endColumn.AddChild(CopyButton);
         endColumn.AddChild(CampaignPressed is { } toCampaign
             ? ButtonRow(
                 (fiUi ? "Jatka katselua" : "Keep watching", () => _end.Visible = false),

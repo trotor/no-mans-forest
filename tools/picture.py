@@ -64,6 +64,7 @@ def main():
     parser.add_argument("out", type=pathlib.Path, help="the picture to write; its log goes beside it as .log")
     parser.add_argument("--device", choices=DEVICES, help="the touch view on this device")
     parser.add_argument("--window", default="1280x800", help="without a device: the size of the mouse view")
+    parser.add_argument("--progress", type=pathlib.Path, help="a progress.json to start with: what has been won and played")
     parser.add_argument("--timeout", type=float, default=40, help="seconds until the game is stopped")
     args = parser.parse_args(argv[:cut])
     if sys.platform != "darwin":
@@ -78,6 +79,10 @@ def main():
     args.out.unlink(missing_ok=True)
     dotnet = pathlib.Path(shutil.which("dotnet") or "dotnet").resolve().parent
     with socket.create_server(("127.0.0.1", 0)) as server, tempfile.TemporaryDirectory() as home:
+        if args.progress:
+            user = pathlib.Path(home, "Library/Application Support/Godot/app_userdata/No Man's Forest")
+            user.mkdir(parents=True)
+            shutil.copy(args.progress, user / "progress.json")
         threading.Thread(target=serve, args=(server, size), daemon=True).start()
         command = [os.environ.get("GODOT", "godot-mono"), "--embedded", "--audio-driver", "Dummy",
                    "--remote-debug", f"tcp://127.0.0.1:{server.getsockname()[1]}", "--path", str(ROOT / "src/Nmf.Game"),
