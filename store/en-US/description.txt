@@ -10,8 +10,8 @@ Every man has a name, nerve, morale and experience. Some keep their heads under 
 
 A CAMPAIGN AND SINGLE MISSIONS
 • A guided first battle that teaches the game in about five minutes
-• Five missions: a strike on a knoll, its defence at dusk, an ambush on a ski trail, and the search for a downed plane in the snow
-• A campaign where the same men go from battle to battle, gain experience, and stay lost if they fall
+• Four larger missions: a strike on a knoll, its defence at dusk, an ambush on a ski trail, and the search for a downed plane in the snow
+• A campaign of five chapters where the same men go from battle to battle, gain experience, and stay lost if they fall
 • Supply caches, abandoned camps, stragglers, fog and new cover on the ground: the same mission is not the same twice
 • Battle of the day, and a code that gives a friend exactly the same battle
 

@@ -10,8 +10,8 @@ Jokaisella miehellä on nimi, hermot, taistelutahto ja kokemus. Joku pysyy tules
 
 KAMPANJA JA YKSITTÄISET TEHTÄVÄT
 • Ohjattu ensimmäinen taistelu opettaa pelin noin viidessä minuutissa
-• Viisi tehtävää: isku kumpareelle, sen puolustus iltahämärässä, väijytys ladun varrella ja pudonneen koneen etsintä lumessa
-• Kampanja, jossa samat miehet kulkevat taistelusta toiseen, saavat kokemusta ja ovat kaatuessaan poissa
+• Neljä isompaa tehtävää: isku kumpareelle, sen puolustus iltahämärässä, väijytys ladun varrella ja pudonneen koneen etsintä lumessa
+• Viiden luvun kampanja, jossa samat miehet kulkevat taistelusta toiseen, saavat kokemusta ja ovat kaatuessaan poissa
 • Tarvikekätköjä, hylättyjä leirejä, harhautuneita vihollisia, sumua ja vaihtuvia suojapaikkoja: sama tehtävä ei toistu samanlaisena
 • Päivän taistelu ja koodi, jolla kaveri saa täsmälleen saman taistelun
 
