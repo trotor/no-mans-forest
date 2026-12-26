@@ -69,6 +69,8 @@ public partial class SettingsView : CanvasLayer
             }, Settings.PreviewAttacks, v => Settings = Settings with { PreviewAttacks = v });
         Ink(column, fi ? "Kieli vaihtuu kokonaan seuraavassa tehtävässä." : "The language changes fully from the next mission.", 14);
         Sheet.Item(column, fi ? "Tekijät ja lisenssit" : "Credits and licences", "", () => AddSibling(new CreditsView { Language = Language }));
+        Sheet.Item(column, fi ? "Palaute ja tuki" : "Feedback and support", fi ? "Avautuu selaimeen" : "Opens in the browser", () => OS.ShellOpen(Links.Support(Language)));
+        Sheet.Item(column, fi ? "Tietosuoja" : "Privacy", fi ? "Avautuu selaimeen" : "Opens in the browser", () => OS.ShellOpen(Links.Privacy(Language)));
         if (touch)
             return;
         column.AddChild(new HSeparator());

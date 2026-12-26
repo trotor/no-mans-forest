@@ -164,7 +164,7 @@ screenshots above), `--open=orders|map` (with `--menu`: `daily|challenge|mission
 | Portrait cards | click selects, double click centres the camera · K: large / small / icon cards |
 | Hover an enemy, a "?" or a last-seen mark | what our men can tell: what was heard or seen, how far, how long ago |
 | V | sounds as marks: heard shots, cracks and blasts drawn on the map (on by itself with `--mute`) |
-| Settings (main menu, Esc menu) | volumes, mute, sounds as marks, language, full screen, interface size, cards, follow, credits and licences |
+| Settings (main menu, Esc menu) | volumes, mute, sounds as marks, language, full screen, interface size, cards, follow, credits and licences, feedback, privacy |
 | L | follow the men: pan and zoom freely while they stay in view, the camera goes after them |
 | O | clear outlines: the men rimmed in black and their side's colour |
 | F5 | save the mission |

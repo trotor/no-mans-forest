@@ -63,15 +63,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=pathlib.Path, help="the picture to write; its log goes beside it as .log")
     parser.add_argument("--device", choices=DEVICES, help="the touch view on this device")
+    parser.add_argument("--scale", type=int, help="pixels to a point on the device (the App Store wants 3 for the iPhone)")
+    parser.add_argument("--lang", choices=("fi", "en"), default="fi")
     parser.add_argument("--window", default="1280x800", help="without a device: the size of the mouse view")
     parser.add_argument("--progress", type=pathlib.Path, help="a progress.json to start with: what has been won and played")
     parser.add_argument("--timeout", type=float, default=40, help="seconds until the game is stopped")
     args = parser.parse_args(argv[:cut])
     if sys.platform != "darwin":
         parser.error("Godot's windowless mode is only on the Mac: use tools/run_game.sh -- --screenshot=…")
-    game = ["--lang=fi", "--mute", f"--screenshot={args.out.resolve()}"]
+    game = [f"--lang={args.lang}", "--mute", f"--screenshot={args.out.resolve()}"]
     if args.device:
         points, safe, scale = DEVICES[args.device]
+        scale = args.scale or scale
         size = (points[0] * scale, points[1] * scale)
         game += [f"--touch-points={points[0]}x{points[1]}", "--safe=" + ",".join(map(str, safe))]
     else:
